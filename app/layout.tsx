@@ -1,20 +1,15 @@
+import type { Metadata } from 'next';
 import './globals.css';
 
-import { GeistSans } from 'geist/font/sans';
-
-let title = 'Bro - Just say Bro';
-let description =
-  'The simplest social media platform. One word, infinite connections. Press a button, send "Bro", stay connected.';
-
-export const metadata = {
-  title,
-  description,
-  twitter: {
-    card: 'summary_large_image',
-    title,
-    description,
+export const metadata: Metadata = {
+  title: 'Bro - The Simplest Social Media Platform',
+  description: 'Connect with friends by sending "Bro". One word, infinite connections.',
+  metadataBase: new URL('https://bro.codexnet.co'),
+  icons: {
+    icon: '/logo/logo_black_small.png',
+    shortcut: '/logo/logo_black_small.png',
+    apple: '/logo/logo_black_small.png',
   },
-  metadataBase: new URL('https://bro-app.vercel.app'),
 };
 
 export default function RootLayout({
@@ -24,7 +19,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={GeistSans.variable}>{children}</body>
+      <body>{children}</body>
     </html>
   );
 }
