@@ -6,9 +6,26 @@ export const metadata: Metadata = {
   description: 'Connect with friends by sending "Bro". One word, infinite connections.',
   metadataBase: new URL('https://bro.codexnet.co'),
   icons: {
-    icon: '/logo/logo_black_small.png',
-    shortcut: '/logo/logo_black_small.png',
-    apple: '/logo/logo_black_small.png',
+    icon: [
+      { url: '/logo/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/logo/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+    ],
+    shortcut: '/logo/favicon.ico',
+    apple: '/logo/apple-touch-icon.png',
+    other: [
+      {
+        rel: 'android-chrome-192x192',
+        url: '/logo/android-chrome-192x192.png',
+        sizes: '192x192',
+        type: 'image/png',
+      },
+      {
+        rel: 'android-chrome-512x512',
+        url: '/logo/android-chrome-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
+      },
+    ],
   },
 };
 
