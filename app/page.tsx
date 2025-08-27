@@ -8,7 +8,7 @@ export default function Page() {
       <nav className="px-6 py-4 flex justify-between items-center">
         <div className="flex items-center">
           <Image
-            src="/logo/logo_black.png"
+            src="/logo/logo_black_small.png"
             alt="Bro Logo"
             width={120}
             height={40}

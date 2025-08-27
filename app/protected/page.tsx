@@ -12,7 +12,7 @@ export default async function ProtectedPage() {
         <div className="flex items-center space-x-4">
           <Link href="/" className="flex items-center">
             <Image
-              src="/logo/logo_black.png"
+              src="/logo/logo_black_small.png"
               alt="Bro Logo"
               width={100}
               height={35}
