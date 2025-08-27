@@ -90,7 +90,26 @@ export async function runMigrations() {
         );`;
       console.log('VerificationCode table created successfully');
     } else {
-      console.log('VerificationCode table already exists');
+      console.log('VerificationCode table exists, checking for expiresAt column...');
+      
+      // Check if expiresAt column exists, if not add it
+      const expiresAtExists = await client`
+        SELECT EXISTS (
+          SELECT FROM information_schema.columns 
+          WHERE table_schema = 'public' 
+          AND table_name = 'VerificationCode' 
+          AND column_name = 'expiresAt'
+        );`;
+      
+      if (!expiresAtExists[0].exists) {
+        console.log('Adding expiresAt column to VerificationCode table...');
+        await client`
+          ALTER TABLE "VerificationCode" 
+          ADD COLUMN "expiresAt" TIMESTAMP;`;
+        console.log('expiresAt column added successfully');
+      } else {
+        console.log('expiresAt column already exists');
+      }
     }
 
     console.log('All migrations completed successfully!');

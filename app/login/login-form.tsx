@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Form } from 'app/form';
+import { Form } from '../form';
 import { signIn, useSession } from 'next-auth/react';
-import { SubmitButton } from 'app/submit-button';
+import { SubmitButton } from '../submit-button';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 

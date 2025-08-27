@@ -176,8 +176,23 @@ async function ensureVerificationTableExists() {
         email VARCHAR(64),
         code VARCHAR(6),
         used BOOLEAN DEFAULT FALSE,
-        expiresAt TIMESTAMP
+        "expiresAt" TIMESTAMP
       );`;
+  } else {
+    // Check if expiresAt column exists, if not add it
+    const expiresAtExists = await client`
+      SELECT EXISTS (
+        SELECT FROM information_schema.columns 
+        WHERE table_schema = 'public' 
+        AND table_name = 'VerificationCode' 
+        AND column_name = 'expiresAt'
+      );`;
+    
+    if (!expiresAtExists[0].exists) {
+      await client`
+        ALTER TABLE "VerificationCode" 
+        ADD COLUMN "expiresAt" TIMESTAMP;`;
+    }
   }
 
   const table = pgTable('VerificationCode', {
@@ -190,3 +205,13 @@ async function ensureVerificationTableExists() {
 
   return table;
 }
+
+// Initialize tables when the module is imported
+(async () => {
+  try {
+    await ensureTableExists();
+    await ensureVerificationTableExists();
+  } catch (error) {
+    console.error('Error initializing database tables:', error);
+  }
+})();
