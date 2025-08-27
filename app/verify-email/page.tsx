@@ -96,7 +96,7 @@ export default function VerifyEmail() {
         <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20">
           <div className="text-center mb-6">
             <p className="text-sm text-gray-600">
-              We've sent a verification code to <span className="font-semibold text-gray-900">{email}</span>
+              We&apos;ve sent a verification code to <span className="font-semibold text-gray-900">{email}</span>
             </p>
           </div>
           
@@ -146,7 +146,7 @@ export default function VerifyEmail() {
               disabled={isLoading}
               className="text-sm text-blue-600 hover:text-blue-700 disabled:opacity-50 font-medium"
             >
-              {isLoading ? 'Sending...' : "Didn't receive the code? Send again"}
+              {isLoading ? 'Sending...' : "Didn&apos;t receive the code? Send again"}
             </button>
             
             <div className="text-sm text-gray-600">

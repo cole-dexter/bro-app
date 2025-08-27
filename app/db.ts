@@ -1,6 +1,6 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { pgTable, serial, varchar, boolean, timestamp } from 'drizzle-orm/pg-core';
-import { eq, or } from 'drizzle-orm';
+import { eq, or, and } from 'drizzle-orm';
 import postgres from 'postgres';
 import { genSaltSync, hashSync } from 'bcrypt-ts';
 
@@ -62,9 +62,11 @@ export async function getVerificationCode(email: string, code: string) {
   return await db
     .select()
     .from(verificationCodes)
-    .where(eq(verificationCodes.email, email))
-    .where(eq(verificationCodes.code, code))
-    .where(eq(verificationCodes.used, false));
+    .where(and(
+      eq(verificationCodes.email, email),
+      eq(verificationCodes.code, code),
+      eq(verificationCodes.used, false)
+    ));
 }
 
 export async function markVerificationCodeAsUsed(email: string, code: string) {
@@ -72,8 +74,10 @@ export async function markVerificationCodeAsUsed(email: string, code: string) {
   return await db
     .update(verificationCodes)
     .set({ used: true })
-    .where(eq(verificationCodes.email, email))
-    .where(eq(verificationCodes.code, code));
+    .where(and(
+      eq(verificationCodes.email, email),
+      eq(verificationCodes.code, code)
+    ));
 }
 
 async function ensureTableExists() {

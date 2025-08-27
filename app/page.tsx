@@ -36,7 +36,7 @@ export default function Page() {
           {/* Subtitle */}
           <p className="text-xl md:text-2xl text-gray-600 mb-12 max-w-3xl mx-auto leading-relaxed">
             The simplest social media platform. One word, infinite connections. 
-            Press a button, send "Bro", stay connected.
+            Press a button, send &quot;Bro&quot;, stay connected.
           </p>
 
           {/* CTA Buttons */}
@@ -67,7 +67,7 @@ export default function Page() {
               </div>
             </div>
             <p className="text-gray-600 text-lg">
-              Connect with friends • Send "Bro" instantly • Stay in touch effortlessly
+              Connect with friends • Send &quot;Bro&quot; instantly • Stay in touch effortlessly
             </p>
           </div>
         </div>
@@ -97,7 +97,7 @@ export default function Page() {
               <span className="text-white text-2xl">💬</span>
             </div>
             <h3 className="text-xl font-semibold text-gray-900 mb-2">Meaningful</h3>
-            <p className="text-gray-600">Sometimes "Bro" says it all. Keep it real, keep it simple.</p>
+            <p className="text-gray-600">Sometimes &quot;Bro&quot; says it all. Keep it real, keep it simple.</p>
           </div>
         </div>
       </div>

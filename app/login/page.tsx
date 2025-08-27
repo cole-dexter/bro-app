@@ -47,7 +47,7 @@ export default function Login() {
           <Link href="/" className="inline-block">
             <h1 className="text-4xl font-bold text-gray-900 mb-2">Bro</h1>
           </Link>
-          <p className="text-gray-600">Welcome back! Let's get you connected.</p>
+          <p className="text-gray-600">Welcome back! Let&apos;s get you connected.</p>
         </div>
 
         {/* Login Form */}
@@ -77,7 +77,7 @@ export default function Login() {
           {/* Sign Up Link */}
           <div className="mt-6 text-center">
             <p className="text-gray-600 text-sm">
-              {"Don't have an account? "}
+              {"Don&apos;t have an account? "}
               <Link href="/register" className="text-blue-600 hover:text-blue-700 font-semibold">
                 Sign up
               </Link>

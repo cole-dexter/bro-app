@@ -46,7 +46,7 @@ export default async function ProtectedPage() {
               <span className="text-white text-3xl">💬</span>
             </div>
             <h3 className="text-2xl font-semibold text-gray-900 mb-4">Send Bro</h3>
-            <p className="text-gray-600 mb-6">Tap to instantly send "Bro" to your connected friends.</p>
+            <p className="text-gray-600 mb-6">Tap to instantly send &quot;Bro&quot; to your connected friends.</p>
             <button className="px-8 py-3 bg-green-600 text-white font-semibold rounded-2xl hover:bg-green-700 transition-all duration-200 shadow-lg hover:shadow-xl">
               Send Bro
             </button>
