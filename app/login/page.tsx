@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Form } from 'app/form';
-import { signIn } from 'app/auth';
+import { signIn } from 'next-auth/react';
 import { SubmitButton } from 'app/submit-button';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
