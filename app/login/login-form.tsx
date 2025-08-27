@@ -3,50 +3,43 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { Form } from '../form';
-import { signIn, useSession } from 'next-auth/react';
 import { SubmitButton } from '../submit-button';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 export default function LoginForm() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const router = useRouter();
-  const { data: session, status } = useSession();
-
-  // Only render after component mounts to avoid SSR issues
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Redirect if already logged in
-  useEffect(() => {
-    if (mounted && status === 'authenticated' && session) {
-      router.push('/protected');
-    }
-  }, [mounted, status, session, router]);
 
   const handleSignIn = async (formData: FormData) => {
     setIsLoading(true);
     setError('');
 
     try {
-      const result = await signIn('credentials', {
-        redirect: true,
-        callbackUrl: '/protected',
-        email: formData.get('email') as string,
-        password: formData.get('password') as string,
+      // Use server action for authentication
+      const response = await fetch('/api/auth/signin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: formData.get('email'),
+          password: formData.get('password'),
+        }),
       });
 
-      // Note: With redirect: true, this code won't execute as the page will redirect
-      // But we keep it for error handling in case redirect fails
-      if (result?.error) {
+      const result = await response.json();
+
+      if (result.error) {
         if (result.error === 'Please verify your email before signing in') {
           setError('Please verify your email before signing in. Check your inbox for a verification code.');
         } else {
           setError('Invalid email/username or password');
         }
+      } else if (result.success) {
+        // Redirect to dashboard on success
+        router.push('/protected');
       }
     } catch (error: any) {
       console.error('Login error:', error);
@@ -55,23 +48,6 @@ export default function LoginForm() {
       setIsLoading(false);
     }
   };
-
-  // Show loading state while checking authentication or before mounting
-  if (!mounted || status === 'loading') {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center px-6">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Don't render login form if already authenticated
-  if (status === 'authenticated') {
-    return null;
-  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center px-6">
