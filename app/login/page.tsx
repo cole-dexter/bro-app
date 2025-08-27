@@ -5,21 +5,30 @@ import Image from 'next/image';
 import { Form } from 'app/form';
 import { signIn, useSession } from 'next-auth/react';
 import { SubmitButton } from 'app/submit-button';
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
-function LoginContent() {
+// Force dynamic rendering to prevent static generation
+export const dynamic = 'force-dynamic';
+
+export default function Login() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const router = useRouter();
   const { data: session, status } = useSession();
 
+  // Only render after component mounts to avoid SSR issues
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   // Redirect if already logged in
   useEffect(() => {
-    if (status === 'authenticated' && session) {
+    if (mounted && status === 'authenticated' && session) {
       router.push('/protected');
     }
-  }, [status, session, router]);
+  }, [mounted, status, session, router]);
 
   const handleSignIn = async (formData: FormData) => {
     setIsLoading(true);
@@ -50,8 +59,8 @@ function LoginContent() {
     }
   };
 
-  // Show loading state while checking authentication
-  if (status === 'loading') {
+  // Show loading state while checking authentication or before mounting
+  if (!mounted || status === 'loading') {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center px-6">
         <div className="text-center">
@@ -131,20 +140,5 @@ function LoginContent() {
         </div>
       </div>
     </div>
-  );
-}
-
-export default function Login() {
-  return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center px-6">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading...</p>
-        </div>
-      </div>
-    }>
-      <LoginContent />
-    </Suspense>
   );
 }
