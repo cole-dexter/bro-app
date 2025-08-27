@@ -9,16 +9,13 @@ export async function POST(request: NextRequest) {
     cookieStore.delete('auth-session');
     cookieStore.delete('user-info');
     
-    return NextResponse.json({ 
-      success: true,
-      message: 'Logged out successfully'
-    });
+    // Redirect to home page with 303 See Other status
+    // This ensures the redirect happens server-side and is more secure
+    return NextResponse.redirect(new URL('/', request.url), 303);
     
   } catch (error) {
     console.error('Logout error:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    // Even if there's an error, try to redirect to home page
+    return NextResponse.redirect(new URL('/', request.url), 303);
   }
 }

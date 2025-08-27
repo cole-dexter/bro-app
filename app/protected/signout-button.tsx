@@ -1,35 +1,23 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 
 export default function SignOutButton() {
   const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
 
   const handleSignOut = async () => {
     setIsLoading(true);
     
     try {
-      // Get the current URL to determine the base URL
-      const baseUrl = window.location.origin;
-      
-      const response = await fetch(`${baseUrl}/api/auth/signout`, {
+      // The server will handle the redirect after clearing cookies
+      await fetch('/api/auth/signout', {
         method: 'POST',
       });
-      
-      if (response.ok) {
-        // Redirect to home page after successful logout
-        router.push('/');
-      } else {
-        console.error('Logout failed');
-        // Still redirect to home page even if logout fails
-        router.push('/');
-      }
+      // No need to handle redirect here - server does it
     } catch (error) {
       console.error('Logout error:', error);
-      // Redirect to home page even if there's an error
-      router.push('/');
+      // If there's an error, force redirect to home page
+      window.location.href = '/';
     } finally {
       setIsLoading(false);
     }
