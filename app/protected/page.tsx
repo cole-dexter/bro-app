@@ -1,5 +1,6 @@
 import { auth, signOut } from 'app/auth';
 import Link from 'next/link';
+import Image from 'next/image';
 
 export default async function ProtectedPage() {
   let session = await auth();
@@ -9,7 +10,16 @@ export default async function ProtectedPage() {
       {/* Navigation */}
       <nav className="px-6 py-4 flex justify-between items-center bg-white/80 backdrop-blur-sm border-b border-white/20">
         <div className="flex items-center space-x-4">
-          <Link href="/" className="text-2xl font-bold text-gray-900">Bro</Link>
+          <Link href="/" className="flex items-center">
+            <Image
+              src="/logo/logo_black.png"
+              alt="Bro Logo"
+              width={100}
+              height={35}
+              className="h-8 w-auto"
+              priority
+            />
+          </Link>
           <span className="text-gray-400">|</span>
           <span className="text-gray-600">Dashboard</span>
         </div>

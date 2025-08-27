@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { Form } from 'app/form';
 import { signIn } from 'next-auth/react';
 import { SubmitButton } from 'app/submit-button';
@@ -45,7 +46,14 @@ export default function Login() {
         {/* Header */}
         <div className="text-center mb-8">
           <Link href="/" className="inline-block">
-            <h1 className="text-4xl font-bold text-gray-900 mb-2">Bro</h1>
+            <Image
+              src="/logo/logo_black.png"
+              alt="Bro Logo"
+              width={120}
+              height={40}
+              className="h-12 w-auto mx-auto mb-2"
+              priority
+            />
           </Link>
           <p className="text-gray-600">Welcome back! Let&apos;s get you connected.</p>
         </div>

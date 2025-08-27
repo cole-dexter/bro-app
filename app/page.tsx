@@ -1,11 +1,21 @@
 import Link from 'next/link';
+import Image from 'next/image';
 
 export default function Page() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
       {/* Navigation */}
       <nav className="px-6 py-4 flex justify-between items-center">
-        <div className="text-2xl font-bold text-gray-900">Bro</div>
+        <div className="flex items-center">
+          <Image
+            src="/logo/logo_black.png"
+            alt="Bro Logo"
+            width={120}
+            height={40}
+            className="h-10 w-auto"
+            priority
+          />
+        </div>
         <div className="flex space-x-4">
           <Link
             href="/login"

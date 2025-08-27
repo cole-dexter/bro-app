@@ -3,6 +3,7 @@
 import { useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
@@ -87,7 +88,14 @@ function VerifyEmailContent() {
         {/* Header */}
         <div className="text-center mb-8">
           <Link href="/" className="inline-block">
-            <h1 className="text-4xl font-bold text-gray-900 mb-2">Bro</h1>
+            <Image
+              src="/logo/logo_black.png"
+              alt="Bro Logo"
+              width={120}
+              height={40}
+              className="h-12 w-auto mx-auto mb-2"
+              priority
+            />
           </Link>
           <p className="text-gray-600">Almost there! Verify your email to get started.</p>
         </div>
