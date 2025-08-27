@@ -12,13 +12,13 @@ export function Form({
   return (
     <form
       action={action}
-      className="flex flex-col space-y-4 bg-gray-50 px-4 py-8 sm:px-16"
+      className="space-y-6"
     >
       {includeUsername && (
         <div>
           <label
             htmlFor="username"
-            className="block text-xs text-gray-600 uppercase"
+            className="block text-sm font-medium text-gray-700 mb-2"
           >
             Username
           </label>
@@ -33,14 +33,14 @@ export function Form({
             maxLength={32}
             pattern="[a-zA-Z0-9_-]+"
             title="Username can only contain letters, numbers, underscores, and hyphens"
-            className="mt-1 block w-full appearance-none rounded-md border border-gray-300 px-3 py-2 placeholder-gray-400 shadow-sm focus:border-black focus:outline-none focus:ring-black sm:text-sm"
+            className="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 placeholder-gray-400"
           />
         </div>
       )}
       <div>
         <label
           htmlFor="email"
-          className="block text-xs text-gray-600 uppercase"
+          className="block text-sm font-medium text-gray-700 mb-2"
         >
           {isLogin ? 'Email or Username' : 'Email Address'}
         </label>
@@ -51,13 +51,13 @@ export function Form({
           placeholder={isLogin ? 'user@acme.com or johndoe' : 'user@acme.com'}
           autoComplete={isLogin ? 'username' : 'email'}
           required
-          className="mt-1 block w-full appearance-none rounded-md border border-gray-300 px-3 py-2 placeholder-gray-400 shadow-sm focus:border-black focus:outline-none focus:ring-black sm:text-sm"
+          className="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 placeholder-gray-400"
         />
       </div>
       <div>
         <label
           htmlFor="password"
-          className="block text-xs text-gray-600 uppercase"
+          className="block text-sm font-medium text-gray-700 mb-2"
         >
           Password
         </label>
@@ -66,7 +66,7 @@ export function Form({
           name="password"
           type="password"
           required
-          className="mt-1 block w-full appearance-none rounded-md border border-gray-300 px-3 py-2 placeholder-gray-400 shadow-sm focus:border-black focus:outline-none focus:ring-black sm:text-sm"
+          className="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 placeholder-gray-400"
         />
       </div>
       {children}

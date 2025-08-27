@@ -17,12 +17,12 @@ export function SubmitButton({
       type={isDisabled ? 'button' : 'submit'}
       aria-disabled={isDisabled}
       disabled={isDisabled}
-      className="flex h-10 w-full items-center justify-center rounded-md border text-sm transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+      className="w-full py-3 bg-black text-white font-semibold rounded-2xl hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-lg hover:shadow-xl flex items-center justify-center space-x-2"
     >
       {children}
       {pending && (
         <svg
-          className="animate-spin ml-2 h-4 w-4 text-black"
+          className="animate-spin h-5 w-5 text-white"
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"

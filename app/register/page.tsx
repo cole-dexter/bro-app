@@ -49,24 +49,42 @@ export default function Register() {
   }
 
   return (
-    <div className="flex h-screen w-screen items-center justify-center bg-gray-50">
-      <div className="z-10 w-full max-w-md overflow-hidden rounded-2xl border border-gray-100 shadow-xl">
-        <div className="flex flex-col items-center justify-center space-y-3 border-b border-gray-200 bg-white px-4 py-6 pt-8 text-center sm:px-16">
-          <h3 className="text-xl font-semibold">Sign Up</h3>
-          <p className="text-sm text-gray-500">
-            Create an account with your username, email and password
-          </p>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center px-6">
+      <div className="w-full max-w-md">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <Link href="/" className="inline-block">
+            <h1 className="text-4xl font-bold text-gray-900 mb-2">Bro</h1>
+          </Link>
+          <p className="text-gray-600">Join the simplest social media platform.</p>
         </div>
-        <Form action={register} includeUsername={true}>
-          <SubmitButton>Sign Up</SubmitButton>
-          <p className="text-center text-sm text-gray-600">
-            {'Already have an account? '}
-            <Link href="/login" className="font-semibold text-gray-800">
-              Sign in
-            </Link>
-            {' instead.'}
-          </p>
-        </Form>
+
+        {/* Registration Form */}
+        <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20">
+          <Form action={register} includeUsername={true}>
+            <SubmitButton>Create Account</SubmitButton>
+          </Form>
+
+          {/* Sign In Link */}
+          <div className="mt-6 text-center">
+            <p className="text-gray-600 text-sm">
+              {'Already have an account? '}
+              <Link href="/login" className="text-blue-600 hover:text-blue-700 font-semibold">
+                Sign in
+              </Link>
+            </p>
+          </div>
+        </div>
+
+        {/* Back to Home */}
+        <div className="text-center mt-6">
+          <Link 
+            href="/" 
+            className="text-gray-500 hover:text-gray-700 text-sm transition-colors"
+          >
+            ← Back to home
+          </Link>
+        </div>
       </div>
     </div>
   );

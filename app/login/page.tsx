@@ -40,43 +40,60 @@ export default function Login() {
   };
 
   return (
-    <div className="flex h-screen w-screen items-center justify-center bg-gray-50">
-      <div className="z-10 w-full max-w-md overflow-hidden rounded-2xl border border-gray-100 shadow-xl">
-        <div className="flex flex-col items-center justify-center space-y-3 border-b border-gray-200 bg-white px-4 py-6 pt-8 text-center sm:px-16">
-          <h3 className="text-xl font-semibold">Sign In</h3>
-          <p className="text-sm text-gray-500">
-            Use your email/username and password to sign in
-          </p>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center px-6">
+      <div className="w-full max-w-md">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <Link href="/" className="inline-block">
+            <h1 className="text-4xl font-bold text-gray-900 mb-2">Bro</h1>
+          </Link>
+          <p className="text-gray-600">Welcome back! Let's get you connected.</p>
         </div>
-        
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-800 px-4 py-3 text-sm">
-            {error}
-            {error.includes('verify your email') && (
-              <div className="mt-2">
-                <Link 
-                  href={`/verify-email?email=${encodeURIComponent('')}`} 
-                  className="text-red-600 underline hover:text-red-800"
-                >
-                  Go to verification page
-                </Link>
-              </div>
-            )}
+
+        {/* Login Form */}
+        <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20">
+          {error && (
+            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl text-red-800 text-sm">
+              {error}
+              {error.includes('verify your email') && (
+                <div className="mt-3">
+                  <Link 
+                    href={`/verify-email?email=${encodeURIComponent('')}`} 
+                    className="text-red-600 underline hover:text-red-800 font-medium"
+                  >
+                    Go to verification page
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+          
+          <Form action={handleSignIn} isLogin={true}>
+            <SubmitButton disabled={isLoading}>
+              {isLoading ? 'Signing in...' : 'Sign In'}
+            </SubmitButton>
+          </Form>
+
+          {/* Sign Up Link */}
+          <div className="mt-6 text-center">
+            <p className="text-gray-600 text-sm">
+              {"Don't have an account? "}
+              <Link href="/register" className="text-blue-600 hover:text-blue-700 font-semibold">
+                Sign up
+              </Link>
+            </p>
           </div>
-        )}
-        
-        <Form action={handleSignIn} isLogin={true}>
-          <SubmitButton disabled={isLoading}>
-            {isLoading ? 'Signing in...' : 'Sign in'}
-          </SubmitButton>
-          <p className="text-center text-sm text-gray-600">
-            {"Don't have an account? "}
-            <Link href="/register" className="font-semibold text-gray-800">
-              Sign up
-            </Link>
-            {' for free.'}
-          </p>
-        </Form>
+        </div>
+
+        {/* Back to Home */}
+        <div className="text-center mt-6">
+          <Link 
+            href="/" 
+            className="text-gray-500 hover:text-gray-700 text-sm transition-colors"
+          >
+            ← Back to home
+          </Link>
+        </div>
       </div>
     </div>
   );

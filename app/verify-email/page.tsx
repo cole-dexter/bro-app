@@ -82,18 +82,26 @@ export default function VerifyEmail() {
   };
 
   return (
-    <div className="flex h-screen w-screen items-center justify-center bg-gray-50">
-      <div className="z-10 w-full max-w-md overflow-hidden rounded-2xl border border-gray-100 shadow-xl">
-        <div className="flex flex-col items-center justify-center space-y-3 border-b border-gray-200 bg-white px-4 py-6 pt-8 text-center sm:px-16">
-          <h3 className="text-xl font-semibold">Verify Your Email</h3>
-          <p className="text-sm text-gray-500">
-            We've sent a verification code to {email}
-          </p>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center px-6">
+      <div className="w-full max-w-md">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <Link href="/" className="inline-block">
+            <h1 className="text-4xl font-bold text-gray-900 mb-2">Bro</h1>
+          </Link>
+          <p className="text-gray-600">Almost there! Verify your email to get started.</p>
         </div>
-        
-        <div className="flex flex-col space-y-4 bg-gray-50 px-4 py-8 sm:px-16">
+
+        {/* Verification Form */}
+        <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20">
+          <div className="text-center mb-6">
+            <p className="text-sm text-gray-600">
+              We've sent a verification code to <span className="font-semibold text-gray-900">{email}</span>
+            </p>
+          </div>
+          
           {message && (
-            <div className={`p-3 rounded-md text-sm ${
+            <div className={`mb-6 p-4 rounded-2xl text-sm ${
               isSuccess 
                 ? 'bg-green-50 text-green-800 border border-green-200' 
                 : 'bg-red-50 text-red-800 border border-red-200'
@@ -102,11 +110,11 @@ export default function VerifyEmail() {
             </div>
           )}
 
-          <form onSubmit={handleVerifyCode} className="space-y-4">
+          <form onSubmit={handleVerifyCode} className="space-y-6">
             <div>
               <label
                 htmlFor="code"
-                className="block text-xs text-gray-600 uppercase"
+                className="block text-sm font-medium text-gray-700 mb-2"
               >
                 Verification Code
               </label>
@@ -119,35 +127,45 @@ export default function VerifyEmail() {
                 placeholder="Enter 6-digit code"
                 maxLength={6}
                 required
-                className="mt-1 block w-full appearance-none rounded-md border border-gray-300 px-3 py-2 placeholder-gray-400 shadow-sm focus:border-black focus:outline-none focus:ring-black sm:text-sm"
+                className="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-center text-lg font-mono"
               />
             </div>
             
             <button
               type="submit"
               disabled={isLoading || !code}
-              className="flex h-10 w-full items-center justify-center rounded-md border text-sm transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed bg-black text-white hover:bg-gray-800"
+              className="w-full py-3 bg-black text-white font-semibold rounded-2xl hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-lg hover:shadow-xl"
             >
               {isLoading ? 'Verifying...' : 'Verify Email'}
             </button>
           </form>
 
-          <div className="text-center space-y-2">
+          <div className="mt-6 text-center space-y-4">
             <button
               onClick={handleSendCode}
               disabled={isLoading}
-              className="text-sm text-gray-600 hover:text-gray-800 disabled:opacity-50"
+              className="text-sm text-blue-600 hover:text-blue-700 disabled:opacity-50 font-medium"
             >
               {isLoading ? 'Sending...' : "Didn't receive the code? Send again"}
             </button>
             
-            <p className="text-sm text-gray-600">
+            <div className="text-sm text-gray-600">
               {'Already verified? '}
-              <Link href="/login" className="font-semibold text-gray-800">
+              <Link href="/login" className="text-blue-600 hover:text-blue-700 font-semibold">
                 Sign in
               </Link>
-            </p>
+            </div>
           </div>
+        </div>
+
+        {/* Back to Home */}
+        <div className="text-center mt-6">
+          <Link 
+            href="/" 
+            className="text-gray-500 hover:text-gray-700 text-sm transition-colors"
+          >
+            ← Back to home
+          </Link>
         </div>
       </div>
     </div>
