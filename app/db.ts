@@ -7,10 +7,22 @@ import { genSaltSync, hashSync } from 'bcrypt-ts';
 // Optionally, if not using email/pass login, you can
 // use the Drizzle adapter for Auth.js / NextAuth
 // https://authjs.dev/reference/adapter/drizzle
-let client = postgres(`${process.env.POSTGRES_URL!}?sslmode=require`);
-let db = drizzle(client);
+let client: postgres.Sql | null = null;
+let db: ReturnType<typeof drizzle> | null = null;
+
+function getClient() {
+  if (!client) {
+    if (!process.env.POSTGRES_URL) {
+      throw new Error('POSTGRES_URL environment variable is not set');
+    }
+    client = postgres(`${process.env.POSTGRES_URL}?sslmode=require`);
+    db = drizzle(client);
+  }
+  return { client, db: db! };
+}
 
 export async function getUser(emailOrUsername: string) {
+  const { db } = getClient();
   const users = await ensureTableExists();
   return await db.select().from(users).where(
     or(eq(users.email, emailOrUsername), eq(users.username, emailOrUsername))
@@ -18,16 +30,19 @@ export async function getUser(emailOrUsername: string) {
 }
 
 export async function getUserByEmail(email: string) {
+  const { db } = getClient();
   const users = await ensureTableExists();
   return await db.select().from(users).where(eq(users.email, email));
 }
 
 export async function getUserByUsername(username: string) {
+  const { db } = getClient();
   const users = await ensureTableExists();
   return await db.select().from(users).where(eq(users.username, username));
 }
 
 export async function createUser(email: string, username: string, password: string) {
+  const { db } = getClient();
   const users = await ensureTableExists();
   let salt = genSaltSync(10);
   let hash = hashSync(password, salt);
@@ -41,6 +56,7 @@ export async function createUser(email: string, username: string, password: stri
 }
 
 export async function updateUserVerification(email: string, verified: boolean) {
+  const { db } = getClient();
   const users = await ensureTableExists();
   return await db
     .update(users)
@@ -49,6 +65,7 @@ export async function updateUserVerification(email: string, verified: boolean) {
 }
 
 export async function createVerificationCode(email: string, code: string) {
+  const { db } = getClient();
   const verificationCodes = await ensureVerificationTableExists();
   return await db.insert(verificationCodes).values({ 
     email, 
@@ -58,6 +75,7 @@ export async function createVerificationCode(email: string, code: string) {
 }
 
 export async function getVerificationCode(email: string, code: string) {
+  const { db } = getClient();
   const verificationCodes = await ensureVerificationTableExists();
   return await db
     .select()
@@ -70,6 +88,7 @@ export async function getVerificationCode(email: string, code: string) {
 }
 
 export async function markVerificationCodeAsUsed(email: string, code: string) {
+  const { db } = getClient();
   const verificationCodes = await ensureVerificationTableExists();
   return await db
     .update(verificationCodes)
@@ -81,6 +100,7 @@ export async function markVerificationCodeAsUsed(email: string, code: string) {
 }
 
 async function ensureTableExists() {
+  const { client } = getClient();
   const result = await client`
     SELECT EXISTS (
       SELECT FROM information_schema.tables 
@@ -126,6 +146,7 @@ async function ensureTableExists() {
 }
 
 async function ensureVerificationTableExists() {
+  const { client } = getClient();
   const result = await client`
     SELECT EXISTS (
       SELECT FROM information_schema.tables 
