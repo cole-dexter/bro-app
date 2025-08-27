@@ -9,15 +9,19 @@ export default function SignOutButton() {
     setIsLoading(true);
     
     try {
-      // The server will handle the redirect after clearing cookies
+      // Send logout request to clear cookies
       await fetch('/api/auth/signout', {
         method: 'POST',
       });
-      // No need to handle redirect here - server does it
+      
+      // Force a page refresh to ensure middleware re-runs
+      // This will redirect the user to the home page since they're now logged out
+      window.location.reload();
+      
     } catch (error) {
       console.error('Logout error:', error);
-      // If there's an error, force redirect to home page
-      window.location.href = '/';
+      // If there's an error, still refresh the page
+      window.location.reload();
     } finally {
       setIsLoading(false);
     }
