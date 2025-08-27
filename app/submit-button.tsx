@@ -2,14 +2,22 @@
 
 import { useFormStatus } from 'react-dom';
 
-export function SubmitButton({ children }: { children: React.ReactNode }) {
+export function SubmitButton({ 
+  children, 
+  disabled = false 
+}: { 
+  children: React.ReactNode;
+  disabled?: boolean;
+}) {
   const { pending } = useFormStatus();
+  const isDisabled = disabled || pending;
 
   return (
     <button
-      type={pending ? 'button' : 'submit'}
-      aria-disabled={pending}
-      className="flex h-10 w-full items-center justify-center rounded-md border text-sm transition-all focus:outline-none"
+      type={isDisabled ? 'button' : 'submit'}
+      aria-disabled={isDisabled}
+      disabled={isDisabled}
+      className="flex h-10 w-full items-center justify-center rounded-md border text-sm transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {children}
       {pending && (

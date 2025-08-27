@@ -14,10 +14,19 @@ export const {
   providers: [
     Credentials({
       async authorize({ email, password }: any) {
+        // email field now accepts both email and username
         let user = await getUser(email);
         if (user.length === 0) return null;
+        
+        // Check if email is verified
+        if (!user[0].emailVerified) {
+          throw new Error('Please verify your email before signing in');
+        }
+        
         let passwordsMatch = await compare(password, user[0].password!);
         if (passwordsMatch) return user[0] as any;
+        
+        return null;
       },
     }),
   ],

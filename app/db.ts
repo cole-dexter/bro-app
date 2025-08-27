@@ -1,6 +1,6 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
-import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-import { eq } from 'drizzle-orm';
+import { pgTable, serial, varchar, boolean, timestamp } from 'drizzle-orm/pg-core';
+import { eq, or } from 'drizzle-orm';
 import postgres from 'postgres';
 import { genSaltSync, hashSync } from 'bcrypt-ts';
 
@@ -10,17 +10,70 @@ import { genSaltSync, hashSync } from 'bcrypt-ts';
 let client = postgres(`${process.env.POSTGRES_URL!}?sslmode=require`);
 let db = drizzle(client);
 
-export async function getUser(email: string) {
+export async function getUser(emailOrUsername: string) {
+  const users = await ensureTableExists();
+  return await db.select().from(users).where(
+    or(eq(users.email, emailOrUsername), eq(users.username, emailOrUsername))
+  );
+}
+
+export async function getUserByEmail(email: string) {
   const users = await ensureTableExists();
   return await db.select().from(users).where(eq(users.email, email));
 }
 
-export async function createUser(email: string, password: string) {
+export async function getUserByUsername(username: string) {
+  const users = await ensureTableExists();
+  return await db.select().from(users).where(eq(users.username, username));
+}
+
+export async function createUser(email: string, username: string, password: string) {
   const users = await ensureTableExists();
   let salt = genSaltSync(10);
   let hash = hashSync(password, salt);
 
-  return await db.insert(users).values({ email, password: hash });
+  return await db.insert(users).values({ 
+    email, 
+    username,
+    password: hash,
+    emailVerified: false 
+  });
+}
+
+export async function updateUserVerification(email: string, verified: boolean) {
+  const users = await ensureTableExists();
+  return await db
+    .update(users)
+    .set({ emailVerified: verified })
+    .where(eq(users.email, email));
+}
+
+export async function createVerificationCode(email: string, code: string) {
+  const verificationCodes = await ensureVerificationTableExists();
+  return await db.insert(verificationCodes).values({ 
+    email, 
+    code,
+    expiresAt: new Date(Date.now() + 10 * 60 * 1000) // 10 minutes
+  });
+}
+
+export async function getVerificationCode(email: string, code: string) {
+  const verificationCodes = await ensureVerificationTableExists();
+  return await db
+    .select()
+    .from(verificationCodes)
+    .where(eq(verificationCodes.email, email))
+    .where(eq(verificationCodes.code, code))
+    .where(eq(verificationCodes.used, false));
+}
+
+export async function markVerificationCodeAsUsed(email: string, code: string) {
+  const verificationCodes = await ensureVerificationTableExists();
+  return await db
+    .update(verificationCodes)
+    .set({ used: true })
+    .where(eq(verificationCodes.email, email))
+    .where(eq(verificationCodes.code, code));
 }
 
 async function ensureTableExists() {
@@ -36,14 +89,63 @@ async function ensureTableExists() {
       CREATE TABLE "User" (
         id SERIAL PRIMARY KEY,
         email VARCHAR(64),
-        password VARCHAR(64)
+        username VARCHAR(32) UNIQUE,
+        password VARCHAR(64),
+        emailVerified BOOLEAN DEFAULT FALSE
       );`;
+  } else {
+    // Check if username column exists, if not add it
+    const columnExists = await client`
+      SELECT EXISTS (
+        SELECT FROM information_schema.columns 
+        WHERE table_schema = 'public' 
+        AND table_name = 'User' 
+        AND column_name = 'username'
+      );`;
+    
+    if (!columnExists[0].exists) {
+      await client`
+        ALTER TABLE "User" 
+        ADD COLUMN username VARCHAR(32) UNIQUE;`;
+    }
   }
 
   const table = pgTable('User', {
     id: serial('id').primaryKey(),
     email: varchar('email', { length: 64 }),
+    username: varchar('username', { length: 32 }),
     password: varchar('password', { length: 64 }),
+    emailVerified: boolean('emailVerified').default(false),
+  });
+
+  return table;
+}
+
+async function ensureVerificationTableExists() {
+  const result = await client`
+    SELECT EXISTS (
+      SELECT FROM information_schema.tables 
+      WHERE table_schema = 'public' 
+      AND table_name = 'VerificationCode'
+    );`;
+
+  if (!result[0].exists) {
+    await client`
+      CREATE TABLE "VerificationCode" (
+        id SERIAL PRIMARY KEY,
+        email VARCHAR(64),
+        code VARCHAR(6),
+        used BOOLEAN DEFAULT FALSE,
+        expiresAt TIMESTAMP
+      );`;
+  }
+
+  const table = pgTable('VerificationCode', {
+    id: serial('id').primaryKey(),
+    email: varchar('email', { length: 64 }),
+    code: varchar('code', { length: 6 }),
+    used: boolean('used').default(false),
+    expiresAt: timestamp('expiresAt'),
   });
 
   return table;
