@@ -115,11 +115,26 @@ async function ensureTableExists() {
         email VARCHAR(64),
         username VARCHAR(32) UNIQUE,
         password VARCHAR(64),
-        emailVerified BOOLEAN DEFAULT FALSE
+        "emailVerified" BOOLEAN DEFAULT FALSE
       );`;
   } else {
+    // Check if emailVerified column exists, if not add it
+    const emailVerifiedExists = await client`
+      SELECT EXISTS (
+        SELECT FROM information_schema.columns 
+        WHERE table_schema = 'public' 
+        AND table_name = 'User' 
+        AND column_name = 'emailVerified'
+      );`;
+    
+    if (!emailVerifiedExists[0].exists) {
+      await client`
+        ALTER TABLE "User" 
+        ADD COLUMN "emailVerified" BOOLEAN DEFAULT FALSE;`;
+    }
+
     // Check if username column exists, if not add it
-    const columnExists = await client`
+    const usernameExists = await client`
       SELECT EXISTS (
         SELECT FROM information_schema.columns 
         WHERE table_schema = 'public' 
@@ -127,7 +142,7 @@ async function ensureTableExists() {
         AND column_name = 'username'
       );`;
     
-    if (!columnExists[0].exists) {
+    if (!usernameExists[0].exists) {
       await client`
         ALTER TABLE "User" 
         ADD COLUMN username VARCHAR(32) UNIQUE;`;
