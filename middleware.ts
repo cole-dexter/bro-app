@@ -24,11 +24,17 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/protected', request.url));
   }
   
+  // Home page - redirect authenticated users to dashboard
+  if (isAuthenticated && pathname === '/') {
+    return NextResponse.redirect(new URL('/protected', request.url));
+  }
+  
   return NextResponse.next();
 }
 
 export const config = {
   matcher: [
+    '/',
     '/protected/:path*',
     '/login',
     '/register', 

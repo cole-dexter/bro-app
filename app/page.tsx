@@ -1,7 +1,19 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 
-export default function Page() {
+export default async function Page() {
+  // Check if user is authenticated
+  const cookieStore = cookies();
+  const authSession = cookieStore.get('auth-session');
+  const userInfo = cookieStore.get('user-info');
+  
+  // If authenticated, redirect to dashboard
+  if (authSession && userInfo) {
+    redirect('/protected');
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
       {/* Navigation */}
@@ -98,28 +110,28 @@ export default function Page() {
             <div className="w-16 h-16 bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
               <span className="text-white text-2xl">🔒</span>
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Simple & Secure</h3>
-            <p className="text-gray-600">Minimal data, maximum privacy. Just the essentials.</p>
+            <h3 className="text-xl font-semibold text-gray-900 mb-2">Private & Secure</h3>
+            <p className="text-gray-600">Your connections are private and secure by default.</p>
           </div>
           
           <div className="text-center">
             <div className="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
               <span className="text-white text-2xl">💬</span>
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Meaningful</h3>
-            <p className="text-gray-600">Sometimes &quot;Bro&quot; says it all. Keep it real, keep it simple.</p>
+            <h3 className="text-xl font-semibold text-gray-900 mb-2">Simple Communication</h3>
+            <p className="text-gray-600">Sometimes &quot;Bro&quot; says it all. No need for long messages.</p>
           </div>
         </div>
       </div>
 
       {/* Footer */}
-      <div className="border-t border-gray-200 bg-white/50 backdrop-blur-sm">
-        <div className="max-w-6xl mx-auto px-6 py-8">
-          <div className="text-center text-gray-500">
-            <p className="text-sm">© 2024 Bro. The simplest way to stay connected.</p>
-          </div>
+      <footer className="bg-white/80 backdrop-blur-sm border-t border-white/20 py-8">
+        <div className="max-w-6xl mx-auto px-6 text-center">
+          <p className="text-gray-600">
+            © 2024 Bro. The simplest way to stay connected with friends.
+          </p>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }
