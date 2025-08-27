@@ -4,6 +4,9 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 
+// Force dynamic rendering to prevent static generation issues
+export const dynamic = 'force-dynamic';
+
 interface ErrorProps {
   error: Error & { digest?: string };
   reset: () => void;
@@ -117,7 +120,7 @@ export default function Error({ error, reset }: ErrorProps) {
           <h3 className="text-xl font-semibold text-gray-900 mb-4 text-center">
             Need Help?
           </h3>
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-3 gap-6">
             <div className="text-center">
               <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg">
                 <span className="text-white text-lg">🔄</span>

@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import Image from 'next/image';
 
+// Force dynamic rendering to prevent static generation issues
+export const dynamic = 'force-dynamic';
+
 export default function NotFound() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center px-6">
@@ -43,12 +46,12 @@ export default function NotFound() {
             >
               Go Home
             </Link>
-            <button
-              onClick={() => window.history.back()}
-              className="px-8 py-3 border-2 border-gray-300 text-gray-700 font-semibold rounded-2xl hover:border-gray-400 hover:text-gray-800 transition-all duration-200"
+            <Link
+              href="javascript:history.back()"
+              className="px-8 py-3 border-2 border-gray-300 text-gray-700 font-semibold rounded-2xl hover:border-gray-400 hover:text-gray-800 transition-all duration-200 text-center"
             >
               Go Back
-            </button>
+            </Link>
           </div>
         </div>
 
