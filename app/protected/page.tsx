@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import Link from 'next/link';
 import Image from 'next/image';
 import { redirect } from 'next/navigation';
+import SignOutButton from './signout-button';
 
 export default async function ProtectedPage() {
   const cookieStore = cookies();
@@ -40,7 +41,7 @@ export default async function ProtectedPage() {
           <span className="text-sm text-gray-600">
             Welcome, <span className="font-semibold text-gray-900">{userInfo.username || userInfo.email}</span>
           </span>
-          <SignOut />
+          <SignOutButton />
         </div>
       </nav>
 
@@ -102,29 +103,5 @@ export default async function ProtectedPage() {
         </div>
       </div>
     </div>
-  );
-}
-
-function SignOut() {
-  return (
-    <form
-      action={async () => {
-        'use server';
-        const response = await fetch(`${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/api/auth/signout`, {
-          method: 'POST',
-        });
-        if (response.ok) {
-          // Redirect to home page after logout
-          window.location.href = '/';
-        }
-      }}
-    >
-      <button 
-        type="submit" 
-        className="px-4 py-2 bg-gray-100 text-gray-700 rounded-2xl hover:bg-gray-200 transition-all duration-200 font-medium"
-      >
-        Sign out
-      </button>
-    </form>
   );
 }
