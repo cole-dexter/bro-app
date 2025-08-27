@@ -1,9 +1,22 @@
-import { auth, signOut } from 'app/auth';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import Image from 'next/image';
+import { redirect } from 'next/navigation';
 
 export default async function ProtectedPage() {
-  let session = await auth();
+  const cookieStore = cookies();
+  const userInfoCookie = cookieStore.get('user-info');
+  
+  if (!userInfoCookie) {
+    redirect('/login');
+  }
+  
+  let userInfo;
+  try {
+    userInfo = JSON.parse(userInfoCookie.value);
+  } catch {
+    redirect('/login');
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
@@ -25,7 +38,7 @@ export default async function ProtectedPage() {
         </div>
         <div className="flex items-center space-x-4">
           <span className="text-sm text-gray-600">
-            Welcome, <span className="font-semibold text-gray-900">{session?.user?.username || session?.user?.email}</span>
+            Welcome, <span className="font-semibold text-gray-900">{userInfo.username || userInfo.email}</span>
           </span>
           <SignOut />
         </div>
@@ -78,11 +91,11 @@ export default async function ProtectedPage() {
         <div className="mt-8 text-center">
           <div className="inline-flex items-center space-x-2 text-sm text-gray-500">
             <span>Logged in as:</span>
-            <span className="font-semibold text-gray-700">{session?.user?.username || session?.user?.email}</span>
-            {session?.user?.username && (
+            <span className="font-semibold text-gray-700">{userInfo.username || userInfo.email}</span>
+            {userInfo.username && (
               <>
                 <span>•</span>
-                <span>Email: {session?.user?.email}</span>
+                <span>Email: {userInfo.email}</span>
               </>
             )}
           </div>
@@ -97,7 +110,13 @@ function SignOut() {
     <form
       action={async () => {
         'use server';
-        await signOut();
+        const response = await fetch(`${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/api/auth/signout`, {
+          method: 'POST',
+        });
+        if (response.ok) {
+          // Redirect to home page after logout
+          window.location.href = '/';
+        }
       }}
     >
       <button 
