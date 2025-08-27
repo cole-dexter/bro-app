@@ -3,15 +3,23 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { Form } from 'app/form';
-import { signIn } from 'next-auth/react';
+import { signIn, useSession } from 'next-auth/react';
 import { SubmitButton } from 'app/submit-button';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 export default function Login() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const { data: session, status } = useSession();
+
+  // Redirect if already logged in
+  useEffect(() => {
+    if (status === 'authenticated' && session) {
+      router.push('/protected');
+    }
+  }, [status, session, router]);
 
   const handleSignIn = async (formData: FormData) => {
     setIsLoading(true);
@@ -19,26 +27,45 @@ export default function Login() {
 
     try {
       const result = await signIn('credentials', {
-        redirect: false,
+        redirect: true,
+        callbackUrl: '/protected',
         email: formData.get('email') as string,
         password: formData.get('password') as string,
       });
 
+      // Note: With redirect: true, this code won't execute as the page will redirect
+      // But we keep it for error handling in case redirect fails
       if (result?.error) {
         if (result.error === 'Please verify your email before signing in') {
           setError('Please verify your email before signing in. Check your inbox for a verification code.');
         } else {
           setError('Invalid email/username or password');
         }
-      } else if (result?.ok) {
-        router.push('/protected');
       }
     } catch (error: any) {
+      console.error('Login error:', error);
       setError('An error occurred during sign in');
     } finally {
       setIsLoading(false);
     }
   };
+
+  // Show loading state while checking authentication
+  if (status === 'loading') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center px-6">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Don't render login form if already authenticated
+  if (status === 'authenticated') {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center px-6">
