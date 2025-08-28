@@ -151,7 +151,7 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
               />
               <div>
                 <p className="font-medium text-gray-900">
-                  <span className="font-semibold">{item.data.fromUser.username || item.data.fromUser.email}</span> sent you a "Bro" message
+                  <span className="font-semibold">{item.data.fromUser.username || item.data.fromUser.email}</span> sent you a &quot;Bro&quot; message
                 </p>
                 <p className="text-sm text-gray-500">{formatTimestamp(item.timestamp)}</p>
               </div>
