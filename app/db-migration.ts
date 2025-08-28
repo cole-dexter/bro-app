@@ -70,20 +70,20 @@ export async function runMigrations() {
       if (!profileImageUrlExists[0].exists) {
         await client`
           ALTER TABLE "User"
-          ADD COLUMN "profileImageUrl" VARCHAR(10000);`;
+          ADD COLUMN "profileImageUrl" TEXT;`;
       } else {
-        // Check if we need to increase the column size
+        // Check if we need to change the column type to TEXT
         const columnInfo = await client`
-          SELECT character_maximum_length 
+          SELECT data_type 
           FROM information_schema.columns 
           WHERE table_schema = 'public' 
           AND table_name = 'User' 
           AND column_name = 'profileImageUrl';`;
         
-        if (columnInfo[0]?.character_maximum_length < 10000) {
+        if (columnInfo[0]?.data_type !== 'text') {
           await client`
             ALTER TABLE "User" 
-            ALTER COLUMN "profileImageUrl" TYPE VARCHAR(10000);`;
+            ALTER COLUMN "profileImageUrl" TYPE TEXT;`;
         }
       }
     } else {

@@ -43,11 +43,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate file size (max 5MB to ensure it fits in VARCHAR(10000))
+    // Validate file size (max 5MB for practical storage and performance)
     const maxSize = 5 * 1024 * 1024; // 5MB
     if (file.size > maxSize) {
       return NextResponse.json(
-        { error: 'File too large. Please upload an image smaller than 5MB to ensure proper storage.' },
+        { error: 'File too large. Please upload an image smaller than 5MB for optimal performance.' },
         { status: 400 }
       );
     }
@@ -58,14 +58,7 @@ export async function POST(request: NextRequest) {
     const base64 = buffer.toString('base64');
     const dataUrl = `data:${file.type};base64,${base64}`;
 
-    // Check if the resulting data URL will fit in our VARCHAR(10000) column
-    if (dataUrl.length > 10000) {
-      return NextResponse.json(
-        { error: 'Image file is too large even after processing. Please try a smaller image file.' },
-        { status: 400 }
-      );
-    }
-
+    // No need to check data URL length since TEXT columns can handle unlimited data
     // Update user profile with new image data URL
     const result = await updateUserProfile(userInfo.id, { profileImageUrl: dataUrl });
     console.log('Profile image updated:', result);
