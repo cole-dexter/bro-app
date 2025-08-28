@@ -58,7 +58,7 @@ export default async function Page() {
           {/* Subtitle */}
           <p className="text-xl md:text-2xl text-gray-600 mb-12 max-w-3xl mx-auto leading-relaxed">
             The simplest social media platform. One word, infinite connections. 
-            Press a button, send &quot;Bro&quot;, stay connected.
+            Press a button, send a &quot;Bro&quot;, stay connected.
           </p>
 
           {/* CTA Buttons */}
@@ -89,7 +89,7 @@ export default async function Page() {
               </div>
             </div>
             <p className="text-gray-600 text-lg">
-              Connect with friends • Send &quot;Bro&quot; instantly • Stay in touch effortlessly
+              Connect with friends • Send a &quot;Bro&quot; instantly • Stay in touch effortlessly
             </p>
           </div>
         </div>
