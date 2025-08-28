@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import ProfileImage from '../components/profile-image';
 
 interface ActivityItem {
   type: 'friend_request_incoming' | 'friend_request_outgoing' | 'bro_message';
@@ -89,9 +90,12 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
         return (
           <div key={item.id} className="flex items-center justify-between p-4 bg-blue-50 rounded-2xl border border-blue-100">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                <span className="text-white text-sm">👥</span>
-              </div>
+              <ProfileImage
+                src={item.data.fromUser.profileImageUrl}
+                alt={item.data.fromUser.username || item.data.fromUser.email}
+                size="md"
+                fallbackText={item.data.fromUser.username || item.data.fromUser.email}
+              />
               <div>
                 <p className="font-medium text-gray-900">
                   <span className="font-semibold">{item.data.fromUser.username || item.data.fromUser.email}</span> sent you a friend request
@@ -119,9 +123,12 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
       case 'friend_request_outgoing':
         return (
           <div key={item.id} className="flex items-center p-4 bg-yellow-50 rounded-2xl border border-yellow-100">
-            <div className="w-10 h-10 bg-yellow-500 rounded-full flex items-center justify-center">
-              <span className="text-white text-sm">📤</span>
-            </div>
+            <ProfileImage
+              src={item.data.toUser.profileImageUrl}
+              alt={item.data.toUser.username || item.data.toUser.email}
+              size="md"
+              fallbackText={item.data.toUser.username || item.data.toUser.email}
+            />
             <div className="ml-3">
               <p className="font-medium text-gray-900">
                 Friend request sent to <span className="font-semibold">{item.data.toUser.username || item.data.toUser.email}</span>
@@ -137,9 +144,12 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
         
         return (
           <div key={item.id} className="flex items-center p-4 bg-green-50 rounded-2xl border border-green-100">
-            <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center">
-              <span className="text-white text-sm">💬</span>
-            </div>
+            <ProfileImage
+              src={otherUser.profileImageUrl}
+              alt={otherUser.username || otherUser.email}
+              size="md"
+              fallbackText={otherUser.username || otherUser.email}
+            />
             <div className="ml-3">
               <p className="font-medium text-gray-900">
                 {isFromMe ? 'You sent "Bro" to ' : 'You received "Bro" from '}

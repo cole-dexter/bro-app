@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import ProfileImage from '../components/profile-image';
 
 interface User {
   id: string;
   username: string;
   email: string;
   emailVerified: boolean;
+  profileImageUrl?: string;
 }
 
 interface SearchFriendsFormProps {
@@ -179,11 +181,12 @@ export default function SearchFriendsForm({ currentUserId }: SearchFriendsFormPr
                 className="flex items-center justify-between p-6 bg-gray-50 rounded-2xl border border-gray-100"
               >
                 <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center shadow-lg">
-                    <span className="text-white text-lg font-bold">
-                      {user.username ? user.username[0].toUpperCase() : user.email[0].toUpperCase()}
-                    </span>
-                  </div>
+                  <ProfileImage
+                    src={user.profileImageUrl}
+                    alt={user.username || user.email}
+                    size="lg"
+                    fallbackText={user.username || user.email}
+                  />
                   <div>
                     <h3 className="font-semibold text-gray-900">
                       {user.username || 'No username'}

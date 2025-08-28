@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import SignOutButton from '../protected/signout-button';
 import ActivityFeed from './activity-feed';
+import ProfileImage from '../components/profile-image';
 
 export default async function ProtectedPage() {
   const cookieStore = cookies();
@@ -39,11 +40,14 @@ export default async function ProtectedPage() {
           <span className="text-gray-600">Dashboard</span>
         </div>
         <div className="flex items-center space-x-4">
-          <Link 
-            href="/profile"
-            className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            Profile
+          <Link href="/profile">
+            <ProfileImage
+              src={userInfo.profileImageUrl}
+              alt={userInfo.username || userInfo.email}
+              size="sm"
+              clickable={true}
+              fallbackText={userInfo.username || userInfo.email}
+            />
           </Link>
           <span className="text-sm text-gray-600">
             Welcome, <span className="font-semibold text-gray-900">{userInfo.username || userInfo.email}</span>

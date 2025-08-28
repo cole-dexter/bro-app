@@ -41,7 +41,8 @@ export async function GET(request: NextRequest) {
         email: profile.email,
         emailVerified: profile.emailVerified,
         bio: profile.bio || '',
-        displayName: profile.displayName || ''
+        displayName: profile.displayName || '',
+        profileImageUrl: profile.profileImageUrl || ''
       }
     });
 
@@ -161,9 +162,38 @@ export async function PUT(request: NextRequest) {
         requiresVerification: true
       });
 
+    } else if (action === 'updateProfileImage') {
+      // Update profile image
+      const { profileImageUrl } = data;
+      
+      if (!profileImageUrl) {
+        return NextResponse.json(
+          { error: 'Profile image URL is required' },
+          { status: 400 }
+        );
+      }
+
+      // Validate URL format
+      try {
+        new URL(profileImageUrl);
+      } catch {
+        return NextResponse.json(
+          { error: 'Invalid image URL format' },
+          { status: 400 }
+        );
+      }
+
+      const result = await updateUserProfile(userInfo.id, { profileImageUrl });
+      console.log('Profile image updated:', result);
+
+      return NextResponse.json({
+        success: true,
+        message: 'Profile image updated successfully'
+      });
+
     } else {
       return NextResponse.json(
-        { error: 'Invalid action. Must be "updateProfile", "changeUsername", or "changeEmail"' },
+        { error: 'Invalid action. Must be "updateProfile", "changeUsername", "changeEmail", or "updateProfileImage"' },
         { status: 400 }
       );
     }

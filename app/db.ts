@@ -47,7 +47,7 @@ export async function getUserByUsername(username: string) {
   return await db.select().from(users).where(eq(users.username, username));
 }
 
-export async function updateUserProfile(id: number, updates: { username?: string; email?: string; bio?: string; displayName?: string }) {
+export async function updateUserProfile(id: number, updates: { username?: string; email?: string; bio?: string; displayName?: string; profileImageUrl?: string }) {
   const { db } = getClient();
   const users = await ensureTableExists();
   return await db
@@ -156,7 +156,8 @@ export async function getFriendRequests(userId: number) {
         email: users.email,
         emailVerified: users.emailVerified,
         bio: users.bio,
-        displayName: users.displayName
+        displayName: users.displayName,
+        profileImageUrl: users.profileImageUrl
       }
     })
     .from(friendRequests)
@@ -180,7 +181,8 @@ export async function getFriendRequests(userId: number) {
         email: users.email,
         emailVerified: users.emailVerified,
         bio: users.bio,
-        displayName: users.displayName
+        displayName: users.displayName,
+        profileImageUrl: users.profileImageUrl
       }
     })
     .from(friendRequests)
@@ -220,6 +222,7 @@ export async function getFriends(userId: number) {
       emailVerified: users.emailVerified,
       bio: users.bio,
       displayName: users.displayName,
+      profileImageUrl: users.profileImageUrl,
       friendshipDate: friendRequests.updatedAt
     })
     .from(friendRequests)
@@ -275,7 +278,8 @@ export async function getBroMessages(userId: number) {
         email: users.email,
         emailVerified: users.emailVerified,
         bio: users.bio,
-        displayName: users.displayName
+        displayName: users.displayName,
+        profileImageUrl: users.profileImageUrl
       },
       toUser: {
         id: users.id,
@@ -283,7 +287,8 @@ export async function getBroMessages(userId: number) {
         email: users.email,
         emailVerified: users.emailVerified,
         bio: users.bio,
-        displayName: users.displayName
+        displayName: users.displayName,
+        profileImageUrl: users.profileImageUrl
       }
     })
     .from(broMessages)
@@ -346,7 +351,8 @@ async function ensureTableExists() {
         password VARCHAR(64),
         "emailVerified" BOOLEAN DEFAULT FALSE,
         bio TEXT,
-        "displayName" VARCHAR(64)
+        "displayName" VARCHAR(64),
+        "profileImageUrl" VARCHAR(500)
       );`;
   } else {
     // Check if emailVerified column exists, if not add it
@@ -408,6 +414,21 @@ async function ensureTableExists() {
         ALTER TABLE "User" 
         ADD COLUMN "displayName" VARCHAR(64);`;
     }
+
+    // Check if profileImageUrl column exists, if not add it
+    const profileImageUrlExists = await client`
+      SELECT EXISTS (
+        SELECT FROM information_schema.columns 
+        WHERE table_schema = 'public' 
+        AND table_name = 'User' 
+        AND column_name = 'profileImageUrl'
+      );`;
+    
+    if (!profileImageUrlExists[0].exists) {
+      await client`
+        ALTER TABLE "User" 
+        ADD COLUMN "profileImageUrl" VARCHAR(500);`;
+    }
   }
 
   const table = pgTable('User', {
@@ -418,6 +439,7 @@ async function ensureTableExists() {
     emailVerified: boolean('emailVerified').default(false),
     bio: text('bio'),
     displayName: varchar('displayName', { length: 64 }),
+    profileImageUrl: varchar('profileImageUrl', { length: 500 }),
   });
 
   return table;

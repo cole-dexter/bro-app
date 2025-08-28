@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import ProfileImage from '../components/profile-image';
 
 interface Profile {
   id: string;
@@ -9,6 +10,7 @@ interface Profile {
   emailVerified: boolean;
   bio: string;
   displayName: string;
+  profileImageUrl: string;
 }
 
 interface ProfileFormProps {
@@ -27,8 +29,10 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
   const [displayName, setDisplayName] = useState('');
   const [newUsername, setNewUsername] = useState('');
   const [newEmail, setNewEmail] = useState('');
+  const [newProfileImageUrl, setNewProfileImageUrl] = useState('');
   const [showUsernameForm, setShowUsernameForm] = useState(false);
   const [showEmailForm, setShowEmailForm] = useState(false);
+  const [showImageForm, setShowImageForm] = useState(false);
 
   useEffect(() => {
     fetchProfile();
@@ -78,6 +82,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
         setMessageType('success');
         setShowUsernameForm(false);
         setShowEmailForm(false);
+        setShowImageForm(false);
       } else {
         setMessage(data.error || 'Failed to update profile. Please try again.');
         setMessageType('error');
@@ -152,12 +157,51 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
       if (response.ok) {
         setMessage('Email changed successfully! Please verify your new email address.');
         setMessageType('success');
-        setShowEmailForm(false);
+        setShowImageForm(false);
         setNewEmail('');
         // Refresh profile to show new email
         setTimeout(() => fetchProfile(), 1000);
       } else {
         setMessage(data.error || 'Failed to change email. Please try again.');
+        setMessageType('error');
+      }
+    } catch (error) {
+      setMessage('An error occurred. Please try again.');
+      setMessageType('error');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleUpdateProfileImage = async () => {
+    if (!newProfileImageUrl.trim()) return;
+
+    setIsSaving(true);
+    setMessage('');
+
+    try {
+      const response = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          action: 'updateProfileImage',
+          data: { profileImageUrl: newProfileImageUrl.trim() }
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setMessage('Profile image updated successfully!');
+        setMessageType('success');
+        setShowImageForm(false);
+        setNewProfileImageUrl('');
+        // Refresh profile to show new image
+        setTimeout(() => fetchProfile(), 1000);
+      } else {
+        setMessage(data.error || 'Failed to update profile image. Please try again.');
         setMessageType('error');
       }
     } catch (error) {
@@ -200,6 +244,85 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
             : 'bg-red-50 border border-red-200 text-red-800'
         }`}>
           {message}
+        </div>
+      )}
+
+      {/* Profile Header with Image */}
+      <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20 text-center">
+        <div className="flex justify-center mb-6">
+          <ProfileImage
+            src={profile.profileImageUrl}
+            alt={profile.username || profile.email}
+            size="xl"
+            fallbackText={profile.username || profile.email}
+          />
+        </div>
+        <h2 className="text-2xl font-semibold text-gray-900 mb-2">
+          {profile.displayName || profile.username || profile.email}
+        </h2>
+        {profile.bio && (
+          <p className="text-gray-600 mb-4">{profile.bio}</p>
+        )}
+        <button
+          onClick={() => setShowImageForm(!showImageForm)}
+          className="px-4 py-2 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 transition-colors"
+        >
+          Change Profile Image
+        </button>
+      </div>
+
+      {/* Profile Image Change Form */}
+      {showImageForm && (
+        <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20">
+          <h3 className="text-xl font-semibold text-gray-900 mb-4">Update Profile Image</h3>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Image URL</label>
+              <input
+                type="url"
+                value={newProfileImageUrl}
+                onChange={(e) => setNewProfileImageUrl(e.target.value)}
+                placeholder="https://example.com/image.jpg"
+                className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:border-blue-500 focus:outline-none"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Enter a direct link to your image (JPG, PNG, GIF supported)
+              </p>
+            </div>
+            
+            {newProfileImageUrl && (
+              <div className="text-center">
+                <p className="text-sm font-medium text-gray-700 mb-2">Preview:</p>
+                <div className="flex justify-center">
+                  <ProfileImage
+                    src={newProfileImageUrl}
+                    alt="Preview"
+                    size="lg"
+                    fallbackText="Preview"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex space-x-3">
+              <button
+                onClick={handleUpdateProfileImage}
+                disabled={isSaving || !newProfileImageUrl.trim()}
+                className="px-4 py-2 bg-green-600 text-white font-medium rounded-xl hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                {isSaving ? 'Saving...' : 'Save Image'}
+              </button>
+              <button
+                onClick={() => {
+                  setShowImageForm(false);
+                  setNewProfileImageUrl('');
+                }}
+                className="px-4 py-2 bg-gray-600 text-white font-medium rounded-xl hover:bg-gray-700 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
