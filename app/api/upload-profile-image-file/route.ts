@@ -43,11 +43,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate file size (max 2MB to ensure it fits in VARCHAR(2000))
-    const maxSize = 2 * 1024 * 1024; // 2MB
+    // Validate file size (max 5MB to ensure it fits in VARCHAR(10000))
+    const maxSize = 5 * 1024 * 1024; // 5MB
     if (file.size > maxSize) {
       return NextResponse.json(
-        { error: 'File too large. Please upload an image smaller than 2MB to ensure proper storage.' },
+        { error: 'File too large. Please upload an image smaller than 5MB to ensure proper storage.' },
         { status: 400 }
       );
     }
@@ -58,8 +58,8 @@ export async function POST(request: NextRequest) {
     const base64 = buffer.toString('base64');
     const dataUrl = `data:${file.type};base64,${base64}`;
 
-    // Check if the resulting data URL will fit in our VARCHAR(2000) column
-    if (dataUrl.length > 2000) {
+    // Check if the resulting data URL will fit in our VARCHAR(10000) column
+    if (dataUrl.length > 10000) {
       return NextResponse.json(
         { error: 'Image file is too large even after processing. Please try a smaller image file.' },
         { status: 400 }

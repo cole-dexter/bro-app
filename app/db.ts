@@ -352,7 +352,7 @@ async function ensureTableExists() {
         "emailVerified" BOOLEAN DEFAULT FALSE,
         bio TEXT,
         "displayName" VARCHAR(64),
-        "profileImageUrl" VARCHAR(2000)
+        "profileImageUrl" VARCHAR(10000)
       );`;
   } else {
     // Check if emailVerified column exists, if not add it
@@ -427,7 +427,7 @@ async function ensureTableExists() {
     if (!profileImageUrlExists[0].exists) {
       await client`
         ALTER TABLE "User"
-        ADD COLUMN "profileImageUrl" VARCHAR(2000);`;
+        ADD COLUMN "profileImageUrl" VARCHAR(10000);`;
     } else {
       // Check if we need to increase the column size
       const columnInfo = await client`
@@ -437,10 +437,10 @@ async function ensureTableExists() {
         AND table_name = 'User' 
         AND column_name = 'profileImageUrl';`;
       
-      if (columnInfo[0]?.character_maximum_length < 2000) {
+      if (columnInfo[0]?.character_maximum_length < 10000) {
         await client`
           ALTER TABLE "User" 
-          ALTER COLUMN "profileImageUrl" TYPE VARCHAR(2000);`;
+          ALTER COLUMN "profileImageUrl" TYPE VARCHAR(10000);`;
       }
     }
   }
@@ -453,7 +453,7 @@ async function ensureTableExists() {
     emailVerified: boolean('emailVerified').default(false),
     bio: text('bio'),
     displayName: varchar('displayName', { length: 64 }),
-    profileImageUrl: varchar('profileImageUrl', { length: 2000 }), // Increased from 500 to 2000
+    profileImageUrl: varchar('profileImageUrl', { length: 10000 }), // Increased to 10000 for base64 images
   });
 
   return table;

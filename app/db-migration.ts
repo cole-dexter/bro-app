@@ -70,7 +70,7 @@ export async function runMigrations() {
       if (!profileImageUrlExists[0].exists) {
         await client`
           ALTER TABLE "User"
-          ADD COLUMN "profileImageUrl" VARCHAR(2000);`;
+          ADD COLUMN "profileImageUrl" VARCHAR(10000);`;
       } else {
         // Check if we need to increase the column size
         const columnInfo = await client`
@@ -80,10 +80,10 @@ export async function runMigrations() {
           AND table_name = 'User' 
           AND column_name = 'profileImageUrl';`;
         
-        if (columnInfo[0]?.character_maximum_length < 2000) {
+        if (columnInfo[0]?.character_maximum_length < 10000) {
           await client`
             ALTER TABLE "User" 
-            ALTER COLUMN "profileImageUrl" TYPE VARCHAR(2000);`;
+            ALTER COLUMN "profileImageUrl" TYPE VARCHAR(10000);`;
         }
       }
     } else {
