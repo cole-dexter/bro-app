@@ -23,10 +23,6 @@ export default function ProtectedPage() {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
-  useEffect(() => {
-    fetchUserInfo();
-  }, []);
-
   const fetchUserInfo = useCallback(async () => {
     try {
       // Get user info from cookies
@@ -47,6 +43,10 @@ export default function ProtectedPage() {
       setIsLoading(false);
     }
   }, [router]);
+
+  useEffect(() => {
+    fetchUserInfo();
+  }, [fetchUserInfo]);
 
   if (isLoading) {
     return (

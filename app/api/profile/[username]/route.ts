@@ -15,14 +15,16 @@ export async function GET(
       );
     }
 
-    const user = await getUserByUsername(username);
+    const users = await getUserByUsername(username);
 
-    if (!user) {
+    if (!users || users.length === 0) {
       return NextResponse.json(
         { error: 'User not found' },
         { status: 404 }
       );
     }
+
+    const user = users[0];
 
     // Return public profile information (exclude sensitive data)
     const publicProfile = {
