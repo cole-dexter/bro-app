@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { getUser } from 'app/db';
+import { getUserById } from 'app/db';
 
 export async function POST(request: NextRequest) {
   try {
@@ -26,6 +26,9 @@ export async function POST(request: NextRequest) {
 
     const { toUserId } = await request.json();
 
+    console.log('Send Bro - Current user:', userInfo);
+    console.log('Send Bro - To user ID:', toUserId);
+
     if (!toUserId) {
       return NextResponse.json(
         { error: 'Recipient user ID is required' },
@@ -41,8 +44,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Verify the recipient user exists
-    const recipientUsers = await getUser(toUserId);
+    console.log('Looking up recipient user with ID:', toUserId);
+    const recipientUsers = await getUserById(parseInt(toUserId));
+    console.log('Recipient users found:', recipientUsers);
+    
     if (recipientUsers.length === 0) {
+      console.log('No recipient user found with ID:', toUserId);
       return NextResponse.json(
         { error: 'Recipient user not found' },
         { status: 404 }
@@ -50,6 +57,8 @@ export async function POST(request: NextRequest) {
     }
 
     const recipient = recipientUsers[0];
+    console.log('Recipient user found:', recipient);
+    
     if (!recipient.emailVerified) {
       return NextResponse.json(
         { error: 'Cannot send Bro to unverified user' },

@@ -20,11 +20,16 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    console.log('Search query:', query);
+
     // Search by both username and email
     const [usernameResults, emailResults] = await Promise.all([
-      getUserByUsername(query),
-      getUserByEmail(query)
+      getUserByEmail(query),
+      getUserByUsername(query)
     ]);
+
+    console.log('Username results:', usernameResults);
+    console.log('Email results:', emailResults);
 
     // Combine and deduplicate results
     const allUsers = [...usernameResults, ...emailResults];
@@ -32,8 +37,12 @@ export async function GET(request: NextRequest) {
       index === self.findIndex(u => u.id === user.id)
     );
 
+    console.log('Unique users after deduplication:', uniqueUsers);
+
     // Filter to only show verified users
     const verifiedUsers = uniqueUsers.filter(user => user.emailVerified);
+
+    console.log('Verified users:', verifiedUsers);
 
     // Return user data without sensitive information
     const safeUsers = verifiedUsers.map(user => ({
@@ -42,6 +51,8 @@ export async function GET(request: NextRequest) {
       email: user.email,
       emailVerified: user.emailVerified
     }));
+
+    console.log('Safe users to return:', safeUsers);
 
     return NextResponse.json({
       users: safeUsers,

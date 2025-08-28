@@ -29,6 +29,12 @@ export async function getUser(emailOrUsername: string) {
   );
 }
 
+export async function getUserById(id: number) {
+  const { db } = getClient();
+  const users = await ensureTableExists();
+  return await db.select().from(users).where(eq(users.id, id));
+}
+
 export async function getUserByEmail(email: string) {
   const { db } = getClient();
   const users = await ensureTableExists();
