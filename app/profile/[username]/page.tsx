@@ -11,15 +11,27 @@ interface PublicProfilePageProps {
 
 async function getUserByUsername(username: string) {
   try {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/profile/${username}`, {
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const apiUrl = `${baseUrl}/api/profile/${username}`;
+    
+    console.log('Fetching user profile from:', apiUrl);
+    
+    const response = await fetch(apiUrl, {
       cache: 'no-store'
     });
     
+    console.log('Response status:', response.status);
+    console.log('Response ok:', response.ok);
+    
     if (!response.ok) {
+      console.log('Response not ok, status:', response.status);
       return null;
     }
     
-    return await response.json();
+    const data = await response.json();
+    console.log('Response data:', data);
+    
+    return data;
   } catch (error) {
     console.error('Error fetching user profile:', error);
     return null;
