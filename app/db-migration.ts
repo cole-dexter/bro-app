@@ -57,6 +57,35 @@ export async function runMigrations() {
       } else {
         console.log('username column already exists');
       }
+
+      // Check if profileImageUrl column exists, if not add it
+      const profileImageUrlExists = await client`
+        SELECT EXISTS (
+          SELECT FROM information_schema.columns
+          WHERE table_schema = 'public'
+          AND table_name = 'User'
+          AND column_name = 'profileImageUrl'
+        );`;
+
+      if (!profileImageUrlExists[0].exists) {
+        await client`
+          ALTER TABLE "User"
+          ADD COLUMN "profileImageUrl" VARCHAR(2000);`;
+      } else {
+        // Check if we need to increase the column size
+        const columnInfo = await client`
+          SELECT character_maximum_length 
+          FROM information_schema.columns 
+          WHERE table_schema = 'public' 
+          AND table_name = 'User' 
+          AND column_name = 'profileImageUrl';`;
+        
+        if (columnInfo[0]?.character_maximum_length < 2000) {
+          await client`
+            ALTER TABLE "User" 
+            ALTER COLUMN "profileImageUrl" TYPE VARCHAR(2000);`;
+        }
+      }
     } else {
       console.log('Creating User table...');
       await client`

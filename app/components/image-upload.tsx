@@ -38,10 +38,10 @@ export default function ImageUpload({
       return;
     }
 
-    // Validate file size (max 5MB)
-    const maxSize = 5 * 1024 * 1024; // 5MB
+    // Validate file size (max 2MB to ensure it fits in database)
+    const maxSize = 2 * 1024 * 1024; // 2MB
     if (file.size > maxSize) {
-      setError('File too large. Please select an image smaller than 5MB.');
+      setError('File too large. Please select an image smaller than 2MB.');
       return;
     }
 
@@ -215,7 +215,7 @@ export default function ImageUpload({
       <div className="text-xs text-gray-500 text-center">
         <p>• Drag and drop an image or click to browse</p>
         <p>• Supported formats: JPG, PNG, GIF, WebP</p>
-        <p>• Maximum file size: 5MB</p>
+        <p>• Maximum file size: 2MB</p>
       </div>
     </div>
   );

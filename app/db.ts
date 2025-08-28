@@ -352,7 +352,7 @@ async function ensureTableExists() {
         "emailVerified" BOOLEAN DEFAULT FALSE,
         bio TEXT,
         "displayName" VARCHAR(64),
-        "profileImageUrl" VARCHAR(500)
+        "profileImageUrl" VARCHAR(2000)
       );`;
   } else {
     // Check if emailVerified column exists, if not add it
@@ -418,16 +418,30 @@ async function ensureTableExists() {
     // Check if profileImageUrl column exists, if not add it
     const profileImageUrlExists = await client`
       SELECT EXISTS (
-        SELECT FROM information_schema.columns 
-        WHERE table_schema = 'public' 
-        AND table_name = 'User' 
+        SELECT FROM information_schema.columns
+        WHERE table_schema = 'public'
+        AND table_name = 'User'
         AND column_name = 'profileImageUrl'
       );`;
-    
+
     if (!profileImageUrlExists[0].exists) {
       await client`
-        ALTER TABLE "User" 
-        ADD COLUMN "profileImageUrl" VARCHAR(500);`;
+        ALTER TABLE "User"
+        ADD COLUMN "profileImageUrl" VARCHAR(2000);`;
+    } else {
+      // Check if we need to increase the column size
+      const columnInfo = await client`
+        SELECT character_maximum_length 
+        FROM information_schema.columns 
+        WHERE table_schema = 'public' 
+        AND table_name = 'User' 
+        AND column_name = 'profileImageUrl';`;
+      
+      if (columnInfo[0]?.character_maximum_length < 2000) {
+        await client`
+          ALTER TABLE "User" 
+          ALTER COLUMN "profileImageUrl" TYPE VARCHAR(2000);`;
+      }
     }
   }
 
@@ -439,7 +453,7 @@ async function ensureTableExists() {
     emailVerified: boolean('emailVerified').default(false),
     bio: text('bio'),
     displayName: varchar('displayName', { length: 64 }),
-    profileImageUrl: varchar('profileImageUrl', { length: 500 }),
+    profileImageUrl: varchar('profileImageUrl', { length: 2000 }), // Increased from 500 to 2000
   });
 
   return table;
