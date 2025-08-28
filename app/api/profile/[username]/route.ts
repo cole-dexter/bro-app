@@ -8,6 +8,8 @@ export async function GET(
   try {
     const { username } = params;
 
+    console.log('Looking up user with username:', username);
+
     if (!username) {
       return NextResponse.json(
         { error: 'Username is required' },
@@ -16,8 +18,10 @@ export async function GET(
     }
 
     const users = await getUserByUsername(username);
+    console.log('Database returned users:', users);
 
     if (!users || users.length === 0) {
+      console.log('No users found with username:', username);
       return NextResponse.json(
         { error: 'User not found' },
         { status: 404 }
@@ -25,6 +29,7 @@ export async function GET(
     }
 
     const user = users[0];
+    console.log('Found user:', user);
 
     // Return public profile information (exclude sensitive data)
     const publicProfile = {

@@ -44,7 +44,13 @@ export async function getUserByEmail(email: string) {
 export async function getUserByUsername(username: string) {
   const { db } = getClient();
   const users = await ensureTableExists();
-  return await db.select().from(users).where(eq(users.username, username));
+  console.log('getUserByUsername called with username:', username);
+  console.log('Users table schema:', users);
+  
+  const result = await db.select().from(users).where(eq(users.username, username));
+  console.log('Database query result:', result);
+  
+  return result;
 }
 
 export async function updateUserProfile(id: number, updates: { username?: string; email?: string; bio?: string; displayName?: string; profileImageUrl?: string }) {
