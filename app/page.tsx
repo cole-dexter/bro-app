@@ -89,7 +89,7 @@ export default async function Page() {
               </div>
             </div>
             <p className="text-gray-600 text-lg">
-              Connect with friends • Send a &quot;Bro&quot; instantly • Stay in touch effortlessly
+              Connect with friends • Send &quot;Bro&quot; instantly • Stay in touch effortlessly
             </p>
           </div>
         </div>
