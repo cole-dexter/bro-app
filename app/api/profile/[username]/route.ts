@@ -34,8 +34,7 @@ export async function GET(
       emailVerified: user.emailVerified,
       bio: user.bio,
       displayName: user.displayName,
-      profileImageUrl: user.profileImageUrl,
-      createdAt: user.createdAt
+      profileImageUrl: user.profileImageUrl
     };
 
     return NextResponse.json({
