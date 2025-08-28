@@ -308,19 +308,19 @@ export async function getAllActivity(userId: number) {
     ...friendRequests.incoming.map(req => ({
       type: 'friend_request_incoming' as const,
       id: req.id,
-      timestamp: req.createdAt,
+      timestamp: req.createdAt || new Date(),
       data: req
     })),
     ...friendRequests.outgoing.map(req => ({
       type: 'friend_request_outgoing' as const,
       id: req.id,
-      timestamp: req.createdAt,
+      timestamp: req.createdAt || new Date(),
       data: req
     })),
     ...broMessages.map(msg => ({
       type: 'bro_message' as const,
       id: msg.id,
-      timestamp: msg.createdAt,
+      timestamp: msg.createdAt || new Date(),
       data: msg
     }))
   ].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
