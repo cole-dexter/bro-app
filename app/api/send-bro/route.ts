@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { getUserById } from 'app/db';
+import { getUserById, createBroMessage } from 'app/db';
 
 export async function POST(request: NextRequest) {
   try {
@@ -66,14 +66,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // TODO: Implement actual Bro sending logic
-    // For now, we'll just return success
-    // In a real implementation, you would:
-    // 1. Check if users are friends
-    // 2. Create Bro message record
-    // 3. Send notification to recipient
-    // 4. Update last interaction timestamps
-    // 5. Handle rate limiting
+    // Create the Bro message
+    const result = await createBroMessage(userInfo.id, parseInt(toUserId));
+    console.log('Bro message created:', result);
 
     return NextResponse.json({
       success: true,

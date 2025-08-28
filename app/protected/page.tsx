@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import SignOutButton from '../protected/signout-button';
+import ActivityFeed from './activity-feed';
 
 export default async function ProtectedPage() {
   const cookieStore = cookies();
@@ -38,6 +39,12 @@ export default async function ProtectedPage() {
           <span className="text-gray-600">Dashboard</span>
         </div>
         <div className="flex items-center space-x-4">
+          <Link 
+            href="/profile"
+            className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
+          >
+            Profile
+          </Link>
           <span className="text-sm text-gray-600">
             Welcome, <span className="font-semibold text-gray-900">{userInfo.username || userInfo.email}</span>
           </span>
@@ -86,12 +93,7 @@ export default async function ProtectedPage() {
         {/* Recent Activity */}
         <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20">
           <h3 className="text-2xl font-semibold text-gray-900 mb-6">Recent Activity</h3>
-          <div className="text-center py-12">
-            <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
-              <span className="text-gray-400 text-2xl">📱</span>
-            </div>
-            <p className="text-gray-500">No activity yet. Start connecting with friends to see your Bro interactions!</p>
-          </div>
+          <ActivityFeed currentUserId={userInfo.id} />
         </div>
 
         {/* User Info */}

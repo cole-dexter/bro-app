@@ -67,6 +67,7 @@ export default function SearchFriendsForm({ currentUserId }: SearchFriendsFormPr
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
+          action: 'send',
           toUserId: userId,
         }),
       });

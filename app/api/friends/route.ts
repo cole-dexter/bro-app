@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { getFriends } from 'app/db';
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,17 +26,13 @@ export async function GET(request: NextRequest) {
 
     console.log('Getting friends for user:', userInfo);
 
-    // TODO: Implement actual friends fetching logic
-    // For now, return empty list since we're focusing on fixing the search and send functionality
-    // In a real implementation, you would:
-    // 1. Query the database for accepted friend relationships
-    // 2. Include friend request status
-    // 3. Include last interaction timestamps
-    // 4. Handle pagination
+    // Get real friends from the database
+    const friends = await getFriends(userInfo.id);
+    console.log('Found friends:', friends);
 
     return NextResponse.json({
-      friends: [],
-      total: 0
+      friends,
+      total: friends.length
     });
 
   } catch (error) {

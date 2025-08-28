@@ -1,6 +1,6 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
-import { pgTable, serial, varchar, boolean, timestamp } from 'drizzle-orm/pg-core';
-import { eq, or, and } from 'drizzle-orm';
+import { pgTable, serial, varchar, boolean, timestamp, text, integer } from 'drizzle-orm/pg-core';
+import { eq, or, and, desc } from 'drizzle-orm';
 import postgres from 'postgres';
 import { genSaltSync, hashSync } from 'bcrypt-ts';
 
@@ -45,6 +45,27 @@ export async function getUserByUsername(username: string) {
   const { db } = getClient();
   const users = await ensureTableExists();
   return await db.select().from(users).where(eq(users.username, username));
+}
+
+export async function updateUserProfile(id: number, updates: { username?: string; email?: string; bio?: string; displayName?: string }) {
+  const { db } = getClient();
+  const users = await ensureTableExists();
+  return await db
+    .update(users)
+    .set(updates)
+    .where(eq(users.id, id));
+}
+
+export async function updateUserEmail(id: number, newEmail: string) {
+  const { db } = getClient();
+  const users = await ensureTableExists();
+  return await db
+    .update(users)
+    .set({ 
+      email: newEmail,
+      emailVerified: false // Reset verification for new email
+    })
+    .where(eq(users.id, id));
 }
 
 export async function createUser(email: string, username: string, password: string) {
@@ -105,6 +126,208 @@ export async function markVerificationCodeAsUsed(email: string, code: string) {
     ));
 }
 
+// Friend Requests functions
+export async function createFriendRequest(fromUserId: number, toUserId: number) {
+  const { db } = getClient();
+  const friendRequests = await ensureFriendRequestsTableExists();
+  return await db.insert(friendRequests).values({ 
+    fromUserId, 
+    toUserId,
+    status: 'pending',
+    createdAt: new Date()
+  });
+}
+
+export async function getFriendRequests(userId: number) {
+  const { db } = getClient();
+  const friendRequests = await ensureFriendRequestsTableExists();
+  const users = await ensureTableExists();
+  
+  // Get incoming friend requests
+  const incoming = await db
+    .select({
+      id: friendRequests.id,
+      fromUserId: friendRequests.fromUserId,
+      status: friendRequests.status,
+      createdAt: friendRequests.createdAt,
+      fromUser: {
+        id: users.id,
+        username: users.username,
+        email: users.email,
+        emailVerified: users.emailVerified,
+        bio: users.bio,
+        displayName: users.displayName
+      }
+    })
+    .from(friendRequests)
+    .innerJoin(users, eq(friendRequests.fromUserId, users.id))
+    .where(and(
+      eq(friendRequests.toUserId, userId),
+      eq(friendRequests.status, 'pending')
+    ))
+    .orderBy(desc(friendRequests.createdAt));
+
+  // Get outgoing friend requests
+  const outgoing = await db
+    .select({
+      id: friendRequests.id,
+      toUserId: friendRequests.toUserId,
+      status: friendRequests.status,
+      createdAt: friendRequests.createdAt,
+      toUser: {
+        id: users.id,
+        username: users.username,
+        email: users.email,
+        emailVerified: users.emailVerified,
+        bio: users.bio,
+        displayName: users.displayName
+      }
+    })
+    .from(friendRequests)
+    .innerJoin(users, eq(friendRequests.toUserId, users.id))
+    .where(and(
+      eq(friendRequests.fromUserId, userId),
+      eq(friendRequests.status, 'pending')
+    ))
+    .orderBy(desc(friendRequests.createdAt));
+
+  return { incoming, outgoing };
+}
+
+export async function updateFriendRequestStatus(requestId: number, status: 'accepted' | 'declined') {
+  const { db } = getClient();
+  const friendRequests = await ensureFriendRequestsTableExists();
+  return await db
+    .update(friendRequests)
+    .set({ 
+      status,
+      updatedAt: new Date()
+    })
+    .where(eq(friendRequests.id, requestId));
+}
+
+export async function getFriends(userId: number) {
+  const { db } = getClient();
+  const friendRequests = await ensureFriendRequestsTableExists();
+  const users = await ensureTableExists();
+  
+  // Get accepted friends (both directions)
+  const friends = await db
+    .select({
+      id: users.id,
+      username: users.username,
+      email: users.email,
+      emailVerified: users.emailVerified,
+      bio: users.bio,
+      displayName: users.displayName,
+      friendshipDate: friendRequests.updatedAt
+    })
+    .from(friendRequests)
+    .innerJoin(users, or(
+      eq(friendRequests.fromUserId, users.id),
+      eq(friendRequests.toUserId, users.id)
+    ))
+    .where(and(
+      eq(friendRequests.status, 'accepted'),
+      or(
+        eq(friendRequests.fromUserId, userId),
+        eq(friendRequests.toUserId, userId)
+      )
+    ))
+    .orderBy(desc(friendRequests.updatedAt));
+
+  // Filter out the current user and deduplicate
+  const uniqueFriends = friends
+    .filter(friend => friend.id !== userId)
+    .filter((friend, index, self) => 
+      index === self.findIndex(f => f.id === friend.id)
+    );
+
+  return uniqueFriends;
+}
+
+// Bro Messages functions
+export async function createBroMessage(fromUserId: number, toUserId: number) {
+  const { db } = getClient();
+  const broMessages = await ensureBroMessagesTableExists();
+  return await db.insert(broMessages).values({ 
+    fromUserId, 
+    toUserId,
+    createdAt: new Date()
+  });
+}
+
+export async function getBroMessages(userId: number) {
+  const { db } = getClient();
+  const broMessages = await ensureBroMessagesTableExists();
+  const users = await ensureTableExists();
+  
+  // Get all Bro messages for the user (sent and received)
+  const messages = await db
+    .select({
+      id: broMessages.id,
+      fromUserId: broMessages.fromUserId,
+      toUserId: broMessages.toUserId,
+      createdAt: broMessages.createdAt,
+      fromUser: {
+        id: users.id,
+        username: users.username,
+        email: users.email,
+        emailVerified: users.emailVerified,
+        bio: users.bio,
+        displayName: users.displayName
+      },
+      toUser: {
+        id: users.id,
+        username: users.username,
+        email: users.email,
+        emailVerified: users.emailVerified,
+        bio: users.bio,
+        displayName: users.displayName
+      }
+    })
+    .from(broMessages)
+    .innerJoin(users, eq(broMessages.fromUserId, users.id))
+    .where(or(
+      eq(broMessages.fromUserId, userId),
+      eq(broMessages.toUserId, userId)
+    ))
+    .orderBy(desc(broMessages.createdAt));
+
+  return messages;
+}
+
+export async function getAllActivity(userId: number) {
+  const [friendRequests, broMessages] = await Promise.all([
+    getFriendRequests(userId),
+    getBroMessages(userId)
+  ]);
+
+  // Combine and sort all activity chronologically
+  const allActivity = [
+    ...friendRequests.incoming.map(req => ({
+      type: 'friend_request_incoming' as const,
+      id: req.id,
+      timestamp: req.createdAt,
+      data: req
+    })),
+    ...friendRequests.outgoing.map(req => ({
+      type: 'friend_request_outgoing' as const,
+      id: req.id,
+      timestamp: req.createdAt,
+      data: req
+    })),
+    ...broMessages.map(msg => ({
+      type: 'bro_message' as const,
+      id: msg.id,
+      timestamp: msg.createdAt,
+      data: msg
+    }))
+  ].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+  return allActivity;
+}
+
 async function ensureTableExists() {
   const { client } = getClient();
   const result = await client`
@@ -121,7 +344,9 @@ async function ensureTableExists() {
         email VARCHAR(64),
         username VARCHAR(32) UNIQUE,
         password VARCHAR(64),
-        "emailVerified" BOOLEAN DEFAULT FALSE
+        "emailVerified" BOOLEAN DEFAULT FALSE,
+        bio TEXT,
+        "displayName" VARCHAR(64)
       );`;
   } else {
     // Check if emailVerified column exists, if not add it
@@ -153,6 +378,36 @@ async function ensureTableExists() {
         ALTER TABLE "User" 
         ADD COLUMN username VARCHAR(32) UNIQUE;`;
     }
+
+    // Check if bio column exists, if not add it
+    const bioExists = await client`
+      SELECT EXISTS (
+        SELECT FROM information_schema.columns 
+        WHERE table_schema = 'public' 
+        AND table_name = 'User' 
+        AND column_name = 'bio'
+      );`;
+    
+    if (!bioExists[0].exists) {
+      await client`
+        ALTER TABLE "User" 
+        ADD COLUMN bio TEXT;`;
+    }
+
+    // Check if displayName column exists, if not add it
+    const displayNameExists = await client`
+      SELECT EXISTS (
+        SELECT FROM information_schema.columns 
+        WHERE table_schema = 'public' 
+        AND table_name = 'User' 
+        AND column_name = 'displayName'
+      );`;
+    
+    if (!displayNameExists[0].exists) {
+      await client`
+        ALTER TABLE "User" 
+        ADD COLUMN "displayName" VARCHAR(64);`;
+    }
   }
 
   const table = pgTable('User', {
@@ -161,6 +416,8 @@ async function ensureTableExists() {
     username: varchar('username', { length: 32 }),
     password: varchar('password', { length: 64 }),
     emailVerified: boolean('emailVerified').default(false),
+    bio: text('bio'),
+    displayName: varchar('displayName', { length: 64 }),
   });
 
   return table;
@@ -212,11 +469,75 @@ async function ensureVerificationTableExists() {
   return table;
 }
 
+async function ensureFriendRequestsTableExists() {
+  const { client } = getClient();
+  const result = await client`
+    SELECT EXISTS (
+      SELECT FROM information_schema.tables 
+      WHERE table_schema = 'public' 
+      AND table_name = 'FriendRequest'
+    );`;
+
+  if (!result[0].exists) {
+    await client`
+      CREATE TABLE "FriendRequest" (
+        id SERIAL PRIMARY KEY,
+        "fromUserId" INTEGER NOT NULL,
+        "toUserId" INTEGER NOT NULL,
+        status VARCHAR(20) DEFAULT 'pending',
+        "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );`;
+  }
+
+  const table = pgTable('FriendRequest', {
+    id: serial('id').primaryKey(),
+    fromUserId: integer('fromUserId').notNull(),
+    toUserId: integer('toUserId').notNull(),
+    status: varchar('status', { length: 20 }).default('pending'),
+    createdAt: timestamp('createdAt').defaultNow(),
+    updatedAt: timestamp('updatedAt').defaultNow(),
+  });
+
+  return table;
+}
+
+async function ensureBroMessagesTableExists() {
+  const { client } = getClient();
+  const result = await client`
+    SELECT EXISTS (
+      SELECT FROM information_schema.tables 
+      WHERE table_schema = 'public' 
+      AND table_name = 'BroMessage'
+    );`;
+
+  if (!result[0].exists) {
+    await client`
+      CREATE TABLE "BroMessage" (
+        id SERIAL PRIMARY KEY,
+        "fromUserId" INTEGER NOT NULL,
+        "toUserId" INTEGER NOT NULL,
+        "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );`;
+  }
+
+  const table = pgTable('BroMessage', {
+    id: serial('id').primaryKey(),
+    fromUserId: integer('fromUserId').notNull(),
+    toUserId: integer('toUserId').notNull(),
+    createdAt: timestamp('createdAt').defaultNow(),
+  });
+
+  return table;
+}
+
 // Initialize tables when the module is imported
 (async () => {
   try {
     await ensureTableExists();
     await ensureVerificationTableExists();
+    await ensureFriendRequestsTableExists();
+    await ensureBroMessagesTableExists();
   } catch (error) {
     console.error('Error initializing database tables:', error);
   }
