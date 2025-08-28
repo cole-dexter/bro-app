@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import Link from 'next/link';
 import Image from 'next/image';
 import { redirect } from 'next/navigation';
-import SignOutButton from './signout-button';
+import SignOutButton from '../protected/signout-button';
 
 export default async function ProtectedPage() {
   const cookieStore = cookies();
@@ -60,20 +60,26 @@ export default async function ProtectedPage() {
             </div>
             <h3 className="text-2xl font-semibold text-gray-900 mb-4">Find Friends</h3>
             <p className="text-gray-600 mb-6">Search for friends by username or email to start connecting.</p>
-            <button className="px-8 py-3 bg-blue-600 text-white font-semibold rounded-2xl hover:bg-blue-700 transition-all duration-200 shadow-lg hover:shadow-xl">
+            <Link 
+              href="/search-friends"
+              className="inline-block px-8 py-3 bg-blue-600 text-white font-semibold rounded-2xl hover:bg-blue-700 transition-all duration-200 shadow-lg hover:shadow-xl"
+            >
               Search Friends
-            </button>
+            </Link>
           </div>
 
           <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20 text-center">
-            <div className="w-20 h-20 bg-gradient-to-br from-green-500 to-blue-600 rounded-full flex items-center mx-auto mb-6 shadow-lg">
+            <div className="w-20 h-20 bg-gradient-to-br from-green-500 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg">
               <span className="text-white text-3xl">💬</span>
             </div>
             <h3 className="text-2xl font-semibold text-gray-900 mb-4">Send Bro</h3>
             <p className="text-gray-600 mb-6">Tap to instantly send &quot;Bro&quot; to your connected friends.</p>
-            <button className="px-8 py-3 bg-green-600 text-white font-semibold rounded-2xl hover:bg-green-700 transition-all duration-200 shadow-lg hover:shadow-xl">
+            <Link 
+              href="/send-bro"
+              className="inline-block px-8 py-3 bg-green-600 text-white font-semibold rounded-2xl hover:bg-green-700 transition-all duration-200 shadow-lg hover:shadow-xl"
+            >
               Send Bro
-            </button>
+            </Link>
           </div>
         </div>
 
