@@ -21,6 +21,14 @@ export default async function ProtectedPage() {
     redirect('/login');
   }
 
+  // Add cache-busting to ensure fresh data
+  const timestamp = Date.now();
+  const cacheBustedProfileImage = userInfo.profileImageUrl 
+    ? (userInfo.profileImageUrl.includes('data:') 
+        ? userInfo.profileImageUrl 
+        : `${userInfo.profileImageUrl}?t=${timestamp}`)
+    : null;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
       {/* Navigation */}
@@ -42,7 +50,7 @@ export default async function ProtectedPage() {
         <div className="flex items-center space-x-4">
           <Link href="/profile">
             <ProfileImage
-              src={userInfo.profileImageUrl}
+              src={cacheBustedProfileImage}
               alt={userInfo.username || userInfo.email}
               size="sm"
               clickable={true}

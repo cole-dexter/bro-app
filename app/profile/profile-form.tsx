@@ -187,10 +187,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          action: 'updateProfileImage',
-          data: { profileImageUrl: newProfileImageUrl.trim() }
-        }),
+        body: JSON.stringify({ action: 'updateProfileImage', data: { profileImageUrl: newProfileImageUrl.trim() } }),
       });
 
       const data = await response.json();
@@ -200,8 +197,11 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
         setMessageType('success');
         setShowImageForm(false);
         setNewProfileImageUrl('');
-        // Refresh profile to show new image
-        setTimeout(() => fetchProfile(), 1000);
+        
+        // Force a page refresh to update all profile images across the site
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
       } else {
         setMessage(data.error || 'Failed to update profile image. Please try again.');
         setMessageType('error');
@@ -233,8 +233,11 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
         setMessage('Profile image uploaded successfully!');
         setMessageType('success');
         setShowImageForm(false);
-        // Refresh profile to show new image
-        setTimeout(() => fetchProfile(), 1000);
+        
+        // Force a page refresh to update all profile images across the site
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
       } else {
         setMessage(data.error || 'Failed to upload profile image. Please try again.');
         setMessageType('error');

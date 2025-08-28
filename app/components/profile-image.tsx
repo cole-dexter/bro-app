@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface ProfileImageProps {
   src?: string | null;
@@ -23,6 +23,7 @@ export default function ProfileImage({
   onClick 
 }: ProfileImageProps) {
   const [imageError, setImageError] = useState(false);
+  const [imageSrc, setImageSrc] = useState<string | null>(null);
   
   const sizeClasses = {
     sm: 'w-8 h-8 text-xs',
@@ -31,24 +32,40 @@ export default function ProfileImage({
     xl: 'w-16 h-16 text-lg'
   };
 
+  // Add cache-busting to ensure images update immediately
+  useEffect(() => {
+    if (src) {
+      // Reset error state when src changes
+      setImageError(false);
+      
+      // Add timestamp to prevent caching
+      const timestamp = Date.now();
+      const cacheBustedSrc = src.includes('data:') ? src : `${src}?t=${timestamp}`;
+      setImageSrc(cacheBustedSrc);
+    } else {
+      setImageSrc(null);
+    }
+  }, [src]);
+
   const baseClasses = `rounded-full flex items-center justify-center font-semibold text-white overflow-hidden ${
     clickable ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''
   } ${sizeClasses[size]} ${className}`;
 
   // If we have a valid image URL and no error, show the image
-  if (src && !imageError) {
+  if (imageSrc && !imageError) {
     return (
       <div 
         className={baseClasses}
         onClick={clickable ? onClick : undefined}
       >
         <Image
-          src={src}
+          src={imageSrc}
           alt={alt}
           width={parseInt(sizeClasses[size].split(' ')[0]) * 4} // 4x for retina
           height={parseInt(sizeClasses[size].split(' ')[0]) * 4}
           className="w-full h-full object-cover"
           onError={() => setImageError(true)}
+          unoptimized={imageSrc.includes('data:')} // Disable optimization for data URLs
         />
       </div>
     );
