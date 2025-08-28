@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import ProfileImage from '../components/profile-image';
+import ImageUpload from '../components/image-upload';
 
 interface Profile {
   id: string;
@@ -33,6 +34,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
   const [showUsernameForm, setShowUsernameForm] = useState(false);
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [showImageForm, setShowImageForm] = useState(false);
+  const [imageUploadMethod, setImageUploadMethod] = useState<'file' | 'url'>('file');
 
   useEffect(() => {
     fetchProfile();
@@ -212,6 +214,39 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
     }
   };
 
+  const handleFileUpload = async (file: File) => {
+    setIsSaving(true);
+    setMessage('');
+
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const response = await fetch('/api/upload-profile-image-file', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setMessage('Profile image uploaded successfully!');
+        setMessageType('success');
+        setShowImageForm(false);
+        // Refresh profile to show new image
+        setTimeout(() => fetchProfile(), 1000);
+      } else {
+        setMessage(data.error || 'Failed to upload profile image. Please try again.');
+        setMessageType('error');
+      }
+    } catch (error) {
+      setMessage('An error occurred. Please try again.');
+      setMessageType('error');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="text-center py-12">
@@ -274,55 +309,90 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
       {/* Profile Image Change Form */}
       {showImageForm && (
         <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20">
-          <h3 className="text-xl font-semibold text-gray-900 mb-4">Update Profile Image</h3>
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Image URL</label>
-              <input
-                type="url"
-                value={newProfileImageUrl}
-                onChange={(e) => setNewProfileImageUrl(e.target.value)}
-                placeholder="https://example.com/image.jpg"
-                className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:border-blue-500 focus:outline-none"
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                Enter a direct link to your image (JPG, PNG, GIF supported)
-              </p>
-            </div>
-            
-            {newProfileImageUrl && (
-              <div className="text-center">
-                <p className="text-sm font-medium text-gray-700 mb-2">Preview:</p>
-                <div className="flex justify-center">
-                  <ProfileImage
-                    src={newProfileImageUrl}
-                    alt="Preview"
-                    size="lg"
-                    fallbackText="Preview"
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="flex space-x-3">
-              <button
-                onClick={handleUpdateProfileImage}
-                disabled={isSaving || !newProfileImageUrl.trim()}
-                className="px-4 py-2 bg-green-600 text-white font-medium rounded-xl hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                {isSaving ? 'Saving...' : 'Save Image'}
-              </button>
-              <button
-                onClick={() => {
-                  setShowImageForm(false);
-                  setNewProfileImageUrl('');
-                }}
-                className="px-4 py-2 bg-gray-600 text-white font-medium rounded-xl hover:bg-gray-700 transition-colors"
-              >
-                Cancel
-              </button>
-            </div>
+          <h3 className="text-2xl font-semibold text-gray-900 mb-6">Update Profile Image</h3>
+          
+          {/* Upload Method Tabs */}
+          <div className="flex space-x-1 mb-6 bg-gray-100 p-1 rounded-xl">
+            <button
+              onClick={() => setImageUploadMethod('file')}
+              className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${
+                imageUploadMethod === 'file'
+                  ? 'bg-white text-gray-900 shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              📁 Upload File
+            </button>
+            <button
+              onClick={() => setImageUploadMethod('url')}
+              className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${
+                imageUploadMethod === 'url'
+                  ? 'bg-white text-gray-900 shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              🔗 Image URL
+            </button>
           </div>
+
+          {imageUploadMethod === 'file' ? (
+            /* File Upload Section */
+            <ImageUpload
+              onUpload={handleFileUpload}
+              currentImageUrl={profile.profileImageUrl}
+              size="lg"
+            />
+          ) : (
+            /* URL Input Section */
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Image URL</label>
+                <input
+                  type="url"
+                  value={newProfileImageUrl}
+                  onChange={(e) => setNewProfileImageUrl(e.target.value)}
+                  placeholder="https://example.com/image.jpg"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:border-blue-500 focus:outline-none"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Enter a direct link to your image (JPG, PNG, GIF, WebP supported)
+                </p>
+              </div>
+              
+              {newProfileImageUrl && (
+                <div className="text-center">
+                  <p className="text-sm font-medium text-gray-700 mb-2">Preview:</p>
+                  <div className="flex justify-center">
+                    <ProfileImage
+                      src={newProfileImageUrl}
+                      alt="Preview"
+                      size="lg"
+                      fallbackText="Preview"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex space-x-3">
+                <button
+                  onClick={handleUpdateProfileImage}
+                  disabled={isSaving || !newProfileImageUrl.trim()}
+                  className="px-4 py-2 bg-green-600 text-white font-medium rounded-xl hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  {isSaving ? 'Saving...' : 'Save Image'}
+                </button>
+                <button
+                  onClick={() => {
+                    setShowImageForm(false);
+                    setNewProfileImageUrl('');
+                  }}
+                  className="px-4 py-2 bg-gray-600 text-white font-medium rounded-xl hover:bg-gray-700 transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
