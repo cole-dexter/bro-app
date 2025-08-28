@@ -147,15 +147,15 @@ export default function ImageUpload({
 
         {/* Upload Area */}
         <div
-          className={`${sizeClasses[size]} border-2 border-dashed rounded-full flex flex-col items-center justify-center transition-all duration-200 ${
+          className={`${sizeClasses[size]} border-2 border-dashed rounded-full flex flex-col items-center justify-center transition-all duration-200 cursor-pointer ${
             isDragOver 
               ? 'border-blue-500 bg-blue-50' 
               : 'border-gray-300 hover:border-gray-400'
-          } ${!displayImage ? 'cursor-pointer' : ''}`}
+          }`}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          onClick={() => !displayImage && fileInputRef.current?.click()}
+          onClick={() => fileInputRef.current?.click()}
         >
           {!displayImage ? (
             <div className="text-center p-4">
@@ -169,7 +169,7 @@ export default function ImageUpload({
             <div className="text-center p-4">
               <div className="text-gray-400 text-2xl mb-2">🔄</div>
               <p className="text-xs text-gray-500 text-center">
-                {isDragOver ? 'Drop new image here' : 'Drag new image here'}
+                {isDragOver ? 'Drop new image here' : 'Click to select new image'}
               </p>
             </div>
           )}
@@ -193,21 +193,23 @@ export default function ImageUpload({
       )}
 
       {/* Upload Button */}
-      {previewUrl && (
+      {(previewUrl || (displayImage && !previewUrl)) && (
         <div className="flex space-x-2">
           <button
             onClick={handleUpload}
-            disabled={isUploading}
+            disabled={isUploading || !previewUrl}
             className="flex-1 px-4 py-2 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            {isUploading ? 'Uploading...' : 'Upload Image'}
+            {isUploading ? 'Uploading...' : previewUrl ? 'Upload Image' : 'Select New Image'}
           </button>
-          <button
-            onClick={handleRemoveImage}
-            className="px-4 py-2 bg-gray-600 text-white font-medium rounded-xl hover:bg-gray-700 transition-colors"
-          >
-            Cancel
-          </button>
+          {previewUrl && (
+            <button
+              onClick={handleRemoveImage}
+              className="px-4 py-2 bg-gray-600 text-white font-medium rounded-xl hover:bg-gray-700 transition-colors"
+            >
+              Cancel
+            </button>
+          )}
         </div>
       )}
 
