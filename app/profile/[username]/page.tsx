@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import ProfileImage from '../../components/profile-image';
+import { headers } from 'next/headers';
 
 interface PublicProfilePageProps {
   params: {
@@ -11,26 +12,23 @@ interface PublicProfilePageProps {
 
 async function getUserByUsername(username: string) {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-    const apiUrl = `${baseUrl}/api/profile/${username}`;
+    // Get the host from headers for server-side rendering
+    const headersList = headers();
+    const host = headersList.get('host');
+    const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
+    const baseUrl = `${protocol}://${host}`;
     
-    console.log('Fetching user profile from:', apiUrl);
+    const apiUrl = `${baseUrl}/api/profile/${username}`;
     
     const response = await fetch(apiUrl, {
       cache: 'no-store'
     });
     
-    console.log('Response status:', response.status);
-    console.log('Response ok:', response.ok);
-    
     if (!response.ok) {
-      console.log('Response not ok, status:', response.status);
       return null;
     }
     
     const data = await response.json();
-    console.log('Response data:', data);
-    
     return data;
   } catch (error) {
     console.error('Error fetching user profile:', error);

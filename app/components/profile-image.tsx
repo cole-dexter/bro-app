@@ -57,6 +57,9 @@ export default function ProfileImage({
     if (onClick) {
       onClick();
     } else if (navigateToProfile && username) {
+      console.log('ProfileImage: Navigating to profile with username:', username);
+      console.log('ProfileImage: Username type:', typeof username);
+      console.log('ProfileImage: Username length:', username.length);
       router.push(`/profile/${username}`);
     }
   };
