@@ -6,9 +6,9 @@ export const metadata: Metadata = {
   description: 'Connect with friends by sending "Bro". One word, infinite connections.',
   metadataBase: new URL('https://bro.codexnet.co'),
   icons: {
-    icon: '/favicon.ico',
-    shortcut: '/favicon.ico',
-    apple: '/apple-touch-icon.png',
+    icon: '/logo/favicon.ico',
+    shortcut: '/logo/favicon.ico',
+    apple: '/logo/apple-touch-icon.png',
   },
 };
 
