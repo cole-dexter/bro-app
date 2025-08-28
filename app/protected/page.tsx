@@ -1,27 +1,72 @@
-import { cookies } from 'next/headers';
+'use client';
+
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { redirect } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import SignOutButton from '../protected/signout-button';
 import ActivityFeed from './activity-feed';
 import ProfileImage from '../components/profile-image';
 
-export default async function ProtectedPage() {
-  const cookieStore = cookies();
-  const userInfoCookie = cookieStore.get('user-info');
-  
-  if (!userInfoCookie) {
-    redirect('/login');
-  }
-  
-  let userInfo;
-  try {
-    userInfo = JSON.parse(userInfoCookie.value);
-  } catch {
-    redirect('/login');
+interface UserInfo {
+  id: string;
+  username: string;
+  email: string;
+  emailVerified: boolean;
+  bio: string;
+  displayName: string;
+  profileImageUrl: string;
+}
+
+export default function ProtectedPage() {
+  const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const router = useRouter();
+
+  useEffect(() => {
+    fetchUserInfo();
+  }, []);
+
+  const fetchUserInfo = async () => {
+    try {
+      // Get user info from cookies
+      const response = await fetch('/api/profile');
+      if (response.ok) {
+        const data = await response.json();
+        setUserInfo(data.profile);
+      } else {
+        // If profile fetch fails, redirect to login
+        router.push('/login');
+        return;
+      }
+    } catch (error) {
+      console.error('Error fetching user info:', error);
+      router.push('/login');
+      return;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-blue-200 rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse">
+            <span className="text-blue-600 text-2xl">⏳</span>
+          </div>
+          <p className="text-gray-600">Loading your dashboard...</p>
+        </div>
+      </div>
+    );
   }
 
-  // Add cache-busting to ensure fresh data
+  if (!userInfo) {
+    router.push('/login');
+    return null;
+  }
+
+  // Add cache-busting to ensure fresh profile images
   const timestamp = Date.now();
   const cacheBustedProfileImage = userInfo.profileImageUrl 
     ? (userInfo.profileImageUrl.includes('data:') 

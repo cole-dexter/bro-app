@@ -186,6 +186,8 @@ export default function SearchFriendsForm({ currentUserId }: SearchFriendsFormPr
                     alt={user.username || user.email}
                     size="lg"
                     fallbackText={user.username || user.email}
+                    username={user.username}
+                    navigateToProfile={true}
                   />
                   <div>
                     <h3 className="font-semibold text-gray-900">

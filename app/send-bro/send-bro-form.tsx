@@ -127,6 +127,8 @@ export default function SendBroForm({ currentUserId }: SendBroFormProps) {
                   alt={friend.username || friend.email}
                   size="lg"
                   fallbackText={friend.username || friend.email}
+                  username={friend.username}
+                  navigateToProfile={true}
                 />
                 <div>
                   <h3 className="font-semibold text-gray-900">

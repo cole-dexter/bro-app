@@ -43,7 +43,7 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
     }
   };
 
-  const handleFriendRequest = async (requestId: string, action: 'accept' | 'decline') => {
+  const handleFriendRequest = async (requestId: string, action: 'accept' | 'decline' | 'cancel') => {
     try {
       const response = await fetch('/api/friend-requests', {
         method: 'POST',
@@ -95,6 +95,8 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
                 alt={item.data.fromUser.username || item.data.fromUser.email}
                 size="md"
                 fallbackText={item.data.fromUser.username || item.data.fromUser.email}
+                username={item.data.fromUser.username}
+                navigateToProfile={true}
               />
               <div>
                 <p className="font-medium text-gray-900">
@@ -104,59 +106,57 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
               </div>
             </div>
             <div className="flex space-x-2">
-              <button
-                onClick={() => handleFriendRequest(item.id, 'accept')}
-                className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-xl hover:bg-green-700 transition-colors"
-              >
-                Accept
-              </button>
-              <button
-                onClick={() => handleFriendRequest(item.id, 'decline')}
-                className="px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-xl hover:bg-gray-700 transition-colors"
-              >
-                Decline
-              </button>
+              <button onClick={() => handleFriendRequest(item.id, 'accept')} className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-xl hover:bg-green-700 transition-colors">Accept</button>
+              <button onClick={() => handleFriendRequest(item.id, 'decline')} className="px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-xl hover:bg-gray-700 transition-colors">Decline</button>
             </div>
           </div>
         );
 
       case 'friend_request_outgoing':
         return (
-          <div key={item.id} className="flex items-center p-4 bg-yellow-50 rounded-2xl border border-yellow-100">
-            <ProfileImage
-              src={item.data.toUser.profileImageUrl}
-              alt={item.data.toUser.username || item.data.toUser.email}
-              size="md"
-              fallbackText={item.data.toUser.username || item.data.toUser.email}
-            />
-            <div className="ml-3">
-              <p className="font-medium text-gray-900">
-                Friend request sent to <span className="font-semibold">{item.data.toUser.username || item.data.toUser.email}</span>
-              </p>
-              <p className="text-sm text-gray-500">{formatTimestamp(item.timestamp)} • Pending</p>
+          <div key={item.id} className="flex items-center justify-between p-4 bg-purple-50 rounded-2xl border border-purple-100">
+            <div className="flex items-center space-x-3">
+              <ProfileImage
+                src={item.data.toUser.profileImageUrl}
+                alt={item.data.toUser.username || item.data.toUser.email}
+                size="md"
+                fallbackText={item.data.toUser.username || item.data.toUser.email}
+                username={item.data.toUser.username}
+                navigateToProfile={true}
+              />
+              <div>
+                <p className="font-medium text-gray-900">
+                  You sent a friend request to <span className="font-semibold">{item.data.toUser.username || item.data.toUser.email}</span>
+                </p>
+                <p className="text-sm text-gray-500">{formatTimestamp(item.timestamp)}</p>
+              </div>
+            </div>
+            <div className="flex space-x-2">
+              <button onClick={() => handleFriendRequest(item.id, 'cancel')} className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-xl hover:bg-red-700 transition-colors">Cancel</button>
             </div>
           </div>
         );
 
       case 'bro_message':
-        const isFromMe = item.data.fromUserId === parseInt(currentUserId);
-        const otherUser = isFromMe ? item.data.toUser : item.data.fromUser;
-        
         return (
-          <div key={item.id} className="flex items-center p-4 bg-green-50 rounded-2xl border border-green-100">
-            <ProfileImage
-              src={otherUser.profileImageUrl}
-              alt={otherUser.username || otherUser.email}
-              size="md"
-              fallbackText={otherUser.username || otherUser.email}
-            />
-            <div className="ml-3">
-              <p className="font-medium text-gray-900">
-                {isFromMe ? 'You sent "Bro" to ' : 'You received "Bro" from '}
-                <span className="font-semibold">{otherUser.username || otherUser.email}</span>
-              </p>
-              <p className="text-sm text-gray-500">{formatTimestamp(item.timestamp)}</p>
+          <div key={item.id} className="flex items-center justify-between p-4 bg-green-50 rounded-2xl border border-green-100">
+            <div className="flex items-center space-x-3">
+              <ProfileImage
+                src={item.data.fromUser.profileImageUrl}
+                alt={item.data.fromUser.username || item.data.fromUser.email}
+                size="md"
+                fallbackText={item.data.fromUser.username || item.data.fromUser.email}
+                username={item.data.fromUser.username}
+                navigateToProfile={true}
+              />
+              <div>
+                <p className="font-medium text-gray-900">
+                  <span className="font-semibold">{item.data.fromUser.username || item.data.fromUser.email}</span> sent you a "Bro" message
+                </p>
+                <p className="text-sm text-gray-500">{formatTimestamp(item.timestamp)}</p>
+              </div>
             </div>
+            <div className="text-2xl">👊</div>
           </div>
         );
 

@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 interface ProfileImageProps {
   src?: string | null;
@@ -11,6 +12,8 @@ interface ProfileImageProps {
   fallbackText?: string;
   clickable?: boolean;
   onClick?: () => void;
+  username?: string; // Add username for navigation
+  navigateToProfile?: boolean; // Whether to navigate to profile page
 }
 
 export default function ProfileImage({ 
@@ -20,10 +23,13 @@ export default function ProfileImage({
   className = '', 
   fallbackText,
   clickable = false,
-  onClick 
+  onClick,
+  username,
+  navigateToProfile = false
 }: ProfileImageProps) {
   const [imageError, setImageError] = useState(false);
   const [imageSrc, setImageSrc] = useState<string | null>(null);
+  const router = useRouter();
   
   const sizeClasses = {
     sm: 'w-8 h-8 text-xs',
@@ -47,8 +53,16 @@ export default function ProfileImage({
     }
   }, [src]);
 
+  const handleClick = () => {
+    if (onClick) {
+      onClick();
+    } else if (navigateToProfile && username) {
+      router.push(`/profile/${username}`);
+    }
+  };
+
   const baseClasses = `rounded-full flex items-center justify-center font-semibold text-white overflow-hidden ${
-    clickable ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''
+    (clickable || navigateToProfile) ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''
   } ${sizeClasses[size]} ${className}`;
 
   // If we have a valid image URL and no error, show the image
@@ -56,7 +70,7 @@ export default function ProfileImage({
     return (
       <div 
         className={baseClasses}
-        onClick={clickable ? onClick : undefined}
+        onClick={handleClick}
       >
         <Image
           src={imageSrc}
@@ -103,7 +117,7 @@ export default function ProfileImage({
   return (
     <div 
       className={`${baseClasses} ${getBackgroundColor()}`}
-      onClick={clickable ? onClick : undefined}
+      onClick={handleClick}
     >
       {getInitials()}
     </div>
