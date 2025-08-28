@@ -4,7 +4,7 @@ import { Analytics } from '@vercel/analytics/next';
 
 export const metadata: Metadata = {
   title: 'Bro - The Simplest Social Media Platform',
-  description: 'Connect with friends by sending "Bro". One word, infinite connections.',
+  description: 'Connect with friends by sending a Bro. One word, infinite connections.',
   metadataBase: new URL('https://bro.codexnet.co'),
   icons: {
     icon: [
