@@ -4,10 +4,11 @@ import { useState, useEffect } from 'react';
 import ProfileImage from '../components/profile-image';
 
 interface ActivityItem {
-  type: 'friend_request_incoming' | 'friend_request_outgoing' | 'bro_message';
+  type: 'friend_request_incoming' | 'friend_request_outgoing' | 'friend_request_accepted' | 'bro_message';
   id: string;
   timestamp: string;
   data: any;
+  isCurrentUserSender?: boolean; // For accepted friend requests
 }
 
 interface ActivityFeedProps {
@@ -134,6 +135,37 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
             <div className="flex space-x-2">
               <button onClick={() => handleFriendRequest(item.id, 'cancel')} className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-xl hover:bg-red-700 transition-colors">Cancel</button>
             </div>
+          </div>
+        );
+
+      case 'friend_request_accepted':
+        return (
+          <div key={item.id} className="flex items-center justify-between p-4 bg-green-50 rounded-2xl border border-green-100">
+            <div className="flex items-center space-x-3">
+              <ProfileImage
+                src={item.isCurrentUserSender ? item.data.toUser.profileImageUrl : item.data.fromUser.profileImageUrl}
+                alt={item.isCurrentUserSender ? item.data.toUser.username || item.data.toUser.email : item.data.fromUser.username || item.data.fromUser.email}
+                size="md"
+                fallbackText={item.isCurrentUserSender ? item.data.toUser.username || item.data.toUser.email : item.data.fromUser.username || item.data.fromUser.email}
+                username={item.isCurrentUserSender ? item.data.toUser.username : item.data.fromUser.username}
+                navigateToProfile={true}
+              />
+              <div>
+                <p className="font-medium text-gray-900">
+                  {item.isCurrentUserSender ? (
+                    <>
+                      You and <span className="font-semibold">{item.data.toUser.username || item.data.toUser.email}</span> are now friends
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-semibold">{item.data.fromUser.username || item.data.fromUser.email}</span> accepted your friend request
+                    </>
+                  )}
+                </p>
+                <p className="text-sm text-gray-500">{formatTimestamp(item.timestamp)}</p>
+              </div>
+            </div>
+            <div className="text-2xl">👊</div>
           </div>
         );
 

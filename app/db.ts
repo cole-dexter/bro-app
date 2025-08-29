@@ -302,27 +302,134 @@ export async function getBroMessages(userId: number) {
   return messages;
 }
 
+// New function: Get only received Bro messages for activity feed
+export async function getReceivedBroMessages(userId: number) {
+  const { db } = getClient();
+  const broMessages = await ensureBroMessagesTableExists();
+  const users = await ensureTableExists();
+  
+  // Get only Bro messages RECEIVED by the user
+  const messages = await db
+    .select({
+      id: broMessages.id,
+      fromUserId: broMessages.fromUserId,
+      toUserId: broMessages.toUserId,
+      createdAt: broMessages.createdAt,
+      fromUser: {
+        id: users.id,
+        username: users.username,
+        email: users.email,
+        emailVerified: users.emailVerified,
+        bio: users.bio,
+        displayName: users.displayName,
+        profileImageUrl: users.profileImageUrl
+      }
+    })
+    .from(broMessages)
+    .innerJoin(users, eq(broMessages.fromUserId, users.id))
+    .where(eq(broMessages.toUserId, userId))
+    .orderBy(desc(broMessages.createdAt));
+
+  return messages;
+}
+
+// New function: Get accepted friend relationships for activity feed
+export async function getAcceptedFriendRelationships(userId: number) {
+  const { db } = getClient();
+  const friendRequests = await ensureFriendRequestsTableExists();
+  const users = await ensureTableExists();
+  
+  // Get accepted friend relationships with both user details
+  const relationships = await db
+    .select({
+      id: friendRequests.id,
+      fromUserId: friendRequests.fromUserId,
+      toUserId: friendRequests.toUserId,
+      status: friendRequests.status,
+      createdAt: friendRequests.createdAt,
+      updatedAt: friendRequests.updatedAt,
+      fromUser: {
+        id: users.id,
+        username: users.username,
+        email: users.email,
+        emailVerified: users.emailVerified,
+        bio: users.bio,
+        displayName: users.displayName,
+        profileImageUrl: users.profileImageUrl
+      }
+    })
+    .from(friendRequests)
+    .innerJoin(users, eq(friendRequests.fromUserId, users.id))
+    .where(and(
+      eq(friendRequests.status, 'accepted'),
+      or(
+        eq(friendRequests.fromUserId, userId),
+        eq(friendRequests.toUserId, userId)
+      )
+    ))
+    .orderBy(desc(friendRequests.updatedAt));
+
+  // Now get the details for the other user (toUser) for each relationship
+  const relationshipsWithBothUsers = await Promise.all(
+    relationships.map(async (rel) => {
+      const otherUserId = rel.fromUserId === userId ? rel.toUserId : rel.fromUserId;
+      const otherUser = await getUserById(otherUserId);
+      
+      return {
+        ...rel,
+        toUser: otherUser[0] || {
+          id: otherUserId,
+          username: 'Unknown User',
+          email: '',
+          emailVerified: false,
+          bio: null,
+          displayName: null,
+          profileImageUrl: null
+        }
+      };
+    })
+  );
+
+  return relationshipsWithBothUsers;
+}
+
 export async function getAllActivity(userId: number) {
-  const [friendRequests, broMessages] = await Promise.all([
+  const [friendRequests, receivedBroMessages, acceptedRelationships] = await Promise.all([
     getFriendRequests(userId),
-    getBroMessages(userId)
+    getReceivedBroMessages(userId),
+    getAcceptedFriendRelationships(userId)
   ]);
 
   // Combine and sort all activity chronologically
   const allActivity = [
+    // Incoming friend requests (pending)
     ...friendRequests.incoming.map(req => ({
       type: 'friend_request_incoming' as const,
       id: req.id,
       timestamp: req.createdAt || new Date(),
       data: req
     })),
+    
+    // Outgoing friend requests (pending)
     ...friendRequests.outgoing.map(req => ({
       type: 'friend_request_outgoing' as const,
       id: req.id,
       timestamp: req.createdAt || new Date(),
       data: req
     })),
-    ...broMessages.map(msg => ({
+    
+    // Accepted friend relationships
+    ...acceptedRelationships.map(rel => ({
+      type: 'friend_request_accepted' as const,
+      id: rel.id,
+      timestamp: rel.updatedAt || rel.createdAt || new Date(),
+      data: rel,
+      // Determine if current user was the sender or receiver
+      isCurrentUserSender: rel.fromUserId === userId
+    })),
+    
+    // Received Bro messages
+    ...receivedBroMessages.map(msg => ({
       type: 'bro_message' as const,
       id: msg.id,
       timestamp: msg.createdAt || new Date(),
