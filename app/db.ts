@@ -295,6 +295,14 @@ export async function updateFriendRequestStatus(requestId: number, status: 'acce
     .where(eq(friendRequests.id, requestId));
 }
 
+export async function deleteFriendRequest(requestId: number) {
+  const { db } = getClient();
+  const friendRequests = await ensureFriendRequestsTableExists();
+  return await db
+    .delete(friendRequests)
+    .where(eq(friendRequests.id, requestId));
+}
+
 export async function getFriends(userId: number) {
   const { db } = getClient();
   const friendRequests = await ensureFriendRequestsTableExists();

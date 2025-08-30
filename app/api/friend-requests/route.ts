@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { getUserById, createFriendRequest, getFriendRequests, updateFriendRequestStatus } from 'app/db';
+import { getUserById, createFriendRequest, getFriendRequests, updateFriendRequestStatus, deleteFriendRequest } from 'app/db';
 
 export async function POST(request: NextRequest) {
   try {
@@ -83,8 +83,8 @@ export async function POST(request: NextRequest) {
         }
       });
 
-    } else if (action === 'accept' || action === 'decline') {
-      // Accepting or declining a friend request
+    } else if (action === 'accept' || action === 'decline' || action === 'cancel') {
+      // Accepting, declining, or canceling a friend request
       if (!toUserId) {
         return NextResponse.json(
           { error: 'Request ID is required' },
@@ -92,18 +92,42 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const status = action === 'accept' ? 'accepted' : 'declined';
-      const result = await updateFriendRequestStatus(parseInt(toUserId), status);
-      console.log('Friend request status updated:', result);
+      if (action === 'cancel') {
+        // For canceling, we need to delete the friend request
+        // First verify this is an outgoing request from the current user
+        const friendRequests = await getFriendRequests(userInfo.id);
+        const outgoingRequest = friendRequests.outgoing.find(req => req.id === parseInt(toUserId));
+        
+        if (!outgoingRequest) {
+          return NextResponse.json(
+            { error: 'Friend request not found or you cannot cancel this request' },
+            { status: 404 }
+          );
+        }
 
-      return NextResponse.json({
-        success: true,
-        message: `Friend request ${status} successfully`
-      });
+        // Delete the friend request
+        const result = await deleteFriendRequest(parseInt(toUserId));
+        console.log('Friend request canceled:', result);
+
+        return NextResponse.json({
+          success: true,
+          message: 'Friend request canceled successfully'
+        });
+      } else {
+        // Accepting or declining
+        const status = action === 'accept' ? 'accepted' : 'declined';
+        const result = await updateFriendRequestStatus(parseInt(toUserId), status);
+        console.log('Friend request status updated:', result);
+
+        return NextResponse.json({
+          success: true,
+          message: `Friend request ${status} successfully`
+        });
+      }
 
     } else {
       return NextResponse.json(
-        { error: 'Invalid action. Must be "send", "accept", or "decline"' },
+        { error: 'Invalid action. Must be "send", "accept", "decline", or "cancel"' },
         { status: 400 }
       );
     }
