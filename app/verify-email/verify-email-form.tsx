@@ -154,7 +154,7 @@ function VerifyEmailContent() {
               disabled={isLoading}
               className="text-sm text-blue-600 hover:text-blue-700 disabled:opacity-50 font-medium"
             >
-              {isLoading ? 'Sending...' : "Didn&apos;t receive the code? Send again"}
+              {isLoading ? 'Sending...' : "Didn't receive the code? Send again"}
             </button>
             
             <div className="text-sm text-gray-600">
