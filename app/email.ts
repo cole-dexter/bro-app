@@ -112,7 +112,7 @@ export async function sendVerificationEmail(email: string, code: string) {
         <div class="container">
           <div class="email-card">
             <div class="logo">
-              <img src="https://bro-app-seven.vercel.app/logo.png" alt="Bro Logo" />
+              <img src="https://bro.codexnet.co/logo.png" alt="Bro Logo" />
             </div>
             <h1 class="title">Verify Your Account</h1>
             <p class="subtitle">
@@ -126,7 +126,7 @@ export async function sendVerificationEmail(email: string, code: string) {
             
             <p class="expiry">⏰ This code expires in 10 minutes</p>
             
-            <a href="https://bro-app-seven.vercel.app/verify-email" class="button">
+            <a href="https://bro.codexnet.co/verify-email" class="button">
               Enter Code on Website
             </a>
             
@@ -274,7 +274,7 @@ export async function sendFriendRequestEmail(
         <div class="container">
           <div class="email-card">
             <div class="logo">
-              <img src="https://bro-app-seven.vercel.app/logo.png" alt="Bro Logo" />
+              <img src="https://bro.codexnet.co/logo.png" alt="Bro Logo" />
             </div>
             <h1 class="title">New Friend Request</h1>
             <p class="subtitle">
@@ -290,7 +290,7 @@ export async function sendFriendRequestEmail(
               Click the button below to go to your dashboard and respond to this request.
             </p>
             
-            <a href="https://bro-app-seven.vercel.app/protected" class="button">
+            <a href="https://bro.codexnet.co/protected" class="button">
               Go to Dashboard
             </a>
             
