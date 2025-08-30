@@ -41,8 +41,8 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
 
   const checkFriendStatus = async () => {
     try {
-      // Get all friend requests to check current status
-      const requestsResponse = await fetch('/api/friend-requests');
+      // Get all friend requests to check current status using the status check endpoint
+      const requestsResponse = await fetch('/api/friend-requests?checkStatus=true');
       if (requestsResponse.ok) {
         const requestsData = await requestsResponse.json();
         console.log('Friend requests API response:', requestsData);

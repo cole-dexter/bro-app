@@ -42,7 +42,7 @@ export default function SearchFriendsForm({ currentUserId }: SearchFriendsFormPr
 
   const fetchAllFriendRequests = async () => {
     try {
-      const response = await fetch('/api/friend-requests');
+      const response = await fetch('/api/friend-requests?checkStatus=true');
       if (response.ok) {
         const data = await response.json();
         // Store both outgoing and incoming requests to check friendship status

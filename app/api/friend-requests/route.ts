@@ -228,13 +228,28 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Get all friend requests for the user
-    const friendRequests = await getFriendRequests(userInfo.id);
-    console.log('Friend requests retrieved:', friendRequests);
+    // Check if this is a status check request
+    const { searchParams } = new URL(request.url);
+    const checkStatus = searchParams.get('checkStatus');
+    
+    if (checkStatus === 'true') {
+      // Use the new function for status checking (returns all requests)
+      const { getAllFriendRequestsForStatus } = await import('app/db');
+      const friendRequests = await getAllFriendRequestsForStatus(userInfo.id);
+      console.log('Friend requests for status check:', friendRequests);
 
-    return NextResponse.json({
-      friendRequests
-    });
+      return NextResponse.json({
+        friendRequests
+      });
+    } else {
+      // Use the original function for normal friend requests (pending only)
+      const friendRequests = await getFriendRequests(userInfo.id);
+      console.log('Friend requests retrieved:', friendRequests);
+
+      return NextResponse.json({
+        friendRequests
+      });
+    }
 
   } catch (error) {
     console.error('Get friend requests error:', error);
