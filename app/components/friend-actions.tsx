@@ -46,12 +46,20 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
       if (response.ok) {
         const data = await response.json();
         
+        console.log('Current user ID:', currentUserId);
+        console.log('Target user ID:', targetUserId);
+        console.log('Friend requests data:', data);
+        
         // Check if we're already friends (accepted request in either direction)
+        // For incoming: fromUserId is the other user, toUserId is current user
+        // For outgoing: fromUserId is current user, toUserId is the other user
         const isFriend = data.friendRequests.outgoing.some((req: any) => 
           req.toUserId.toString() === targetUserId && req.status === 'accepted'
         ) || data.friendRequests.incoming.some((req: any) => 
           req.fromUserId.toString() === targetUserId && req.status === 'accepted'
         );
+        
+        console.log('Is friend check result:', isFriend);
         
         if (isFriend) {
           setFriendStatus('friends');
@@ -64,6 +72,8 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
         ) || data.friendRequests.incoming.some((req: any) => 
           req.fromUserId.toString() === targetUserId && req.status === 'pending'
         );
+        
+        console.log('Has pending check result:', hasPending);
         
         if (hasPending) {
           setFriendStatus('pending');
