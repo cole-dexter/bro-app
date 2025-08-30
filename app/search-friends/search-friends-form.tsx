@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import ProfileImage from '../components/profile-image';
 
@@ -10,6 +10,15 @@ interface User {
   email: string;
   emailVerified: boolean;
   profileImageUrl?: string;
+}
+
+interface FriendRequest {
+  id: number;
+  fromUserId: number;
+  toUserId: number;
+  status: 'pending' | 'accepted' | 'declined';
+  createdAt: string;
+  updatedAt: string;
 }
 
 interface SearchFriendsFormProps {
@@ -23,7 +32,31 @@ export default function SearchFriendsForm({ currentUserId }: SearchFriendsFormPr
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'success' | 'error' | ''>('');
+  const [outgoingRequests, setOutgoingRequests] = useState<FriendRequest[]>([]);
   const router = useRouter();
+
+  // Fetch existing friend requests when component mounts
+  useEffect(() => {
+    fetchOutgoingRequests();
+  }, []);
+
+  const fetchOutgoingRequests = async () => {
+    try {
+      const response = await fetch('/api/friend-requests');
+      if (response.ok) {
+        const data = await response.json();
+        setOutgoingRequests(data.friendRequests.outgoing || []);
+      }
+    } catch (error) {
+      console.error('Error fetching friend requests:', error);
+    }
+  };
+
+  const isFriendRequestPending = (userId: string) => {
+    return outgoingRequests.some(req => 
+      req.toUserId.toString() === userId && req.status === 'pending'
+    );
+  };
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,6 +114,8 @@ export default function SearchFriendsForm({ currentUserId }: SearchFriendsFormPr
         setMessageType('success');
         // Remove the user from search results after sending request
         setSearchResults(prev => prev.filter(user => user.id !== userId));
+        // Refresh outgoing requests to update button states
+        fetchOutgoingRequests();
       } else {
         setMessage(data.error || 'Failed to send friend request. Please try again.');
         setMessageType('error');
@@ -203,20 +238,28 @@ export default function SearchFriendsForm({ currentUserId }: SearchFriendsFormPr
                 </div>
                 
                 <div className="flex space-x-3">
-                  <button
-                    onClick={() => handleSendFriendRequest(user.id, user.username || user.email)}
-                    disabled={isLoading}
-                    className="px-4 py-2 bg-green-600 text-white font-medium rounded-xl hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  >
-                    Add Friend
-                  </button>
-                  <button
-                    onClick={() => handleSendBro(user.id, user.username || user.email)}
-                    disabled={isLoading}
-                    className="px-6 py-2 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  >
-                    Send Bro
-                  </button>
+                  {isFriendRequestPending(user.id) ? (
+                    <span className="px-4 py-2 bg-yellow-500 text-white font-medium rounded-xl text-center">
+                      Pending
+                    </span>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => handleSendFriendRequest(user.id, user.username || user.email)}
+                        disabled={isLoading}
+                        className="px-4 py-2 bg-green-600 text-white font-medium rounded-xl hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      >
+                        Add Friend
+                      </button>
+                      <button
+                        onClick={() => handleSendBro(user.id, user.username || user.email)}
+                        disabled={isLoading}
+                        className="px-6 py-2 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      >
+                        Send Bro
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             ))}

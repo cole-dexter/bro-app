@@ -70,6 +70,17 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      // Check if a friend request already exists
+      const existingRequests = await getFriendRequests(userInfo.id);
+      const alreadyRequested = existingRequests.outgoing.some(req => req.toUserId === parseInt(toUserId));
+      
+      if (alreadyRequested) {
+        return NextResponse.json(
+          { error: 'Friend request already sent to this user' },
+          { status: 400 }
+        );
+      }
+
       // Create the friend request
       const result = await createFriendRequest(userInfo.id, parseInt(toUserId));
       console.log('Friend request created:', result);
