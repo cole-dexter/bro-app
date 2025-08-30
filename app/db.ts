@@ -230,13 +230,15 @@ export async function getFriendRequests(userId: number) {
   const friendRequests = await ensureFriendRequestsTableExists();
   const users = await ensureTableExists();
   
-  // Get incoming friend requests
+  // Get incoming friend requests (all statuses)
   const incoming = await db
     .select({
       id: friendRequests.id,
       fromUserId: friendRequests.fromUserId,
+      toUserId: friendRequests.toUserId,
       status: friendRequests.status,
       createdAt: friendRequests.createdAt,
+      updatedAt: friendRequests.updatedAt,
       fromUser: {
         id: users.id,
         username: users.username,
@@ -249,19 +251,18 @@ export async function getFriendRequests(userId: number) {
     })
     .from(friendRequests)
     .innerJoin(users, eq(friendRequests.fromUserId, users.id))
-    .where(and(
-      eq(friendRequests.toUserId, userId),
-      eq(friendRequests.status, 'pending')
-    ))
+    .where(eq(friendRequests.toUserId, userId))
     .orderBy(desc(friendRequests.createdAt));
 
-  // Get outgoing friend requests
+  // Get outgoing friend requests (all statuses)
   const outgoing = await db
     .select({
       id: friendRequests.id,
+      fromUserId: friendRequests.fromUserId,
       toUserId: friendRequests.toUserId,
       status: friendRequests.status,
       createdAt: friendRequests.createdAt,
+      updatedAt: friendRequests.updatedAt,
       toUser: {
         id: users.id,
         username: users.username,
@@ -274,10 +275,7 @@ export async function getFriendRequests(userId: number) {
     })
     .from(friendRequests)
     .innerJoin(users, eq(friendRequests.toUserId, users.id))
-    .where(and(
-      eq(friendRequests.fromUserId, userId),
-      eq(friendRequests.status, 'pending')
-    ))
+    .where(eq(friendRequests.fromUserId, userId))
     .orderBy(desc(friendRequests.createdAt));
 
   return { incoming, outgoing };

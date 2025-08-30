@@ -59,6 +59,8 @@ export default function SearchFriendsForm({ currentUserId }: SearchFriendsFormPr
   const isFriendRequestPending = (userId: string) => {
     return allFriendRequests.some(req => 
       req.toUserId.toString() === userId && req.status === 'pending'
+    ) || allFriendRequests.some(req => 
+      req.fromUserId.toString() === userId && req.status === 'pending'
     );
   };
 

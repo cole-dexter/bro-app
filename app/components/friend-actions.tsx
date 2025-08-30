@@ -61,9 +61,11 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
           return;
         }
         
-        // Check if there's a pending friend request
+        // Check if there's a pending friend request (either outgoing or incoming)
         const hasPendingRequest = requestsData.friendRequests.outgoing.some((req: FriendRequest) => 
           req.toUserId.toString() === targetUserId && req.status === 'pending'
+        ) || requestsData.friendRequests.incoming.some((req: FriendRequest) => 
+          req.fromUserId.toString() === targetUserId && req.status === 'pending'
         );
         
         console.log('Has pending request result:', hasPendingRequest);
