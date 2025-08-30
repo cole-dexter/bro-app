@@ -147,20 +147,6 @@ export default function ProtectedPage() {
           <h3 className="text-2xl font-semibold text-gray-900 mb-6">Recent Activity</h3>
           <ActivityFeed currentUserId={userInfo.id} />
         </div>
-
-        {/* User Info */}
-        <div className="mt-8 text-center">
-          <div className="inline-flex items-center space-x-2 text-sm text-gray-500">
-            <span>Logged in as:</span>
-            <span className="font-semibold text-gray-700">{userInfo.username || userInfo.email}</span>
-            {userInfo.username && (
-              <>
-                <span>•</span>
-                <span>Email: {userInfo.email}</span>
-              </>
-            )}
-          </div>
-        </div>
       </div>
     </div>
   );
