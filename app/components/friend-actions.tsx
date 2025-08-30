@@ -22,7 +22,11 @@ interface Friend {
   id: number;
   username: string;
   email: string;
-  profileImageUrl?: string;
+  emailVerified: boolean;
+  bio: string | null;
+  displayName: string | null;
+  profileImageUrl: string | null;
+  friendshipDate: string;
 }
 
 export default function FriendActions({ targetUserId, targetUsername, currentUserId }: FriendActionsProps) {
@@ -41,9 +45,14 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
       const friendsResponse = await fetch('/api/friends');
       if (friendsResponse.ok) {
         const friendsData = await friendsResponse.json();
-        const isFriend = friendsData.friends.some((friend: Friend) => 
-          friend.id.toString() === targetUserId
-        );
+        console.log('Friends API response:', friendsData);
+        
+        const isFriend = friendsData.friends.some((friend: Friend) => {
+          console.log('Checking friend:', friend, 'against target:', targetUserId, 'types:', typeof friend.id, typeof targetUserId);
+          return friend.id.toString() === targetUserId;
+        });
+        
+        console.log('Is friend result:', isFriend);
         
         if (isFriend) {
           setFriendStatus('friends');
@@ -55,9 +64,13 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
       const requestsResponse = await fetch('/api/friend-requests');
       if (requestsResponse.ok) {
         const requestsData = await requestsResponse.json();
+        console.log('Friend requests API response:', requestsData);
+        
         const hasPendingRequest = requestsData.friendRequests.outgoing.some((req: FriendRequest) => 
           req.toUserId.toString() === targetUserId && req.status === 'pending'
         );
+        
+        console.log('Has pending request result:', hasPendingRequest);
         
         if (hasPendingRequest) {
           setFriendStatus('pending');
