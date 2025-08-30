@@ -46,45 +46,21 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
       if (response.ok) {
         const data = await response.json();
         
-        console.log('=== DEBUGGING FRIENDSHIP STATUS ===');
-        console.log('Current user ID:', currentUserId, 'Type:', typeof currentUserId);
-        console.log('Target user ID:', targetUserId, 'Type:', typeof targetUserId);
-        console.log('Friend requests data:', data);
-        
         // Check if we're already friends (accepted request in either direction)
         // For incoming: fromUserId is the other user, toUserId is current user
         // For outgoing: fromUserId is current user, toUserId is the other user
         
         // Check outgoing requests
-        const outgoingMatch = data.friendRequests.outgoing.find((req: any) => {
-          const matches = Number(req.toUserId) === Number(targetUserId) && req.status === 'accepted';
-          console.log('Outgoing check:', req.toUserId, '===', targetUserId, '&&', req.status, '===', 'accepted', '=', matches);
-          console.log('req.toUserId type:', typeof req.toUserId, 'value:', req.toUserId);
-          console.log('targetUserId type:', typeof targetUserId, 'value:', targetUserId);
-          console.log('req.status type:', typeof req.status, 'value:', req.status);
-          console.log('Number comparison:', Number(req.toUserId), '===', Number(targetUserId), '=', Number(req.toUserId) === Number(targetUserId));
-          console.log('Status comparison:', req.status, '===', 'accepted', '=', req.status === 'accepted');
-          return matches;
-        });
+        const outgoingMatch = data.friendRequests.outgoing.find((req: any) => 
+          Number(req.toUserId) === Number(targetUserId) && req.status === 'accepted'
+        );
         
         // Check incoming requests
-        const incomingMatch = data.friendRequests.incoming.find((req: any) => {
-          const matches = Number(req.fromUserId) === Number(targetUserId) && req.status === 'accepted';
-          console.log('Incoming check:', req.fromUserId, '===', targetUserId, '&&', req.status, '===', 'accepted', '=', matches);
-          console.log('req.fromUserId type:', typeof req.fromUserId, 'value:', req.fromUserId);
-          console.log('targetUserId type:', typeof targetUserId, 'value:', targetUserId);
-          console.log('req.status type:', typeof req.status, 'value:', req.status);
-          console.log('Number comparison:', Number(req.fromUserId), '===', Number(targetUserId), '=', Number(req.fromUserId) === Number(targetUserId));
-          console.log('Status comparison:', req.status, '===', 'accepted', '=', req.status === 'accepted');
-          return matches;
-        });
+        const incomingMatch = data.friendRequests.incoming.find((req: any) => 
+          Number(req.fromUserId) === Number(targetUserId) && req.status === 'accepted'
+        );
         
         const isFriend = !!outgoingMatch || !!incomingMatch;
-        
-        console.log('Outgoing match found:', !!outgoingMatch);
-        console.log('Incoming match found:', !!incomingMatch);
-        console.log('Final isFriend result:', isFriend);
-        console.log('=== END DEBUGGING ===');
         
         if (isFriend) {
           setFriendStatus('friends');
@@ -97,8 +73,6 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
         ) || data.friendRequests.incoming.some((req: any) => 
           Number(req.fromUserId) === Number(targetUserId) && req.status === 'pending'
         );
-        
-        console.log('Has pending check result:', hasPending);
         
         if (hasPending) {
           setFriendStatus('pending');
