@@ -142,9 +142,9 @@ export default function ProtectedPage() {
           </div>
         </div>
 
-        {/* Activity Feed */}
+        {/* Recent Activity */}
         <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20">
-          <h3 className="text-2xl font-semibold text-gray-900 mb-6">Activity Feed</h3>
+          <h3 className="text-2xl font-semibold text-gray-900 mb-6">Recent Activity</h3>
           <ActivityFeed currentUserId={userInfo.id} />
         </div>
 
