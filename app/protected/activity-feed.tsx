@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import ProfileImage from '../components/profile-image';
 
 interface ActivityItem {
@@ -101,7 +102,12 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
               />
               <div>
                 <p className="font-medium text-gray-900">
-                  <span className="font-semibold">{item.data.fromUser.username || item.data.fromUser.email}</span> sent you a friend request
+                  <Link 
+                    href={`/profile/${item.data.fromUser.username}`}
+                    className="font-semibold text-blue-600 hover:text-blue-800 hover:underline transition-colors"
+                  >
+                    {item.data.fromUser.username || item.data.fromUser.email}
+                  </Link> sent you a friend request
                 </p>
                 <p className="text-sm text-gray-500">{formatTimestamp(item.timestamp)}</p>
               </div>
@@ -127,7 +133,13 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
               />
               <div>
                 <p className="font-medium text-gray-900">
-                  You sent a friend request to <span className="font-semibold">{item.data.toUser.username || item.data.toUser.email}</span>
+                  You sent a friend request to{' '}
+                  <Link 
+                    href={`/profile/${item.data.toUser.username}`}
+                    className="font-semibold text-purple-600 hover:text-purple-800 hover:underline transition-colors"
+                  >
+                    {item.data.toUser.username || item.data.toUser.email}
+                  </Link>
                 </p>
                 <p className="text-sm text-gray-500">{formatTimestamp(item.timestamp)}</p>
               </div>
@@ -154,11 +166,22 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
                 <p className="font-medium text-gray-900">
                   {item.isCurrentUserSender ? (
                     <>
-                      You and <span className="font-semibold">{item.data.toUser.username || item.data.toUser.email}</span> are now friends
+                      You and{' '}
+                      <Link 
+                        href={`/profile/${item.data.toUser.username}`}
+                        className="font-semibold text-green-600 hover:text-green-800 hover:underline transition-colors"
+                      >
+                        {item.data.toUser.username || item.data.toUser.email}
+                      </Link> are now friends
                     </>
                   ) : (
                     <>
-                      <span className="font-semibold">{item.data.fromUser.username || item.data.fromUser.email}</span> accepted your friend request
+                      <Link 
+                        href={`/profile/${item.data.fromUser.username}`}
+                        className="font-semibold text-green-600 hover:text-green-800 hover:underline transition-colors"
+                      >
+                        {item.data.fromUser.username || item.data.fromUser.email}
+                      </Link> accepted your friend request
                     </>
                   )}
                 </p>
@@ -183,7 +206,12 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
               />
               <div>
                 <p className="font-medium text-gray-900">
-                  <span className="font-semibold">{item.data.fromUser.username || item.data.fromUser.email}</span> sent you a &quot;Bro&quot; message
+                  <Link 
+                    href={`/profile/${item.data.fromUser.username}`}
+                    className="font-semibold text-green-600 hover:text-green-800 hover:underline transition-colors"
+                  >
+                    {item.data.fromUser.username || item.data.fromUser.email}
+                  </Link> sent you a &quot;Bro&quot; message
                 </p>
                 <p className="text-sm text-gray-500">{formatTimestamp(item.timestamp)}</p>
               </div>
