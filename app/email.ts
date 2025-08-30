@@ -45,11 +45,12 @@ export async function sendVerificationEmail(email: string, code: string) {
             text-align: center;
           }
           .logo {
-            font-size: 32px;
-            font-weight: bold;
-            color: #333;
+            text-align: center;
             margin-bottom: 30px;
-            letter-spacing: -1px;
+          }
+          .logo img {
+            height: 40px;
+            width: auto;
           }
           .title {
             font-size: 24px;
@@ -110,7 +111,9 @@ export async function sendVerificationEmail(email: string, code: string) {
       <body>
         <div class="container">
           <div class="email-card">
-            <div class="logo">Bro</div>
+            <div class="logo">
+              <img src="https://bro-app-seven.vercel.app/logo.png" alt="Bro Logo" />
+            </div>
             <h1 class="title">Verify Your Account</h1>
             <p class="subtitle">
               Welcome to Bro! We're excited to have you join our community. 
@@ -202,11 +205,12 @@ export async function sendFriendRequestEmail(
             text-align: center;
           }
           .logo {
-            font-size: 32px;
-            font-weight: bold;
-            color: #333;
+            text-align: center;
             margin-bottom: 30px;
-            letter-spacing: -1px;
+          }
+          .logo img {
+            height: 40px;
+            width: auto;
           }
           .title {
             font-size: 24px;
@@ -269,7 +273,9 @@ export async function sendFriendRequestEmail(
       <body>
         <div class="container">
           <div class="email-card">
-            <div class="logo">Bro</div>
+            <div class="logo">
+              <img src="https://bro-app-seven.vercel.app/logo.png" alt="Bro Logo" />
+            </div>
             <h1 class="title">New Friend Request</h1>
             <p class="subtitle">
               Hey <span class="username">@${recipientUsername}</span>! You have a new friend request waiting for you.
