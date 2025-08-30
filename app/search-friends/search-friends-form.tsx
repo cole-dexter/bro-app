@@ -32,20 +32,24 @@ export default function SearchFriendsForm({ currentUserId }: SearchFriendsFormPr
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'success' | 'error' | ''>('');
-  const [outgoingRequests, setOutgoingRequests] = useState<FriendRequest[]>([]);
+  const [allFriendRequests, setAllFriendRequests] = useState<FriendRequest[]>([]);
   const router = useRouter();
 
   // Fetch existing friend requests when component mounts
   useEffect(() => {
-    fetchOutgoingRequests();
+    fetchAllFriendRequests();
   }, []);
 
-  const fetchOutgoingRequests = async () => {
+  const fetchAllFriendRequests = async () => {
     try {
       const response = await fetch('/api/friend-requests');
       if (response.ok) {
         const data = await response.json();
-        setOutgoingRequests(data.friendRequests.outgoing || []);
+        // Store both outgoing and incoming requests to check friendship status
+        setAllFriendRequests([
+          ...(data.friendRequests.outgoing || []),
+          ...(data.friendRequests.incoming || [])
+        ]);
       }
     } catch (error) {
       console.error('Error fetching friend requests:', error);
@@ -53,8 +57,16 @@ export default function SearchFriendsForm({ currentUserId }: SearchFriendsFormPr
   };
 
   const isFriendRequestPending = (userId: string) => {
-    return outgoingRequests.some(req => 
+    return allFriendRequests.some(req => 
       req.toUserId.toString() === userId && req.status === 'pending'
+    );
+  };
+
+  const isAlreadyFriend = (userId: string) => {
+    return allFriendRequests.some(req => 
+      req.toUserId.toString() === userId && req.status === 'accepted'
+    ) || allFriendRequests.some(req => 
+      req.fromUserId.toString() === userId && req.status === 'accepted'
     );
   };
 
@@ -115,7 +127,7 @@ export default function SearchFriendsForm({ currentUserId }: SearchFriendsFormPr
         // Remove the user from search results after sending request
         setSearchResults(prev => prev.filter(user => user.id !== userId));
         // Refresh outgoing requests to update button states
-        fetchOutgoingRequests();
+        fetchAllFriendRequests();
       } else {
         setMessage(data.error || 'Failed to send friend request. Please try again.');
         setMessageType('error');
@@ -150,6 +162,45 @@ export default function SearchFriendsForm({ currentUserId }: SearchFriendsFormPr
         setMessageType('success');
       } else {
         setMessage(data.error || 'Failed to send Bro. Please try again.');
+        setMessageType('error');
+      }
+    } catch (error) {
+      setMessage('An error occurred. Please try again.');
+      setMessageType('error');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleRemoveFriend = async (userId: string, username: string) => {
+    if (!confirm(`Are you sure you want to remove ${username} as a friend?`)) {
+      return;
+    }
+
+    setIsLoading(true);
+    setMessage('');
+
+    try {
+      const response = await fetch('/api/friend-requests', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          action: 'unfriend',
+          toUserId: userId,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setMessage(`${username} removed as a friend.`);
+        setMessageType('success');
+        // Refresh outgoing requests to update button states
+        fetchAllFriendRequests();
+      } else {
+        setMessage(data.error || 'Failed to remove friend. Please try again.');
         setMessageType('error');
       }
     } catch (error) {
@@ -238,26 +289,38 @@ export default function SearchFriendsForm({ currentUserId }: SearchFriendsFormPr
                 </div>
                 
                 <div className="flex space-x-3">
-                  {isFriendRequestPending(user.id) ? (
-                    <span className="px-4 py-2 bg-yellow-500 text-white font-medium rounded-xl text-center">
-                      Pending
-                    </span>
+                  {isAlreadyFriend(user.id) ? (
+                    <button
+                      onClick={() => handleRemoveFriend(user.id, user.username || user.email)}
+                      disabled={isLoading}
+                      className="px-4 py-2 bg-red-600 text-white font-medium rounded-xl hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      Remove Friend
+                    </button>
                   ) : (
                     <>
-                      <button
-                        onClick={() => handleSendFriendRequest(user.id, user.username || user.email)}
-                        disabled={isLoading}
-                        className="px-4 py-2 bg-green-600 text-white font-medium rounded-xl hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      >
-                        Add Friend
-                      </button>
-                      <button
-                        onClick={() => handleSendBro(user.id, user.username || user.email)}
-                        disabled={isLoading}
-                        className="px-6 py-2 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      >
-                        Send Bro
-                      </button>
+                      {isFriendRequestPending(user.id) ? (
+                        <span className="px-4 py-2 bg-yellow-500 text-white font-medium rounded-xl text-center">
+                          Pending
+                        </span>
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => handleSendFriendRequest(user.id, user.username || user.email)}
+                            disabled={isLoading}
+                            className="px-4 py-2 bg-green-600 text-white font-medium rounded-xl hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                          >
+                            Add Friend
+                          </button>
+                          <button
+                            onClick={() => handleSendBro(user.id, user.username || user.email)}
+                            disabled={isLoading}
+                            className="px-6 py-2 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                          >
+                            Send Bro
+                          </button>
+                        </>
+                      )}
                     </>
                   )}
                 </div>

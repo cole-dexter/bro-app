@@ -41,16 +41,18 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
 
   const checkFriendStatus = async () => {
     try {
-      // Check if we're already friends
-      const friendsResponse = await fetch('/api/friends');
-      if (friendsResponse.ok) {
-        const friendsData = await friendsResponse.json();
-        console.log('Friends API response:', friendsData);
+      // Get all friend requests to check current status
+      const requestsResponse = await fetch('/api/friend-requests');
+      if (requestsResponse.ok) {
+        const requestsData = await requestsResponse.json();
+        console.log('Friend requests API response:', requestsData);
         
-        const isFriend = friendsData.friends.some((friend: Friend) => {
-          console.log('Checking friend:', friend, 'against target:', targetUserId, 'types:', typeof friend.id, typeof targetUserId);
-          return friend.id.toString() === targetUserId;
-        });
+        // Check if we're already friends by looking for accepted requests in both directions
+        const isFriend = requestsData.friendRequests.outgoing.some((req: FriendRequest) => 
+          req.toUserId.toString() === targetUserId && req.status === 'accepted'
+        ) || requestsData.friendRequests.incoming.some((req: FriendRequest) => 
+          req.fromUserId.toString() === targetUserId && req.status === 'accepted'
+        );
         
         console.log('Is friend result:', isFriend);
         
@@ -58,14 +60,8 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
           setFriendStatus('friends');
           return;
         }
-      }
-
-      // Check if there's a pending friend request
-      const requestsResponse = await fetch('/api/friend-requests');
-      if (requestsResponse.ok) {
-        const requestsData = await requestsResponse.json();
-        console.log('Friend requests API response:', requestsData);
         
+        // Check if there's a pending friend request
         const hasPendingRequest = requestsData.friendRequests.outgoing.some((req: FriendRequest) => 
           req.toUserId.toString() === targetUserId && req.status === 'pending'
         );
