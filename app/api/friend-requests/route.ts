@@ -124,8 +124,8 @@ export async function POST(request: NextRequest) {
         }
       });
 
-    } else if (action === 'accept' || action === 'decline' || action === 'cancel') {
-      // Accepting, declining, or canceling a friend request
+    } else if (action === 'accept' || action === 'decline' || action === 'cancel' || action === 'unfriend') {
+      // Accepting, declining, canceling, or unfriending
       if (!toUserId) {
         return NextResponse.json(
           { error: 'Request ID is required' },
@@ -133,7 +133,31 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      if (action === 'cancel') {
+      if (action === 'unfriend') {
+        // For unfriending, we need to find and delete the accepted friend request
+        const friendRequests = await getFriendRequests(userInfo.id);
+        const acceptedRequest = friendRequests.outgoing.find(req => 
+          req.toUserId === parseInt(toUserId) && req.status === 'accepted'
+        ) || friendRequests.incoming.find(req => 
+          req.fromUserId === parseInt(toUserId) && req.status === 'accepted'
+        );
+        
+        if (!acceptedRequest) {
+          return NextResponse.json(
+            { error: 'Friendship not found or you cannot unfriend this user' },
+            { status: 404 }
+          );
+        }
+
+        // Delete the friend request (which removes the friendship)
+        const result = await deleteFriendRequest(acceptedRequest.id);
+        console.log('Friendship removed:', result);
+
+        return NextResponse.json({
+          success: true,
+          message: 'Friendship removed successfully'
+        });
+      } else if (action === 'cancel') {
         // For canceling, we need to delete the friend request
         // First verify this is an outgoing request from the current user
         const friendRequests = await getFriendRequests(userInfo.id);
@@ -168,7 +192,7 @@ export async function POST(request: NextRequest) {
 
     } else {
       return NextResponse.json(
-        { error: 'Invalid action. Must be "send", "accept", "decline", or "cancel"' },
+        { error: 'Invalid action. Must be "send", "accept", "decline", "cancel", or "unfriend"' },
         { status: 400 }
       );
     }

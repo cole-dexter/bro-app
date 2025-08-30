@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import ProfileImage from '../../components/profile-image';
+import FriendActions from '../../components/friend-actions';
 import { headers } from 'next/headers';
 
 interface PublicProfilePageProps {
@@ -45,6 +47,23 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
   }
 
   const profile = userData.profile;
+
+  // Get current user info from cookies
+  const cookieStore = cookies();
+  const userInfoCookie = cookieStore.get('user-info');
+  let currentUserId: string | null = null;
+  
+  if (userInfoCookie) {
+    try {
+      const userInfo = JSON.parse(userInfoCookie.value);
+      currentUserId = userInfo.id;
+    } catch {
+      // User not logged in or invalid session
+    }
+  }
+
+  // Don't show friend actions if viewing own profile or not logged in
+  const showFriendActions = currentUserId && currentUserId !== profile.id;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
@@ -104,6 +123,17 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
               {profile.emailVerified ? 'Email Verified' : 'Email Unverified'}
             </span>
           </div>
+
+          {/* Friend Actions */}
+          {showFriendActions && (
+            <div className="mt-6">
+              <FriendActions
+                targetUserId={profile.id}
+                targetUsername={profile.username || profile.email}
+                currentUserId={currentUserId!}
+              />
+            </div>
+          )}
         </div>
 
         {/* Back to Dashboard */}
