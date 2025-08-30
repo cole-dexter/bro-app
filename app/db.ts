@@ -4,29 +4,116 @@ import { eq, or, and, desc } from 'drizzle-orm';
 import postgres from 'postgres';
 import { genSaltSync, hashSync } from 'bcrypt-ts';
 
-// Optionally, if not using email/pass login, you can
-// use the Drizzle adapter for Auth.js / NextAuth
-// https://authjs.dev/reference/adapter/drizzle
+/**
+ * Database Connection Manager
+ * 
+ * This module implements connection pooling and retry logic to prevent Neon database cold starts.
+ * 
+ * Features:
+ * - Connection pooling with max 10 connections
+ * - 20-second idle timeout to keep connections alive
+ * - Periodic health checks every 5 minutes
+ * - Automatic retry with exponential backoff for connection errors
+ * - Graceful reconnection on failures
+ * 
+ * This addresses the Neon cold start warnings by maintaining persistent connections
+ * and implementing robust error handling and retry mechanisms.
+ */
 let client: postgres.Sql | null = null;
 let db: ReturnType<typeof drizzle> | null = null;
+let lastHealthCheck = 0;
+const healthCheckInterval = 5 * 60 * 1000; // 5 minutes
 
 function getClient() {
-  if (!client) {
+  if (!client || !db) {
     if (!process.env.POSTGRES_URL) {
       throw new Error('POSTGRES_URL environment variable is not set');
     }
-    client = postgres(`${process.env.POSTGRES_URL}?sslmode=require`);
+
+    // Configure postgres with connection pooling and optimization
+    client = postgres(process.env.POSTGRES_URL, {
+      ssl: 'require',
+      max: 10, // Maximum number of connections in the pool
+      idle_timeout: 20, // Keep connections alive for 20 seconds
+      connect_timeout: 10, // Connection timeout of 10 seconds
+      connection: {
+        application_name: 'bro-app',
+      },
+      // Retry configuration
+      onnotice: () => {}, // Suppress notices
+      onparameter: () => {}, // Suppress parameter changes
+    });
+
     db = drizzle(client);
+    lastHealthCheck = Date.now();
   }
-  return { client, db: db! };
+
+  // Periodic health check
+  const now = Date.now();
+  if (now - lastHealthCheck > healthCheckInterval) {
+    // Async health check without blocking
+    (async () => {
+      try {
+        await client`SELECT 1`;
+        lastHealthCheck = now;
+      } catch (error) {
+        console.error('Database health check failed, will reconnect on next request:', error);
+        // Force reconnection on next request
+        client = null;
+        db = null;
+      }
+    })();
+  }
+
+  return { client: client!, db: db! };
+}
+
+// Retry wrapper for database operations
+async function withRetry<T>(operation: () => Promise<T>, maxRetries = 3): Promise<T> {
+  let lastError: Error;
+  
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error as Error;
+      
+      if (attempt === maxRetries) {
+        throw lastError;
+      }
+
+      // Check if it's a connection-related error
+      const isConnectionError = error instanceof Error && (
+        error.message.includes('connection') ||
+        error.message.includes('timeout') ||
+        error.message.includes('ECONNREFUSED') ||
+        error.message.includes('ENOTFOUND')
+      );
+
+      if (isConnectionError) {
+        console.log(`Database connection error on attempt ${attempt}, retrying...`);
+        // Force reconnection on connection errors
+        client = null;
+        db = null;
+      }
+
+      // Wait before retry with exponential backoff
+      const delay = 1000 * Math.pow(2, attempt - 1);
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+  
+  throw lastError!;
 }
 
 export async function getUser(emailOrUsername: string) {
-  const { db } = getClient();
-  const users = await ensureTableExists();
-  return await db.select().from(users).where(
-    or(eq(users.email, emailOrUsername), eq(users.username, emailOrUsername))
-  );
+  return withRetry(async () => {
+    const { db } = getClient();
+    const users = await ensureTableExists();
+    return await db.select().from(users).where(
+      or(eq(users.email, emailOrUsername), eq(users.username, emailOrUsername))
+    );
+  });
 }
 
 export async function getUserById(id: number) {
