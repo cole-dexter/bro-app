@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getUserById, createFriendRequest, getFriendRequests, updateFriendRequestStatus, deleteFriendRequest } from 'app/db';
+import { sendFriendRequestEmail } from 'app/email';
 
 export async function POST(request: NextRequest) {
   try {
@@ -72,6 +73,30 @@ export async function POST(request: NextRequest) {
       // Create the friend request
       const result = await createFriendRequest(userInfo.id, parseInt(toUserId));
       console.log('Friend request created:', result);
+
+      // Send email notification to recipient
+      try {
+        // Get sender's full profile for display name
+        const senderUsers = await getUserById(userInfo.id);
+        const senderProfile = senderUsers[0];
+        
+        const emailResult = await sendFriendRequestEmail(
+          recipient.email,
+          recipient.username || recipient.email,
+          userInfo.username || userInfo.email,
+          senderProfile?.displayName || userInfo.username || userInfo.email
+        );
+        
+        if (emailResult.success) {
+          console.log('Friend request email sent successfully');
+        } else {
+          console.error('Failed to send friend request email:', emailResult.error);
+          // Don't fail the request if email fails
+        }
+      } catch (emailError) {
+        console.error('Error sending friend request email:', emailError);
+        // Don't fail the request if email fails
+      }
 
       return NextResponse.json({
         success: true,
