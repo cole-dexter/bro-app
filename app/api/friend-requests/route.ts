@@ -80,18 +80,23 @@ export async function POST(request: NextRequest) {
         const senderUsers = await getUserById(userInfo.id);
         const senderProfile = senderUsers[0];
         
-        const emailResult = await sendFriendRequestEmail(
-          recipient.email,
-          recipient.username || recipient.email,
-          userInfo.username || userInfo.email,
-          senderProfile?.displayName || userInfo.username || userInfo.email
-        );
-        
-        if (emailResult.success) {
-          console.log('Friend request email sent successfully');
+        // Ensure we have valid email and username values
+        if (recipient.email && recipient.username) {
+          const emailResult = await sendFriendRequestEmail(
+            recipient.email,
+            recipient.username,
+            userInfo.username || userInfo.email,
+            senderProfile?.displayName || userInfo.username || userInfo.email
+          );
+          
+          if (emailResult.success) {
+            console.log('Friend request email sent successfully');
+          } else {
+            console.error('Failed to send friend request email:', emailResult.error);
+            // Don't fail the request if email fails
+          }
         } else {
-          console.error('Failed to send friend request email:', emailResult.error);
-          // Don't fail the request if email fails
+          console.warn('Cannot send friend request email: missing recipient email or username');
         }
       } catch (emailError) {
         console.error('Error sending friend request email:', emailError);
