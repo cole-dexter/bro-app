@@ -1,13 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { getUserById, createFriendRequest, getFriendRequests, updateFriendRequestStatus, deleteFriendRequest } from 'app/db';
+import {
+  getUserById,
+  createFriendRequest,
+  getFriendRequests,
+  getAllFriendRequestsForStatus,
+  updateFriendRequestStatus,
+  deleteFriendRequest,
+  areFriends,
+} from 'app/db';
 import { sendFriendRequestEmail } from 'app/email';
 
 export async function POST(request: NextRequest) {
   try {
     const cookieStore = cookies();
     const userInfoCookie = cookieStore.get('user-info');
-    
+
     if (!userInfoCookie) {
       return NextResponse.json(
         { error: 'Authentication required' },
@@ -27,12 +35,7 @@ export async function POST(request: NextRequest) {
 
     const { toUserId, action } = await request.json();
 
-    console.log('Friend request - Current user:', userInfo);
-    console.log('Friend request - Action:', action);
-    console.log('Friend request - To user ID:', toUserId);
-
     if (action === 'send') {
-      // Sending a new friend request
       if (!toUserId) {
         return NextResponse.json(
           { error: 'Recipient user ID is required' },
@@ -40,20 +43,16 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      if (toUserId === userInfo.id) {
+      if (String(toUserId) === String(userInfo.id)) {
         return NextResponse.json(
           { error: 'You cannot send a friend request to yourself' },
           { status: 400 }
         );
       }
 
-      // Verify the recipient user exists
-      console.log('Looking up recipient user with ID:', toUserId);
       const recipientUsers = await getUserById(parseInt(toUserId));
-      console.log('Recipient users found:', recipientUsers);
-      
+
       if (recipientUsers.length === 0) {
-        console.log('No recipient user found with ID:', toUserId);
         return NextResponse.json(
           { error: 'Recipient user not found' },
           { status: 404 }
@@ -61,8 +60,7 @@ export async function POST(request: NextRequest) {
       }
 
       const recipient = recipientUsers[0];
-      console.log('Recipient user found:', recipient);
-      
+
       if (!recipient.emailVerified) {
         return NextResponse.json(
           { error: 'Cannot send friend request to unverified user' },
@@ -70,48 +68,45 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // Check if a friend request already exists
-      const existingRequests = await getFriendRequests(userInfo.id);
-      const alreadyRequested = existingRequests.outgoing.some(req => req.toUserId === parseInt(toUserId));
-      
-      if (alreadyRequested) {
+      if (await areFriends(Number(userInfo.id), parseInt(toUserId))) {
         return NextResponse.json(
-          { error: 'Friend request already sent to this user' },
+          { error: 'You are already friends with this user' },
           { status: 400 }
         );
       }
 
-      // Create the friend request
-      const result = await createFriendRequest(userInfo.id, parseInt(toUserId));
-      console.log('Friend request created:', result);
+      const existingRequests = await getAllFriendRequestsForStatus(userInfo.id);
+      const alreadyRequested =
+        existingRequests.outgoing.some(
+          (req) => req.toUserId === parseInt(toUserId) && req.status === 'pending'
+        ) ||
+        existingRequests.incoming.some(
+          (req) => req.fromUserId === parseInt(toUserId) && req.status === 'pending'
+        );
 
-      // Send email notification to recipient
+      if (alreadyRequested) {
+        return NextResponse.json(
+          { error: 'Friend request already pending with this user' },
+          { status: 400 }
+        );
+      }
+
+      const result = await createFriendRequest(userInfo.id, parseInt(toUserId));
+
       try {
-        // Get sender's full profile for display name
         const senderUsers = await getUserById(userInfo.id);
         const senderProfile = senderUsers[0];
-        
-        // Ensure we have valid email and username values
+
         if (recipient.email && recipient.username) {
-          const emailResult = await sendFriendRequestEmail(
+          await sendFriendRequestEmail(
             recipient.email,
             recipient.username,
             userInfo.username || userInfo.email,
             senderProfile?.displayName || userInfo.username || userInfo.email
           );
-          
-          if (emailResult.success) {
-            console.log('Friend request email sent successfully');
-          } else {
-            console.error('Failed to send friend request email:', emailResult.error);
-            // Don't fail the request if email fails
-          }
-        } else {
-          console.warn('Cannot send friend request email: missing recipient email or username');
         }
       } catch (emailError) {
         console.error('Error sending friend request email:', emailError);
-        // Don't fail the request if email fails
       }
 
       return NextResponse.json({
@@ -120,12 +115,13 @@ export async function POST(request: NextRequest) {
         recipient: {
           id: recipient.id,
           username: recipient.username,
-          email: recipient.email
-        }
+          email: recipient.email,
+        },
+        result,
       });
+    }
 
-    } else if (action === 'accept' || action === 'decline' || action === 'cancel' || action === 'unfriend') {
-      // Accepting, declining, canceling, or unfriending
+    if (action === 'accept' || action === 'decline' || action === 'cancel' || action === 'unfriend') {
       if (!toUserId) {
         return NextResponse.json(
           { error: 'Request ID is required' },
@@ -134,14 +130,22 @@ export async function POST(request: NextRequest) {
       }
 
       if (action === 'unfriend') {
-        // For unfriending, we need to find and delete the accepted friend request
         const friendRequests = await getFriendRequests(userInfo.id);
-        const acceptedRequest = friendRequests.outgoing.find(req => 
-          req.toUserId === parseInt(toUserId) && req.status === 'accepted'
-        ) || friendRequests.incoming.find(req => 
-          req.fromUserId === parseInt(toUserId) && req.status === 'accepted'
-        );
-        
+        const allStatus = await getAllFriendRequestsForStatus(userInfo.id);
+        const acceptedRequest =
+          allStatus.outgoing.find(
+            (req) => req.toUserId === parseInt(toUserId) && req.status === 'accepted'
+          ) ||
+          allStatus.incoming.find(
+            (req) => req.fromUserId === parseInt(toUserId) && req.status === 'accepted'
+          ) ||
+          friendRequests.outgoing.find(
+            (req) => req.toUserId === parseInt(toUserId) && req.status === 'accepted'
+          ) ||
+          friendRequests.incoming.find(
+            (req) => req.fromUserId === parseInt(toUserId) && req.status === 'accepted'
+          );
+
         if (!acceptedRequest) {
           return NextResponse.json(
             { error: 'Friendship not found or you cannot unfriend this user' },
@@ -149,20 +153,20 @@ export async function POST(request: NextRequest) {
           );
         }
 
-        // Delete the friend request (which removes the friendship)
-        const result = await deleteFriendRequest(acceptedRequest.id);
-        console.log('Friendship removed:', result);
+        await deleteFriendRequest(acceptedRequest.id);
 
         return NextResponse.json({
           success: true,
-          message: 'Friendship removed successfully'
+          message: 'Friendship removed successfully',
         });
-      } else if (action === 'cancel') {
-        // For canceling, we need to delete the friend request
-        // First verify this is an outgoing request from the current user
+      }
+
+      if (action === 'cancel') {
         const friendRequests = await getFriendRequests(userInfo.id);
-        const outgoingRequest = friendRequests.outgoing.find(req => req.id === parseInt(toUserId));
-        
+        const outgoingRequest = friendRequests.outgoing.find(
+          (req) => req.id === parseInt(toUserId)
+        );
+
         if (!outgoingRequest) {
           return NextResponse.json(
             { error: 'Friend request not found or you cannot cancel this request' },
@@ -170,33 +174,43 @@ export async function POST(request: NextRequest) {
           );
         }
 
-        // Delete the friend request
-        const result = await deleteFriendRequest(parseInt(toUserId));
-        console.log('Friend request canceled:', result);
+        await deleteFriendRequest(parseInt(toUserId));
 
         return NextResponse.json({
           success: true,
-          message: 'Friend request canceled successfully'
-        });
-      } else {
-        // Accepting or declining
-        const status = action === 'accept' ? 'accepted' : 'declined';
-        const result = await updateFriendRequestStatus(parseInt(toUserId), status);
-        console.log('Friend request status updated:', result);
-
-        return NextResponse.json({
-          success: true,
-          message: `Friend request ${status} successfully`
+          message: 'Friend request canceled successfully',
         });
       }
 
-    } else {
-      return NextResponse.json(
-        { error: 'Invalid action. Must be "send", "accept", "decline", "cancel", or "unfriend"' },
-        { status: 400 }
+      // accept / decline — authorize that current user is the recipient
+      const friendRequests = await getFriendRequests(userInfo.id);
+      const incomingRequest = friendRequests.incoming.find(
+        (req) => req.id === parseInt(toUserId)
       );
+
+      if (!incomingRequest) {
+        return NextResponse.json(
+          { error: 'Friend request not found or you are not authorized to act on it' },
+          { status: 403 }
+        );
+      }
+
+      const status = action === 'accept' ? 'accepted' : 'declined';
+      await updateFriendRequestStatus(parseInt(toUserId), status);
+
+      return NextResponse.json({
+        success: true,
+        message: `Friend request ${status} successfully`,
+      });
     }
 
+    return NextResponse.json(
+      {
+        error:
+          'Invalid action. Must be "send", "accept", "decline", "cancel", or "unfriend"',
+      },
+      { status: 400 }
+    );
   } catch (error) {
     console.error('Friend request error:', error);
     return NextResponse.json(
@@ -210,7 +224,7 @@ export async function GET(request: NextRequest) {
   try {
     const cookieStore = cookies();
     const userInfoCookie = cookieStore.get('user-info');
-    
+
     if (!userInfoCookie) {
       return NextResponse.json(
         { error: 'Authentication required' },
@@ -228,29 +242,16 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Check if this is a status check request
     const { searchParams } = new URL(request.url);
     const checkStatus = searchParams.get('checkStatus');
-    
+
     if (checkStatus === 'true') {
-      // Use the new function for status checking (returns all requests)
-      const { getAllFriendRequestsForStatus } = await import('app/db');
       const friendRequests = await getAllFriendRequestsForStatus(userInfo.id);
-      console.log('Friend requests for status check:', friendRequests);
-
-      return NextResponse.json({
-        friendRequests
-      });
-    } else {
-      // Use the original function for normal friend requests (pending only)
-      const friendRequests = await getFriendRequests(userInfo.id);
-      console.log('Friend requests retrieved:', friendRequests);
-
-      return NextResponse.json({
-        friendRequests
-      });
+      return NextResponse.json({ friendRequests });
     }
 
+    const friendRequests = await getFriendRequests(userInfo.id);
+    return NextResponse.json({ friendRequests });
   } catch (error) {
     console.error('Get friend requests error:', error);
     return NextResponse.json(

@@ -10,16 +10,10 @@ export function Form({
   isLogin?: boolean;
 }) {
   return (
-    <form
-      action={action}
-      className="space-y-6"
-    >
+    <form action={action} className="space-y-5">
       {includeUsername && (
         <div>
-          <label
-            htmlFor="username"
-            className="block text-sm font-medium text-gray-700 mb-2"
-          >
+          <label htmlFor="username" className="mb-2 block text-sm font-medium text-[var(--ink)]">
             Username
           </label>
           <input
@@ -33,32 +27,26 @@ export function Form({
             maxLength={32}
             pattern="[a-zA-Z0-9_-]+"
             title="Username can only contain letters, numbers, underscores, and hyphens"
-            className="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 placeholder-gray-400"
+            className="field-input"
           />
         </div>
       )}
       <div>
-        <label
-          htmlFor="email"
-          className="block text-sm font-medium text-gray-700 mb-2"
-        >
-          {isLogin ? 'Email or Username' : 'Email Address'}
+        <label htmlFor="email" className="mb-2 block text-sm font-medium text-[var(--ink)]">
+          {isLogin ? 'Email or username' : 'Email address'}
         </label>
         <input
           id="email"
           name="email"
           type={isLogin ? 'text' : 'email'}
-          placeholder={isLogin ? 'user@acme.com or johndoe' : 'user@acme.com'}
+          placeholder={isLogin ? 'you@email.com or johndoe' : 'you@email.com'}
           autoComplete={isLogin ? 'username' : 'email'}
           required
-          className="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 placeholder-gray-400"
+          className="field-input"
         />
       </div>
       <div>
-        <label
-          htmlFor="password"
-          className="block text-sm font-medium text-gray-700 mb-2"
-        >
+        <label htmlFor="password" className="mb-2 block text-sm font-medium text-[var(--ink)]">
           Password
         </label>
         <input
@@ -66,7 +54,7 @@ export function Form({
           name="password"
           type="password"
           required
-          className="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 placeholder-gray-400"
+          className="field-input"
         />
       </div>
       {children}

@@ -364,6 +364,53 @@ export async function deleteFriendRequest(requestId: number) {
     .where(eq(friendRequests.id, requestId));
 }
 
+export async function areFriends(userIdA: number, userIdB: number) {
+  const { db } = getClient();
+  const friendRequests = await ensureFriendRequestsTableExists();
+
+  const rows = await db
+    .select({ id: friendRequests.id })
+    .from(friendRequests)
+    .where(and(
+      eq(friendRequests.status, 'accepted'),
+      or(
+        and(
+          eq(friendRequests.fromUserId, userIdA),
+          eq(friendRequests.toUserId, userIdB)
+        ),
+        and(
+          eq(friendRequests.fromUserId, userIdB),
+          eq(friendRequests.toUserId, userIdA)
+        )
+      )
+    ));
+
+  return rows.length > 0;
+}
+
+export async function getLastBroBetweenUsers(userIdA: number, userIdB: number) {
+  const { db } = getClient();
+  const broMessages = await ensureBroMessagesTableExists();
+
+  const rows = await db
+    .select({ createdAt: broMessages.createdAt })
+    .from(broMessages)
+    .where(or(
+      and(
+        eq(broMessages.fromUserId, userIdA),
+        eq(broMessages.toUserId, userIdB)
+      ),
+      and(
+        eq(broMessages.fromUserId, userIdB),
+        eq(broMessages.toUserId, userIdA)
+      )
+    ))
+    .orderBy(desc(broMessages.createdAt))
+    .limit(1);
+
+  return rows[0]?.createdAt ?? null;
+}
+
 export async function getFriends(userId: number) {
   const { db } = getClient();
   const friendRequests = await ensureFriendRequestsTableExists();
@@ -402,7 +449,14 @@ export async function getFriends(userId: number) {
       index === self.findIndex(f => f.id === friend.id)
     );
 
-  return uniqueFriends;
+  const friendsWithLastBro = await Promise.all(
+    uniqueFriends.map(async (friend) => ({
+      ...friend,
+      lastBroAt: await getLastBroBetweenUsers(userId, friend.id),
+    }))
+  );
+
+  return friendsWithLastBro;
 }
 
 // Bro Messages functions

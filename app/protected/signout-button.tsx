@@ -7,31 +7,25 @@ export default function SignOutButton() {
 
   const handleSignOut = async () => {
     setIsLoading(true);
-    
+
     try {
-      // Send logout request to clear cookies
       await fetch('/api/auth/signout', {
         method: 'POST',
       });
-      
-      // Force a page refresh to ensure middleware re-runs
-      // This will redirect the user to the home page since they're now logged out
-      window.location.reload();
-      
+      window.location.href = '/';
     } catch (error) {
       console.error('Logout error:', error);
-      // If there's an error, still refresh the page
-      window.location.reload();
+      window.location.href = '/';
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <button 
+    <button
       onClick={handleSignOut}
       disabled={isLoading}
-      className="px-4 py-2 bg-gray-100 text-gray-700 rounded-2xl hover:bg-gray-200 transition-all duration-200 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+      className="btn-ghost text-sm disabled:cursor-not-allowed disabled:opacity-50"
     >
       {isLoading ? 'Signing out...' : 'Sign out'}
     </button>

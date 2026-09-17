@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import ProfileImage from './profile-image';
 
 interface FriendActionsProps {
   targetUserId: string;
@@ -18,19 +17,14 @@ interface FriendRequest {
   updatedAt: string;
 }
 
-interface Friend {
-  id: number;
-  username: string;
-  email: string;
-  emailVerified: boolean;
-  bio: string | null;
-  displayName: string | null;
-  profileImageUrl: string | null;
-  friendshipDate: string;
-}
-
-export default function FriendActions({ targetUserId, targetUsername, currentUserId }: FriendActionsProps) {
-  const [friendStatus, setFriendStatus] = useState<'none' | 'pending' | 'friends' | 'loading'>('loading');
+export default function FriendActions({
+  targetUserId,
+  targetUsername,
+  currentUserId,
+}: FriendActionsProps) {
+  const [friendStatus, setFriendStatus] = useState<'none' | 'pending' | 'friends' | 'loading'>(
+    'loading'
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'success' | 'error' | ''>('');
@@ -41,44 +35,37 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
 
   const checkFriendStatus = async () => {
     try {
-      // Simple direct check - get all friend requests for this user
       const response = await fetch('/api/friend-requests?checkStatus=true');
       if (response.ok) {
         const data = await response.json();
-        
-        // Check if we're already friends (accepted request in either direction)
-        // For incoming: fromUserId is the other user, toUserId is current user
-        // For outgoing: fromUserId is current user, toUserId is the other user
-        
-        // Check outgoing requests
-        const outgoingMatch = data.friendRequests.outgoing.find((req: any) => 
-          Number(req.toUserId) === Number(targetUserId) && req.status === 'accepted'
-        );
-        
-        // Check incoming requests
-        const incomingMatch = data.friendRequests.incoming.find((req: any) => 
-          Number(req.fromUserId) === Number(targetUserId) && req.status === 'accepted'
-        );
-        
-        const isFriend = !!outgoingMatch || !!incomingMatch;
-        
-        if (isFriend) {
+
+        const isFriends =
+          data.friendRequests.outgoing?.some(
+            (req: FriendRequest) =>
+              req.toUserId.toString() === targetUserId && req.status === 'accepted'
+          ) ||
+          data.friendRequests.incoming?.some(
+            (req: FriendRequest) =>
+              req.fromUserId.toString() === targetUserId && req.status === 'accepted'
+          );
+
+        if (isFriends) {
           setFriendStatus('friends');
           return;
         }
-        
-        // Check if there's a pending request (either direction)
-        const hasPending = data.friendRequests.outgoing.some((req: any) => 
-          Number(req.toUserId) === Number(targetUserId) && req.status === 'pending'
-        ) || data.friendRequests.incoming.some((req: any) => 
-          Number(req.fromUserId) === Number(targetUserId) && req.status === 'pending'
-        );
-        
-        if (hasPending) {
-          setFriendStatus('pending');
-          return;
-        }
-        
+
+        const isPending =
+          data.friendRequests.outgoing?.some(
+            (req: FriendRequest) =>
+              req.toUserId.toString() === targetUserId && req.status === 'pending'
+          ) ||
+          data.friendRequests.incoming?.some(
+            (req: FriendRequest) =>
+              req.fromUserId.toString() === targetUserId && req.status === 'pending'
+          );
+
+        setFriendStatus(isPending ? 'pending' : 'none');
+      } else {
         setFriendStatus('none');
       }
     } catch (error) {
@@ -106,7 +93,7 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
       const data = await response.json();
 
       if (response.ok) {
-        setMessage(`Friend request sent to ${targetUsername}!`);
+        setMessage(`Friend request sent to ${targetUsername}`);
         setMessageType('success');
         setFriendStatus('pending');
         setTimeout(() => setMessage(''), 3000);
@@ -115,7 +102,7 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
         setMessageType('error');
         setTimeout(() => setMessage(''), 5000);
       }
-    } catch (error) {
+    } catch {
       setMessage('An error occurred. Please try again.');
       setMessageType('error');
       setTimeout(() => setMessage(''), 5000);
@@ -125,7 +112,7 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
   };
 
   const handleRemoveFriend = async () => {
-    if (!confirm(`Are you sure you want to remove ${targetUsername} as a friend?`)) {
+    if (!confirm(`Remove ${targetUsername} as a friend?`)) {
       return;
     }
 
@@ -156,7 +143,7 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
         setMessageType('error');
         setTimeout(() => setMessage(''), 5000);
       }
-    } catch (error) {
+    } catch {
       setMessage('An error occurred. Please try again.');
       setMessageType('error');
       setTimeout(() => setMessage(''), 5000);
@@ -169,59 +156,50 @@ export default function FriendActions({ targetUserId, targetUsername, currentUse
     switch (friendStatus) {
       case 'friends':
         return (
-          <button
-            onClick={handleRemoveFriend}
-            disabled={isLoading}
-            className="px-6 py-3 bg-red-600 text-white font-medium rounded-2xl hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg"
-          >
-            {isLoading ? 'Removing...' : 'Remove Friend'}
-          </button>
-        );
-      
-      case 'pending':
-        return (
-          <span className="px-6 py-3 bg-yellow-500 text-white font-medium rounded-2xl text-center shadow-lg">
-            Friend Request Pending
-          </span>
-        );
-      
-      case 'none':
-        return (
-          <button
-            onClick={handleAddFriend}
-            disabled={isLoading}
-            className="px-6 py-3 bg-green-600 text-white font-medium rounded-2xl hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg"
-          >
-            {isLoading ? 'Sending...' : 'Add Friend'}
-          </button>
-        );
-      
-      default:
-        return (
-          <div className="px-6 py-3 bg-gray-300 text-gray-600 font-medium rounded-2xl text-center">
-            Loading...
+          <div className="flex flex-wrap justify-center gap-2">
+            <a href="/send-bro" className="btn-accent">
+              Send Bro
+            </a>
+            <button
+              onClick={handleRemoveFriend}
+              disabled={isLoading}
+              className="btn-ghost"
+            >
+              {isLoading ? 'Removing...' : 'Remove friend'}
+            </button>
           </div>
         );
+
+      case 'pending':
+        return <span className="chip bg-amber-100 text-amber-900">Request pending</span>;
+
+      case 'none':
+        return (
+          <button onClick={handleAddFriend} disabled={isLoading} className="btn-accent">
+            {isLoading ? 'Sending...' : 'Add friend'}
+          </button>
+        );
+
+      default:
+        return <span className="text-sm text-[var(--ink-soft)]">Loading...</span>;
     }
   };
 
   return (
     <div className="space-y-4">
-      {/* Message Display */}
       {message && (
-        <div className={`p-4 rounded-2xl text-center ${
-          messageType === 'success' 
-            ? 'bg-green-50 border border-green-200 text-green-800' 
-            : 'bg-red-50 border border-red-200 text-red-800'
-        }`}>
+        <div
+          className={`rounded-2xl px-4 py-3 text-center text-sm ${
+            messageType === 'success'
+              ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)]'
+              : 'bg-red-50 text-red-800'
+          }`}
+        >
           {message}
         </div>
       )}
 
-      {/* Friend Action Button */}
-      <div className="flex justify-center">
-        {renderButton()}
-      </div>
+      <div className="flex justify-center">{renderButton()}</div>
     </div>
   );
 }

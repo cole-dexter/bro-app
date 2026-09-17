@@ -1,15 +1,16 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import SearchFriendsForm from './search-friends-form';
+import AppNav from '../components/app-nav';
 
 export default async function SearchFriendsPage() {
   const cookieStore = cookies();
   const userInfoCookie = cookieStore.get('user-info');
-  
+
   if (!userInfoCookie) {
     redirect('/login');
   }
-  
+
   let userInfo;
   try {
     userInfo = JSON.parse(userInfoCookie.value);
@@ -18,32 +19,26 @@ export default async function SearchFriendsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
-      {/* Navigation */}
-      <nav className="px-6 py-4 flex justify-between items-center bg-white/80 backdrop-blur-sm border-b border-white/20">
-        <div className="flex items-center space-x-4">
-          <a href="/protected" className="flex items-center">
-            <span className="text-gray-400">←</span>
-            <span className="text-gray-600 ml-2">Dashboard</span>
-          </a>
-          <span className="text-gray-400">|</span>
-          <span className="text-gray-600">Search Friends</span>
-        </div>
-        <div className="flex items-center space-x-4">
-          <span className="text-sm text-gray-600">
-            Welcome, <span className="font-semibold text-gray-900">{userInfo.username || userInfo.email}</span>
-          </span>
-        </div>
-      </nav>
+    <div className="app-shell">
+      <AppNav
+        username={userInfo.username}
+        email={userInfo.email}
+        profileImageUrl={userInfo.profileImageUrl}
+      />
 
-      {/* Main Content */}
-      <div className="max-w-4xl mx-auto px-6 py-12">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">Find Your Friends</h1>
-          <p className="text-xl text-gray-600">Search for friends by username or email to start connecting on Bro</p>
+      <div className="mx-auto max-w-3xl px-5 py-10">
+        <div className="mb-8 fade-up">
+          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-[var(--accent-strong)]">
+            Friends
+          </p>
+          <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
+            Find people to Bro
+          </h1>
+          <p className="mt-2 text-[var(--ink-soft)]">
+            Search by username or email, then send a friend request.
+          </p>
         </div>
 
-        {/* Search Form */}
         <SearchFriendsForm currentUserId={userInfo.id} />
       </div>
     </div>

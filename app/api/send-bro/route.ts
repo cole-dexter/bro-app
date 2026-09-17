@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { getUserById, createBroMessage } from 'app/db';
+import { getUserById, createBroMessage, areFriends } from 'app/db';
 
 export async function POST(request: NextRequest) {
   try {
     const cookieStore = cookies();
     const userInfoCookie = cookieStore.get('user-info');
-    
+
     if (!userInfoCookie) {
       return NextResponse.json(
         { error: 'Authentication required' },
@@ -26,9 +26,6 @@ export async function POST(request: NextRequest) {
 
     const { toUserId } = await request.json();
 
-    console.log('Send Bro - Current user:', userInfo);
-    console.log('Send Bro - To user ID:', toUserId);
-
     if (!toUserId) {
       return NextResponse.json(
         { error: 'Recipient user ID is required' },
@@ -36,20 +33,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (toUserId === userInfo.id) {
+    if (toUserId === userInfo.id || String(toUserId) === String(userInfo.id)) {
       return NextResponse.json(
         { error: 'You cannot send Bro to yourself' },
         { status: 400 }
       );
     }
 
-    // Verify the recipient user exists
-    console.log('Looking up recipient user with ID:', toUserId);
     const recipientUsers = await getUserById(parseInt(toUserId));
-    console.log('Recipient users found:', recipientUsers);
-    
+
     if (recipientUsers.length === 0) {
-      console.log('No recipient user found with ID:', toUserId);
       return NextResponse.json(
         { error: 'Recipient user not found' },
         { status: 404 }
@@ -57,8 +50,7 @@ export async function POST(request: NextRequest) {
     }
 
     const recipient = recipientUsers[0];
-    console.log('Recipient user found:', recipient);
-    
+
     if (!recipient.emailVerified) {
       return NextResponse.json(
         { error: 'Cannot send Bro to unverified user' },
@@ -66,9 +58,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create the Bro message
+    const friends = await areFriends(Number(userInfo.id), parseInt(toUserId));
+    if (!friends) {
+      return NextResponse.json(
+        { error: 'You can only send Bro to friends' },
+        { status: 403 }
+      );
+    }
+
     const result = await createBroMessage(userInfo.id, parseInt(toUserId));
-    console.log('Bro message created:', result);
 
     return NextResponse.json({
       success: true,
@@ -76,11 +74,11 @@ export async function POST(request: NextRequest) {
       recipient: {
         id: recipient.id,
         username: recipient.username,
-        email: recipient.email
+        email: recipient.email,
       },
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
+      result,
     });
-
   } catch (error) {
     console.error('Send Bro error:', error);
     return NextResponse.json(

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import ProfileImage from '../components/profile-image';
 
 interface Friend {
@@ -10,10 +11,23 @@ interface Friend {
   emailVerified: boolean;
   profileImageUrl?: string;
   friendshipDate?: string;
+  lastBroAt?: string | null;
 }
 
 interface SendBroFormProps {
   currentUserId: string;
+}
+
+function formatRelativeTime(timestamp?: string | null) {
+  if (!timestamp) return 'Never';
+  const date = new Date(timestamp);
+  const now = new Date();
+  const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
+
+  if (diffInMinutes < 1) return 'Just now';
+  if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
+  if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h ago`;
+  return `${Math.floor(diffInMinutes / 1440)}d ago`;
 }
 
 export default function SendBroForm({ currentUserId }: SendBroFormProps) {
@@ -22,6 +36,7 @@ export default function SendBroForm({ currentUserId }: SendBroFormProps) {
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'success' | 'error' | ''>('');
   const [sendingTo, setSendingTo] = useState<string | null>(null);
+  const [justSentTo, setJustSentTo] = useState<string | null>(null);
 
   useEffect(() => {
     fetchFriends();
@@ -38,7 +53,7 @@ export default function SendBroForm({ currentUserId }: SendBroFormProps) {
         setMessage(data.error || 'Failed to load friends. Please try again.');
         setMessageType('error');
       }
-    } catch (error) {
+    } catch {
       setMessage('An error occurred while loading friends. Please try again.');
       setMessageType('error');
     } finally {
@@ -64,13 +79,22 @@ export default function SendBroForm({ currentUserId }: SendBroFormProps) {
       const data = await response.json();
 
       if (response.ok) {
-        setMessage(`Bro sent to ${friendName}! 🎉`);
+        setMessage(`Bro sent to ${friendName}`);
         setMessageType('success');
+        setJustSentTo(friendId);
+        setFriends((prev) =>
+          prev.map((friend) =>
+            friend.id === friendId
+              ? { ...friend, lastBroAt: new Date().toISOString() }
+              : friend
+          )
+        );
+        setTimeout(() => setJustSentTo(null), 700);
       } else {
         setMessage(data.error || 'Failed to send Bro. Please try again.');
         setMessageType('error');
       }
-    } catch (error) {
+    } catch {
       setMessage('An error occurred. Please try again.');
       setMessageType('error');
     } finally {
@@ -78,50 +102,36 @@ export default function SendBroForm({ currentUserId }: SendBroFormProps) {
     }
   };
 
-  const formatLastBroSent = (timestamp: string) => {
-    const date = new Date(timestamp);
-    const now = new Date();
-    const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
-    
-    if (diffInMinutes < 1) return 'Just now';
-    if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-    if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h ago`;
-    return `${Math.floor(diffInMinutes / 1440)}d ago`;
-  };
-
   if (isLoading) {
     return (
-      <div className="text-center py-12">
-        <div className="w-16 h-16 bg-blue-200 rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse">
-          <span className="text-blue-600 text-2xl">⏳</span>
-        </div>
-        <p className="text-gray-600">Loading your friends...</p>
-      </div>
+      <div className="py-12 text-center text-[var(--ink-soft)]">Loading your friends...</div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Message Display */}
+    <div className="space-y-5 fade-up">
       {message && (
-        <div className={`p-4 rounded-2xl text-center ${
-          messageType === 'success' 
-            ? 'bg-green-50 border border-green-200 text-green-800' 
-            : 'bg-red-50 border border-red-200 text-red-800'
-        }`}>
+        <div
+          className={`rounded-2xl px-4 py-3 text-center text-sm font-medium ${
+            messageType === 'success'
+              ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)]'
+              : 'bg-red-50 text-red-800'
+          }`}
+        >
           {message}
         </div>
       )}
 
-      {/* Friends List */}
       {friends.length > 0 ? (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {friends.map((friend) => (
             <div
               key={friend.id}
-              className="flex items-center justify-between p-6 bg-white/80 backdrop-blur-sm rounded-2xl border border-white/20 shadow-lg"
+              className={`surface flex items-center justify-between gap-4 rounded-2xl p-4 sm:p-5 ${
+                justSentTo === friend.id ? 'bro-sent' : ''
+              }`}
             >
-              <div className="flex items-center space-x-4">
+              <div className="flex min-w-0 items-center gap-3">
                 <ProfileImage
                   src={friend.profileImageUrl}
                   alt={friend.username || friend.email}
@@ -130,49 +140,39 @@ export default function SendBroForm({ currentUserId }: SendBroFormProps) {
                   username={friend.username}
                   navigateToProfile={true}
                 />
-                <div>
-                  <h3 className="font-semibold text-gray-900">
+                <div className="min-w-0">
+                  <h3 className="truncate font-semibold text-[var(--ink)]">
                     {friend.username || 'No username'}
                   </h3>
-                  <p className="text-gray-600 text-sm">{friend.email}</p>
-                  {friend.emailVerified && (
-                    <span className="inline-block px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full mt-1">
-                      ✓ Verified
-                    </span>
-                  )}
-                  <p className="text-xs text-gray-500 mt-1">
-                    Last Bro: {formatLastBroSent(friend.friendshipDate || new Date().toISOString())}
+                  <p className="text-sm text-[var(--ink-soft)]">
+                    Last Bro · {formatRelativeTime(friend.lastBroAt)}
                   </p>
                 </div>
               </div>
-              
+
               <button
                 onClick={() => handleSendBro(friend.id, friend.username || friend.email)}
                 disabled={sendingTo === friend.id}
-                className="px-8 py-3 bg-gradient-to-r from-green-500 to-blue-600 text-white font-semibold rounded-2xl hover:from-green-600 hover:to-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105"
+                className="btn-accent shrink-0 px-5 py-2.5 sm:px-7"
               >
-                {sendingTo === friend.id ? 'Sending...' : 'Send Bro! 🚀'}
+                {sendingTo === friend.id ? 'Sending...' : 'Bro'}
               </button>
             </div>
           ))}
         </div>
       ) : (
-        <div className="text-center py-12">
-          <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
-            <span className="text-gray-400 text-2xl">👥</span>
-          </div>
-          <h3 className="text-xl font-semibold text-gray-900 mb-2">No Friends Yet</h3>
-          <p className="text-gray-600 mb-6">
-            You need to add some friends before you can send them Bro messages!
+        <div className="surface rounded-[1.5rem] px-6 py-14 text-center">
+          <h3 className="text-xl font-semibold text-[var(--ink)]">No friends yet</h3>
+          <p className="mx-auto mt-2 max-w-sm text-[var(--ink-soft)]">
+            Add a friend first, then you can send them a Bro anytime.
           </p>
-          <a
-            href="/search-friends"
-            className="inline-block px-6 py-3 bg-blue-600 text-white font-semibold rounded-2xl hover:bg-blue-700 transition-all duration-200 shadow-lg hover:shadow-xl"
-          >
-            Find Friends
-          </a>
+          <Link href="/search-friends" className="btn-primary mt-6 inline-flex">
+            Find friends
+          </Link>
         </div>
       )}
+
+      <p className="sr-only">Current user {currentUserId}</p>
     </div>
   );
 }

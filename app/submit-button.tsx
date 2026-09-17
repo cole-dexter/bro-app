@@ -2,10 +2,10 @@
 
 import { useFormStatus } from 'react-dom';
 
-export function SubmitButton({ 
-  children, 
-  disabled = false 
-}: { 
+export function SubmitButton({
+  children,
+  disabled = false,
+}: {
   children: React.ReactNode;
   disabled?: boolean;
 }) {
@@ -17,12 +17,12 @@ export function SubmitButton({
       type={isDisabled ? 'button' : 'submit'}
       aria-disabled={isDisabled}
       disabled={isDisabled}
-      className="w-full py-3 bg-black text-white font-semibold rounded-2xl hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-lg hover:shadow-xl flex items-center justify-center space-x-2"
+      className="btn-primary w-full"
     >
       {children}
       {pending && (
         <svg
-          className="animate-spin h-5 w-5 text-white"
+          className="h-5 w-5 animate-spin text-white"
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"
