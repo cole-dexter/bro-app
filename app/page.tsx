@@ -63,18 +63,14 @@ export default async function Page() {
         {/* Connection preview */}
         <div className="surface fade-up-delay mx-auto mt-16 max-w-3xl rounded-[1.75rem] p-8 sm:p-10">
           <div className="mb-6 flex items-center justify-center gap-5 sm:gap-8">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--ink)] text-lg font-semibold text-white shadow-lg sm:h-20 sm:w-20 sm:text-xl">
-              You
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[var(--accent)] to-[var(--accent-strong)] text-3xl shadow-lg sm:h-20 sm:w-20 sm:text-4xl">
+              👤
             </div>
-            <div className="relative flex items-center">
-              <span className="h-px w-10 bg-[var(--mist)] sm:w-14" />
-              <span className="mx-2 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-sm font-semibold text-[var(--accent-strong)] bro-pulse">
-                Bro
-              </span>
-              <span className="h-px w-10 bg-[var(--mist)] sm:w-14" />
+            <div className="text-3xl text-[var(--ink-soft)] sm:text-4xl" aria-hidden>
+              →
             </div>
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--accent)] text-lg font-semibold text-white shadow-lg sm:h-20 sm:w-20 sm:text-xl">
-              Bro
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[var(--ink-soft)] to-[var(--ink)] text-3xl shadow-lg sm:h-20 sm:w-20 sm:text-4xl">
+              👥
             </div>
           </div>
           <p className="text-lg text-[var(--ink-soft)]">
@@ -87,8 +83,8 @@ export default async function Page() {
       <section className="mx-auto max-w-6xl px-6 pb-24">
         <div className="grid gap-10 md:grid-cols-3 md:gap-8">
           <div className="text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-2xl font-bold text-[var(--accent-strong)] shadow-sm">
-              1
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--accent)] to-[var(--accent-strong)] text-3xl shadow-lg">
+              ⚡
             </div>
             <h3 className="mb-2 text-xl font-semibold text-[var(--ink)]">Lightning fast</h3>
             <p className="text-[var(--ink-soft)]">
@@ -97,8 +93,8 @@ export default async function Page() {
           </div>
 
           <div className="text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-2xl font-bold text-[var(--accent-strong)] shadow-sm">
-              2
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--ink-soft)] to-[var(--ink)] text-3xl shadow-lg">
+              🔒
             </div>
             <h3 className="mb-2 text-xl font-semibold text-[var(--ink)]">Private &amp; secure</h3>
             <p className="text-[var(--ink-soft)]">
@@ -107,8 +103,8 @@ export default async function Page() {
           </div>
 
           <div className="text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-2xl font-bold text-[var(--accent-strong)] shadow-sm">
-              3
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--accent)] to-teal-800 text-3xl shadow-lg">
+              💬
             </div>
             <h3 className="mb-2 text-xl font-semibold text-[var(--ink)]">Simple communication</h3>
             <p className="text-[var(--ink-soft)]">
