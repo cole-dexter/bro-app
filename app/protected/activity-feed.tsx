@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import ProfileImage from '../components/profile-image';
+import type { WorkspaceTab } from '../components/app-nav';
 
 interface ActivityItem {
   type:
@@ -18,6 +19,7 @@ interface ActivityItem {
 
 interface ActivityFeedProps {
   currentUserId: string;
+  onSwitchTab?: (tab: WorkspaceTab) => void;
 }
 
 type FilterTab = 'all' | 'bros' | 'requests';
@@ -33,7 +35,10 @@ function formatTimestamp(timestamp: string) {
   return `${Math.floor(diffInMinutes / 1440)}d ago`;
 }
 
-export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
+export default function ActivityFeed({
+  currentUserId,
+  onSwitchTab,
+}: ActivityFeedProps) {
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -475,12 +480,33 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
               : 'Find a friend by username or email and send your first Bro.'}
           </p>
           <div className="mt-5 flex justify-center gap-2.5">
-            <Link href="/send-bro" className="btn-accent px-5 py-2.5 text-sm">
-              Send a Bro
-            </Link>
-            <Link href="/search-friends" className="btn-secondary px-5 py-2.5 text-sm">
-              Find friends
-            </Link>
+            {onSwitchTab ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onSwitchTab('send-bro')}
+                  className="btn-accent px-5 py-2.5 text-sm"
+                >
+                  Send a Bro
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSwitchTab('bro-book')}
+                  className="btn-secondary px-5 py-2.5 text-sm"
+                >
+                  Bro Book
+                </button>
+              </>
+            ) : (
+              <>
+                <Link href="/protected?tab=send-bro" className="btn-accent px-5 py-2.5 text-sm">
+                  Send a Bro
+                </Link>
+                <Link href="/protected?tab=bro-book" className="btn-secondary px-5 py-2.5 text-sm">
+                  Bro Book
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

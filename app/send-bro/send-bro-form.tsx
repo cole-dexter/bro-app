@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import ProfileImage from '../components/profile-image';
+import type { WorkspaceTab } from '../components/app-nav';
 
 interface Friend {
   id: string;
@@ -17,6 +18,7 @@ interface Friend {
 
 interface SendBroFormProps {
   currentUserId: string;
+  onSwitchTab?: (tab: WorkspaceTab) => void;
 }
 
 function formatRelativeTime(timestamp?: string | null) {
@@ -31,7 +33,10 @@ function formatRelativeTime(timestamp?: string | null) {
   return `${Math.floor(diffInMinutes / 1440)}d ago`;
 }
 
-export default function SendBroForm({ currentUserId }: SendBroFormProps) {
+export default function SendBroForm({
+  currentUserId,
+  onSwitchTab,
+}: SendBroFormProps) {
   const [friends, setFriends] = useState<Friend[]>([]);
   const [query, setQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -247,9 +252,19 @@ export default function SendBroForm({ currentUserId }: SendBroFormProps) {
           <p className="mx-auto mt-2 max-w-sm text-sm text-[var(--ink-soft)]">
             Add a friend first, then you can send them a Bro anytime.
           </p>
-          <Link href="/search-friends" className="btn-primary mt-6 inline-flex">
-            Find friends
-          </Link>
+          {onSwitchTab ? (
+            <button
+              type="button"
+              onClick={() => onSwitchTab('bro-book')}
+              className="btn-primary mt-6 inline-flex"
+            >
+              Open Bro Book
+            </button>
+          ) : (
+            <Link href="/protected?tab=bro-book" className="btn-primary mt-6 inline-flex">
+              Open Bro Book
+            </Link>
+          )}
         </div>
       )}
 
