@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import {
   createUser,
@@ -9,6 +8,7 @@ import {
 } from 'app/db';
 import { sendVerificationEmail, generateVerificationCode } from 'app/email';
 import RegisterForm from './register-form';
+import BrandLogo from '../components/brand-logo';
 
 export const metadata = {
   title: 'Sign up',
@@ -71,14 +71,7 @@ export default function Register() {
       <div className="w-full max-w-md fade-up">
         <div className="mb-8 text-center">
           <Link href="/" className="inline-block">
-            <Image
-              src="/logo/logo_black_small.png"
-              alt="Bro"
-              width={116}
-              height={38}
-              className="mx-auto mb-3 h-10 w-auto"
-              priority
-            />
+            <BrandLogo className="mx-auto mb-3 h-10 w-auto" width={116} height={38} priority />
           </Link>
           <h1 className="text-2xl font-bold text-[var(--ink)]">Create your account</h1>
           <p className="mt-1 text-sm text-[var(--ink-soft)]">

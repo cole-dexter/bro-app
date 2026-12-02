@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import BrandLogo from './components/brand-logo';
 
 interface ErrorProps {
   error: Error & { digest?: string };
@@ -18,14 +18,7 @@ export default function Error({ error, reset }: ErrorProps) {
     <div className="app-shell items-center justify-center px-6 py-12">
       <div className="w-full max-w-md text-center fade-up">
         <Link href="/" className="inline-block">
-          <Image
-            src="/logo/logo_black_small.png"
-            alt="Bro"
-            width={108}
-            height={36}
-            className="mx-auto mb-6 h-10 w-auto"
-            priority
-          />
+          <BrandLogo className="mx-auto mb-6 h-10 w-auto" width={108} height={36} priority />
         </Link>
 
         <div className="surface rounded-[1.75rem] p-8 sm:p-10">

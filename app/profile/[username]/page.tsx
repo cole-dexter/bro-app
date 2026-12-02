@@ -1,11 +1,12 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
 import { cookies } from 'next/headers';
 import { getUserByUsername } from 'app/db';
 import ProfileImage from '../../components/profile-image';
 import FriendActions from '../../components/friend-actions';
 import AppNav from '../../components/app-nav';
+import BrandLogo from '../../components/brand-logo';
+import ThemeToggle from '../../components/theme-toggle';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,18 +62,14 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
         <header className="border-b border-[var(--mist)] bg-[var(--paper)]/90 backdrop-blur-md">
           <nav className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
             <Link href="/">
-              <Image
-                src="/logo/logo_black_small.png"
-                alt="Bro"
-                width={92}
-                height={30}
-                className="h-8 w-auto"
-                priority
-              />
+              <BrandLogo className="h-8 w-auto" width={92} height={30} priority />
             </Link>
-            <Link href="/login" className="btn-primary px-5 py-2.5 text-sm">
-              Log in
-            </Link>
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <Link href="/login" className="btn-primary px-5 py-2.5 text-sm">
+                Log in
+              </Link>
+            </div>
           </nav>
         </header>
       )}

@@ -67,7 +67,7 @@ export default function ProfileImage({
   const { classes, px } = sizeMap[size];
   const isInteractive = clickable || (navigateToProfile && Boolean(username));
 
-  const baseClasses = `shrink-0 rounded-full flex items-center justify-center font-bold text-white overflow-hidden ring-2 ring-white ${
+  const baseClasses = `shrink-0 rounded-full flex items-center justify-center font-bold text-white overflow-hidden ring-2 ring-[var(--avatar-ring)] ${
     isInteractive ? 'cursor-pointer hover:opacity-85 transition-opacity' : ''
   } ${classes} ${className}`;
 

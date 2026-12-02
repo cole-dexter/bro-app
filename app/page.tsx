@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import BroDemo from './components/bro-demo';
+import BrandLogo from './components/brand-logo';
+import ThemeToggle from './components/theme-toggle';
 
 export default async function Page() {
   const cookieStore = cookies();
@@ -16,22 +17,16 @@ export default async function Page() {
   return (
     <div className="app-shell">
       <header className="sticky top-0 z-30 border-b border-[var(--mist)]/70 bg-[var(--paper)]/85 backdrop-blur-md">
-        <nav className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+        <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4">
           <Link href="/" className="flex items-center gap-2.5">
-            <Image
-              src="/logo/logo_black_small.png"
-              alt="Bro"
-              width={108}
-              height={36}
-              className="h-9 w-auto"
-              priority
-            />
+            <BrandLogo className="h-9 w-auto" width={108} height={36} priority />
           </Link>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Link href="/login" className="btn-ghost text-sm font-semibold">
               Log in
             </Link>
-            <Link href="/register" className="btn-primary px-5 py-2.5 text-sm">
+            <Link href="/register" className="btn-primary px-4 py-2 text-sm sm:px-5 sm:py-2.5">
               Sign up
             </Link>
           </div>
@@ -175,7 +170,7 @@ export default async function Page() {
                 { step: '03', title: 'Tap Bro', desc: 'Send a Bro anytime—reply in one tap.' },
               ].map((item) => (
                 <div key={item.step} className="flex items-start gap-3.5 sm:block">
-                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--ink)] text-xs font-bold text-[var(--accent)]">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-xs font-bold text-[var(--accent-ink)]">
                     {item.step}
                   </span>
                   <div className="sm:mt-3">

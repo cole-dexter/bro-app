@@ -401,7 +401,7 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
                 onClick={() => setFilter(tab.id)}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
                   active
-                    ? 'bg-[var(--ink)] text-white'
+                    ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
                     : 'text-[var(--ink-soft)] hover:bg-[var(--paper-subtle)] hover:text-[var(--ink)]'
                 }`}
               >
@@ -410,7 +410,7 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
                   <span
                     className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${
                       active
-                        ? 'bg-[var(--accent)] text-[var(--ink)]'
+                        ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                         : 'bg-[var(--paper-subtle)] text-[var(--ink-soft)]'
                     }`}
                   >

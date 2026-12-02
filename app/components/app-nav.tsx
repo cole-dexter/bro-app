@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import ProfileImage from './profile-image';
 import SignOutButton from '../protected/signout-button';
+import BrandLogo from './brand-logo';
+import ThemeToggle from './theme-toggle';
 
 interface AppNavProps {
   username?: string;
@@ -34,14 +35,7 @@ export default function AppNav({
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-6">
             <Link href="/protected" className="flex items-center gap-2">
-              <Image
-                src="/logo/logo_black_small.png"
-                alt="Bro"
-                width={92}
-                height={30}
-                className="h-8 w-auto"
-                priority
-              />
+              <BrandLogo className="h-8 w-auto" width={92} height={30} priority />
             </Link>
 
             <nav className="hidden items-center gap-1 sm:flex" aria-label="Primary">
@@ -53,7 +47,7 @@ export default function AppNav({
                     href={link.href}
                     className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
                       active
-                        ? 'bg-[var(--ink)] text-white'
+                        ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
                         : 'text-[var(--ink-soft)] hover:bg-[var(--paper-subtle)] hover:text-[var(--ink)]'
                     }`}
                   >
@@ -64,29 +58,32 @@ export default function AppNav({
             </nav>
           </div>
 
-          {showUser && (
-            <div className="flex items-center gap-2 sm:gap-3">
-              <Link
-                href="/profile"
-                className={`hidden items-center gap-2 rounded-xl px-2 py-1 transition-colors sm:flex ${
-                  pathname === '/profile'
-                    ? 'bg-[var(--accent-soft)]'
-                    : 'hover:bg-[var(--paper-subtle)]'
-                }`}
-              >
-                <ProfileImage
-                  src={profileImageUrl}
-                  alt={label}
-                  size="sm"
-                  fallbackText={label}
-                />
-                <span className="hidden text-sm font-semibold text-[var(--ink)] md:inline">
-                  @{label}
-                </span>
-              </Link>
-              <SignOutButton />
-            </div>
-          )}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <ThemeToggle />
+            {showUser && (
+              <>
+                <Link
+                  href="/profile"
+                  className={`hidden items-center gap-2 rounded-xl px-2 py-1 transition-colors sm:flex ${
+                    pathname === '/profile'
+                      ? 'bg-[var(--accent-soft)]'
+                      : 'hover:bg-[var(--paper-subtle)]'
+                  }`}
+                >
+                  <ProfileImage
+                    src={profileImageUrl}
+                    alt={label}
+                    size="sm"
+                    fallbackText={label}
+                  />
+                  <span className="hidden text-sm font-semibold text-[var(--ink)] md:inline">
+                    @{label}
+                  </span>
+                </Link>
+                <SignOutButton />
+              </>
+            )}
+          </div>
         </div>
       </header>
 
@@ -125,7 +122,7 @@ export default function AppNav({
             href="/send-bro"
             className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-semibold transition-colors ${
               pathname === '/send-bro'
-                ? 'bg-[var(--accent)] text-[var(--ink)]'
+                ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                 : 'text-[var(--ink-soft)]'
             }`}
           >

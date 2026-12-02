@@ -332,7 +332,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
                 onClick={() => setImageUploadMethod('file')}
                 className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
                   imageUploadMethod === 'file'
-                    ? 'bg-white text-[var(--ink)] shadow-sm'
+                    ? 'bg-[var(--paper-strong)] text-[var(--ink)] shadow-sm'
                     : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
                 }`}
               >
@@ -343,7 +343,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
                 onClick={() => setImageUploadMethod('url')}
                 className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
                   imageUploadMethod === 'url'
-                    ? 'bg-white text-[var(--ink)] shadow-sm'
+                    ? 'bg-[var(--paper-strong)] text-[var(--ink)] shadow-sm'
                     : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
                 }`}
               >
