@@ -1,6 +1,6 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { pgTable, serial, varchar, boolean, timestamp, text, integer } from 'drizzle-orm/pg-core';
-import { eq, or, and, desc, inArray, ilike, ne } from 'drizzle-orm';
+import { eq, or, and, desc, inArray, ilike, ne, sql } from 'drizzle-orm';
 import postgres from 'postgres';
 import { genSaltSync, hashSync } from 'bcrypt-ts';
 
@@ -39,25 +39,19 @@ const broMessagesTable = pgTable('BroMessage', {
   createdAt: timestamp('createdAt').defaultNow(),
 });
 
-let userTableReady: Promise<typeof usersTable> | null = null;
-let verificationTableReady: Promise<typeof verificationCodesTable> | null = null;
-let friendRequestsTableReady: Promise<typeof friendRequestsTable> | null = null;
-let broMessagesTableReady: Promise<typeof broMessagesTable> | null = null;
+/**
+ * Lightweight avatar URL projection that avoids transferring multi-MB base64
+ * blobs inside list/feed JSON responses.
+ */
+const avatarUrlExpr = sql<string | null>`CASE WHEN ${usersTable.profileImageUrl} IS NOT NULL AND ${usersTable.profileImageUrl} <> '' THEN '/api/avatar/' || ${usersTable.id}::text ELSE NULL END`;
+
+let schemaReady: Promise<void> | null = null;
 
 /**
  * Database Connection Manager
- * 
- * This module implements connection pooling and retry logic to prevent Neon database cold starts.
- * 
- * Features:
- * - Connection pooling with max 10 connections
- * - 20-second idle timeout to keep connections alive
- * - Periodic health checks every 5 minutes
- * - Automatic retry with exponential backoff for connection errors
- * - Graceful reconnection on failures
- * 
- * This addresses the Neon cold start warnings by maintaining persistent connections
- * and implementing robust error handling and retry mechanisms.
+ *
+ * Configured for Neon PostgreSQL + Vercel Serverless with pooling,
+ * `prepare: false` (for PgBouncer transaction poolers), and retry logic.
  */
 let client: postgres.Sql | null = null;
 let db: ReturnType<typeof drizzle> | null = null;
@@ -70,18 +64,17 @@ function getClient() {
       throw new Error('POSTGRES_URL environment variable is not set');
     }
 
-    // Configure postgres with connection pooling and optimization
     client = postgres(process.env.POSTGRES_URL, {
       ssl: 'require',
-      max: 10, // Maximum number of connections in the pool
-      idle_timeout: 20, // Keep connections alive for 20 seconds
-      connect_timeout: 10, // Connection timeout of 10 seconds
+      prepare: false,
+      max: 5,
+      idle_timeout: 20,
+      connect_timeout: 10,
       connection: {
         application_name: 'bro-app',
       },
-      // Retry configuration
-      onnotice: () => {}, // Suppress notices
-      onparameter: () => {}, // Suppress parameter changes
+      onnotice: () => {},
+      onparameter: () => {},
     });
 
     db = drizzle(client);
@@ -174,6 +167,17 @@ export async function getUserByUsername(username: string) {
   return await db.select().from(users).where(eq(users.username, username));
 }
 
+export async function getUserAvatarById(id: number) {
+  const { db } = getClient();
+  const users = await ensureTableExists();
+  const rows = await db
+    .select({ profileImageUrl: users.profileImageUrl })
+    .from(users)
+    .where(eq(users.id, id))
+    .limit(1);
+  return rows[0]?.profileImageUrl ?? null;
+}
+
 export async function searchVerifiedUsers(query: string, limit = 25) {
   const { db } = getClient();
   const users = await ensureTableExists();
@@ -185,7 +189,7 @@ export async function searchVerifiedUsers(query: string, limit = 25) {
       username: users.username,
       displayName: users.displayName,
       bio: users.bio,
-      profileImageUrl: users.profileImageUrl,
+      profileImageUrl: avatarUrlExpr,
       emailVerified: users.emailVerified,
     })
     .from(users)
@@ -235,7 +239,7 @@ export async function getBroBookUsers(
       username: users.username,
       displayName: users.displayName,
       bio: users.bio,
-      profileImageUrl: users.profileImageUrl,
+      profileImageUrl: avatarUrlExpr,
     })
     .from(users)
     .where(whereClause)
@@ -356,7 +360,7 @@ export async function getAllFriendRequestsForStatus(userId: number) {
         emailVerified: users.emailVerified,
         bio: users.bio,
         displayName: users.displayName,
-        profileImageUrl: users.profileImageUrl
+        profileImageUrl: avatarUrlExpr
       }
     })
     .from(friendRequests)
@@ -380,7 +384,7 @@ export async function getAllFriendRequestsForStatus(userId: number) {
         emailVerified: users.emailVerified,
         bio: users.bio,
         displayName: users.displayName,
-        profileImageUrl: users.profileImageUrl
+        profileImageUrl: avatarUrlExpr
       }
     })
     .from(friendRequests)
@@ -412,7 +416,7 @@ export async function getFriendRequests(userId: number) {
         emailVerified: users.emailVerified,
         bio: users.bio,
         displayName: users.displayName,
-        profileImageUrl: users.profileImageUrl
+        profileImageUrl: avatarUrlExpr
       }
     })
     .from(friendRequests)
@@ -439,7 +443,7 @@ export async function getFriendRequests(userId: number) {
         emailVerified: users.emailVerified,
         bio: users.bio,
         displayName: users.displayName,
-        profileImageUrl: users.profileImageUrl
+        profileImageUrl: avatarUrlExpr
       }
     })
     .from(friendRequests)
@@ -534,7 +538,7 @@ export async function getFriends(userId: number) {
       emailVerified: users.emailVerified,
       bio: users.bio,
       displayName: users.displayName,
-      profileImageUrl: users.profileImageUrl,
+      profileImageUrl: avatarUrlExpr,
       friendshipDate: friendRequests.updatedAt
     })
     .from(friendRequests)
@@ -617,7 +621,7 @@ export async function getBroMessages(userId: number) {
         emailVerified: users.emailVerified,
         bio: users.bio,
         displayName: users.displayName,
-        profileImageUrl: users.profileImageUrl
+        profileImageUrl: avatarUrlExpr
       },
       toUser: {
         id: users.id,
@@ -626,7 +630,7 @@ export async function getBroMessages(userId: number) {
         emailVerified: users.emailVerified,
         bio: users.bio,
         displayName: users.displayName,
-        profileImageUrl: users.profileImageUrl
+        profileImageUrl: avatarUrlExpr
       }
     })
     .from(broMessages)
@@ -660,13 +664,14 @@ export async function getReceivedBroMessages(userId: number) {
         emailVerified: users.emailVerified,
         bio: users.bio,
         displayName: users.displayName,
-        profileImageUrl: users.profileImageUrl
+        profileImageUrl: avatarUrlExpr
       }
     })
     .from(broMessages)
     .innerJoin(users, eq(broMessages.fromUserId, users.id))
     .where(eq(broMessages.toUserId, userId))
-    .orderBy(desc(broMessages.createdAt));
+    .orderBy(desc(broMessages.createdAt))
+    .limit(50);
 
   return messages;
 }
@@ -693,7 +698,7 @@ export async function getAcceptedFriendRelationships(userId: number) {
         emailVerified: users.emailVerified,
         bio: users.bio,
         displayName: users.displayName,
-        profileImageUrl: users.profileImageUrl
+        profileImageUrl: avatarUrlExpr
       }
     })
     .from(friendRequests)
@@ -705,7 +710,8 @@ export async function getAcceptedFriendRelationships(userId: number) {
         eq(friendRequests.toUserId, userId)
       )
     ))
-    .orderBy(desc(friendRequests.updatedAt));
+    .orderBy(desc(friendRequests.updatedAt))
+    .limit(50);
 
   if (relationships.length === 0) {
     return [];
@@ -727,7 +733,7 @@ export async function getAcceptedFriendRelationships(userId: number) {
       emailVerified: users.emailVerified,
       bio: users.bio,
       displayName: users.displayName,
-      profileImageUrl: users.profileImageUrl,
+      profileImageUrl: avatarUrlExpr,
     })
     .from(users)
     .where(inArray(users.id, otherUserIds));
@@ -798,11 +804,11 @@ export async function getAllActivity(userId: number) {
   return allActivity;
 }
 
-function ensureTableExists(): Promise<typeof usersTable> {
-  if (!userTableReady) {
-    userTableReady = (async () => {
+function ensureSchemaReady(): Promise<void> {
+  if (!schemaReady) {
+    schemaReady = (async () => {
       const { client } = getClient();
-      await client`
+      await client.unsafe(`
         CREATE TABLE IF NOT EXISTS "User" (
           id SERIAL PRIMARY KEY,
           email VARCHAR(64),
@@ -812,48 +818,14 @@ function ensureTableExists(): Promise<typeof usersTable> {
           bio TEXT,
           "displayName" VARCHAR(64),
           "profileImageUrl" TEXT
-        );`;
-      await client`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "emailVerified" BOOLEAN DEFAULT FALSE;`;
-      await client`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS username VARCHAR(32) UNIQUE;`;
-      await client`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS bio TEXT;`;
-      await client`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "displayName" VARCHAR(64);`;
-      await client`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "profileImageUrl" TEXT;`;
-      return usersTable;
-    })().catch((err) => {
-      userTableReady = null;
-      throw err;
-    });
-  }
-  return userTableReady;
-}
-
-function ensureVerificationTableExists(): Promise<typeof verificationCodesTable> {
-  if (!verificationTableReady) {
-    verificationTableReady = (async () => {
-      const { client } = getClient();
-      await client`
+        );
         CREATE TABLE IF NOT EXISTS "VerificationCode" (
           id SERIAL PRIMARY KEY,
           email VARCHAR(64),
           code VARCHAR(6),
           used BOOLEAN DEFAULT FALSE,
           "expiresAt" TIMESTAMP
-        );`;
-      await client`ALTER TABLE "VerificationCode" ADD COLUMN IF NOT EXISTS "expiresAt" TIMESTAMP;`;
-      return verificationCodesTable;
-    })().catch((err) => {
-      verificationTableReady = null;
-      throw err;
-    });
-  }
-  return verificationTableReady;
-}
-
-function ensureFriendRequestsTableExists(): Promise<typeof friendRequestsTable> {
-  if (!friendRequestsTableReady) {
-    friendRequestsTableReady = (async () => {
-      const { client } = getClient();
-      await client`
+        );
         CREATE TABLE IF NOT EXISTS "FriendRequest" (
           id SERIAL PRIMARY KEY,
           "fromUserId" INTEGER NOT NULL,
@@ -861,32 +833,44 @@ function ensureFriendRequestsTableExists(): Promise<typeof friendRequestsTable> 
           status VARCHAR(20) DEFAULT 'pending',
           "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
           "updatedAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        );`;
-      return friendRequestsTable;
-    })().catch((err) => {
-      friendRequestsTableReady = null;
-      throw err;
-    });
-  }
-  return friendRequestsTableReady;
-}
-
-function ensureBroMessagesTableExists(): Promise<typeof broMessagesTable> {
-  if (!broMessagesTableReady) {
-    broMessagesTableReady = (async () => {
-      const { client } = getClient();
-      await client`
+        );
         CREATE TABLE IF NOT EXISTS "BroMessage" (
           id SERIAL PRIMARY KEY,
           "fromUserId" INTEGER NOT NULL,
           "toUserId" INTEGER NOT NULL,
           "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        );`;
-      return broMessagesTable;
+        );
+        CREATE INDEX IF NOT EXISTS idx_user_email ON "User" (email);
+        CREATE INDEX IF NOT EXISTS idx_user_verified_id ON "User" ("emailVerified", id DESC);
+        CREATE INDEX IF NOT EXISTS idx_friend_req_from_status ON "FriendRequest" ("fromUserId", status);
+        CREATE INDEX IF NOT EXISTS idx_friend_req_to_status ON "FriendRequest" ("toUserId", status);
+        CREATE INDEX IF NOT EXISTS idx_bro_to_created ON "BroMessage" ("toUserId", "createdAt" DESC);
+        CREATE INDEX IF NOT EXISTS idx_bro_from_created ON "BroMessage" ("fromUserId", "createdAt" DESC);
+      `);
     })().catch((err) => {
-      broMessagesTableReady = null;
+      schemaReady = null;
       throw err;
     });
   }
-  return broMessagesTableReady;
+  return schemaReady;
+}
+
+async function ensureTableExists(): Promise<typeof usersTable> {
+  await ensureSchemaReady();
+  return usersTable;
+}
+
+async function ensureVerificationTableExists(): Promise<typeof verificationCodesTable> {
+  await ensureSchemaReady();
+  return verificationCodesTable;
+}
+
+async function ensureFriendRequestsTableExists(): Promise<typeof friendRequestsTable> {
+  await ensureSchemaReady();
+  return friendRequestsTable;
+}
+
+async function ensureBroMessagesTableExists(): Promise<typeof broMessagesTable> {
+  await ensureSchemaReady();
+  return broMessagesTable;
 }

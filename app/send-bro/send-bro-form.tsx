@@ -18,6 +18,7 @@ interface Friend {
 
 interface SendBroFormProps {
   currentUserId: string;
+  initialFriends?: Friend[];
   onSwitchTab?: (tab: WorkspaceTab) => void;
 }
 
@@ -35,19 +36,22 @@ function formatRelativeTime(timestamp?: string | null) {
 
 export default function SendBroForm({
   currentUserId,
+  initialFriends,
   onSwitchTab,
 }: SendBroFormProps) {
-  const [friends, setFriends] = useState<Friend[]>([]);
+  const [friends, setFriends] = useState<Friend[]>(initialFriends ?? []);
   const [query, setQuery] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(initialFriends === undefined);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'success' | 'error' | ''>('');
   const [sendingTo, setSendingTo] = useState<string | null>(null);
   const [justSentTo, setJustSentTo] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchFriends();
-  }, []);
+    if (initialFriends === undefined) {
+      fetchFriends();
+    }
+  }, [initialFriends]);
 
   const fetchFriends = async () => {
     try {
@@ -69,8 +73,19 @@ export default function SendBroForm({
   };
 
   const handleSendBro = async (friendId: string, friendName: string) => {
+    const previousLastBro = friends.find((f) => f.id === friendId)?.lastBroAt ?? null;
+    const optimisticIso = new Date().toISOString();
+
+    // Optimistic instant feedback on tap
     setSendingTo(friendId);
-    setMessage('');
+    setJustSentTo(friendId);
+    setMessage(`Bro sent to @${friendName}`);
+    setMessageType('success');
+    setFriends((prev) =>
+      prev.map((friend) =>
+        friend.id === friendId ? { ...friend, lastBroAt: optimisticIso } : friend
+      )
+    );
 
     try {
       const response = await fetch('/api/send-bro', {
@@ -86,24 +101,26 @@ export default function SendBroForm({
       const data = await response.json();
 
       if (response.ok) {
-        setMessage(`Bro sent to @${friendName}`);
-        setMessageType('success');
-        setJustSentTo(friendId);
-        setFriends((prev) =>
-          prev.map((friend) =>
-            friend.id === friendId
-              ? { ...friend, lastBroAt: new Date().toISOString() }
-              : friend
-          )
-        );
         setTimeout(() => {
           setJustSentTo((curr) => (curr === friendId ? null : curr));
-        }, 900);
+        }, 750);
       } else {
+        setJustSentTo(null);
+        setFriends((prev) =>
+          prev.map((friend) =>
+            friend.id === friendId ? { ...friend, lastBroAt: previousLastBro } : friend
+          )
+        );
         setMessage(data.error || 'Failed to send Bro. Please try again.');
         setMessageType('error');
       }
     } catch {
+      setJustSentTo(null);
+      setFriends((prev) =>
+        prev.map((friend) =>
+          friend.id === friendId ? { ...friend, lastBroAt: previousLastBro } : friend
+        )
+      );
       setMessage('An error occurred. Please try again.');
       setMessageType('error');
     } finally {

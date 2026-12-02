@@ -19,6 +19,7 @@ interface ActivityItem {
 
 interface ActivityFeedProps {
   currentUserId: string;
+  initialActivity?: ActivityItem[];
   onSwitchTab?: (tab: WorkspaceTab) => void;
 }
 
@@ -37,10 +38,11 @@ function formatTimestamp(timestamp: string) {
 
 export default function ActivityFeed({
   currentUserId,
+  initialActivity,
   onSwitchTab,
 }: ActivityFeedProps) {
-  const [activity, setActivity] = useState<ActivityItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [activity, setActivity] = useState<ActivityItem[]>(initialActivity ?? []);
+  const [isLoading, setIsLoading] = useState(initialActivity === undefined);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [filter, setFilter] = useState<FilterTab>('all');
   const [message, setMessage] = useState('');
@@ -72,8 +74,10 @@ export default function ActivityFeed({
   }, []);
 
   useEffect(() => {
-    fetchActivity();
-  }, [fetchActivity]);
+    if (initialActivity === undefined) {
+      fetchActivity();
+    }
+  }, [fetchActivity, initialActivity]);
 
   const showToast = (text: string, type: 'success' | 'error') => {
     setMessage(text);
@@ -123,7 +127,10 @@ export default function ActivityFeed({
   };
 
   const handleBroBack = async (itemKey: string, toUserId: string, username: string) => {
-    setActingOn(itemKey);
+    // Optimistic instant feedback
+    setBroBackSentKey(itemKey);
+    showToast(`Bro sent back to @${username}`, 'success');
+
     try {
       const response = await fetch('/api/send-bro', {
         method: 'POST',
@@ -135,19 +142,17 @@ export default function ActivityFeed({
 
       const data = await response.json();
 
-      if (response.ok) {
-        setBroBackSentKey(itemKey);
-        showToast(`Bro sent back to @${username}`, 'success');
+      if (!response.ok) {
+        setBroBackSentKey((curr) => (curr === itemKey ? null : curr));
+        showToast(data.error || 'Failed to send Bro.', 'error');
+      } else {
         setTimeout(() => {
           setBroBackSentKey((curr) => (curr === itemKey ? null : curr));
-        }, 1200);
-      } else {
-        showToast(data.error || 'Failed to send Bro.', 'error');
+        }, 900);
       }
     } catch {
+      setBroBackSentKey((curr) => (curr === itemKey ? null : curr));
       showToast('An error occurred while sending Bro.', 'error');
-    } finally {
-      setActingOn(null);
     }
   };
 

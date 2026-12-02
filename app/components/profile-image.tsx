@@ -81,7 +81,11 @@ export default function ProfileImage({
           height={px}
           className="h-full w-full object-cover"
           onError={() => setImageError(true)}
-          unoptimized={imageSrc.includes('data:') || imageSrc.startsWith('http')}
+          unoptimized={
+            imageSrc.includes('data:') ||
+            imageSrc.startsWith('http') ||
+            imageSrc.startsWith('/api/avatar/')
+          }
         />
       </div>
     );
