@@ -46,8 +46,17 @@ export default function ProtectedPage() {
 
   if (isLoading) {
     return (
-      <div className="app-shell flex items-center justify-center">
-        <p className="text-[var(--ink-soft)]">Loading your home...</p>
+      <div className="app-shell">
+        <div className="h-14 border-b border-[var(--mist)] bg-[var(--paper)]/90" />
+        <div className="mx-auto w-full max-w-4xl px-5 py-10">
+          <div className="skeleton mb-3 h-4 w-20" />
+          <div className="skeleton mb-6 h-10 w-64" />
+          <div className="surface rounded-[1.5rem] p-6 sm:p-8 space-y-3">
+            <div className="skeleton h-16 w-full" />
+            <div className="skeleton h-16 w-full" />
+            <div className="skeleton h-16 w-full" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -57,51 +66,44 @@ export default function ProtectedPage() {
     return null;
   }
 
-  const cacheBustedProfileImage = userInfo.profileImageUrl
-    ? userInfo.profileImageUrl.includes('data:')
-      ? userInfo.profileImageUrl
-      : `${userInfo.profileImageUrl}?t=${Date.now()}`
-    : null;
+  const displayLabel = userInfo.displayName || userInfo.username || 'friend';
 
   return (
     <div className="app-shell">
       <AppNav
         username={userInfo.username}
         email={userInfo.email}
-        profileImageUrl={cacheBustedProfileImage}
+        profileImageUrl={userInfo.profileImageUrl || null}
       />
 
-      <div className="mx-auto max-w-5xl px-5 py-10">
-        <section className="mb-10 fade-up">
-          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-[var(--accent-strong)]">
-            Home
-          </p>
-          <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
-            Hey {userInfo.displayName || userInfo.username || 'friend'}
-          </h1>
-          <p className="mt-2 max-w-xl text-[var(--ink-soft)]">
-            Send a Bro, check requests, stay loosely in touch.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/send-bro" className="btn-accent px-8 py-3.5 text-base">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-10">
+        <section className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between fade-up">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent-strong)]">
+              Home
+            </p>
+            <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-[var(--ink)] sm:text-4xl">
+              Hey, {displayLabel}
+            </h1>
+            <p className="mt-1.5 text-sm text-[var(--ink-soft)] sm:text-base">
+              Tap to Bro back, accept requests, and stay effortlessly in touch.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5">
+            <Link href="/send-bro" className="btn-accent px-6 py-3 text-sm sm:text-base">
               Send a Bro
             </Link>
-            <Link href="/search-friends" className="btn-primary px-6 py-3.5 text-base">
+            <Link href="/search-friends" className="btn-secondary px-5 py-3 text-sm sm:text-base">
               Find friends
             </Link>
           </div>
         </section>
 
-        <section className="surface rounded-[1.5rem] p-6 sm:p-8 fade-up-delay">
-          <div className="mb-6 flex items-end justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-semibold text-[var(--ink)]">Activity</h2>
-              <p className="text-sm text-[var(--ink-soft)]">Bros and friend requests in one place.</p>
-            </div>
-          </div>
+        <section className="surface rounded-[1.5rem] p-5 sm:p-7 fade-up-delay">
           <ActivityFeed currentUserId={userInfo.id} />
         </section>
-      </div>
+      </main>
     </div>
   );
 }

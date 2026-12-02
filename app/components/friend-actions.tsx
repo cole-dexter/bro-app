@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 interface FriendActionsProps {
   targetUserId: string;
@@ -26,14 +26,12 @@ export default function FriendActions({
     'loading'
   );
   const [isLoading, setIsLoading] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [justSentBro, setJustSentBro] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'success' | 'error' | ''>('');
 
-  useEffect(() => {
-    checkFriendStatus();
-  }, [targetUserId, currentUserId]);
-
-  const checkFriendStatus = async () => {
+  const checkFriendStatus = useCallback(async () => {
     try {
       const response = await fetch('/api/friend-requests?checkStatus=true');
       if (response.ok) {
@@ -42,11 +40,11 @@ export default function FriendActions({
         const isFriends =
           data.friendRequests.outgoing?.some(
             (req: FriendRequest) =>
-              req.toUserId.toString() === targetUserId && req.status === 'accepted'
+              req.toUserId.toString() === String(targetUserId) && req.status === 'accepted'
           ) ||
           data.friendRequests.incoming?.some(
             (req: FriendRequest) =>
-              req.fromUserId.toString() === targetUserId && req.status === 'accepted'
+              req.fromUserId.toString() === String(targetUserId) && req.status === 'accepted'
           );
 
         if (isFriends) {
@@ -57,20 +55,54 @@ export default function FriendActions({
         const isPending =
           data.friendRequests.outgoing?.some(
             (req: FriendRequest) =>
-              req.toUserId.toString() === targetUserId && req.status === 'pending'
+              req.toUserId.toString() === String(targetUserId) && req.status === 'pending'
           ) ||
           data.friendRequests.incoming?.some(
             (req: FriendRequest) =>
-              req.fromUserId.toString() === targetUserId && req.status === 'pending'
+              req.fromUserId.toString() === String(targetUserId) && req.status === 'pending'
           );
 
         setFriendStatus(isPending ? 'pending' : 'none');
       } else {
         setFriendStatus('none');
       }
-    } catch (error) {
-      console.error('Error checking friend status:', error);
+    } catch {
       setFriendStatus('none');
+    }
+  }, [targetUserId]);
+
+  useEffect(() => {
+    checkFriendStatus();
+  }, [checkFriendStatus, currentUserId]);
+
+  const handleSendBro = async () => {
+    setIsLoading(true);
+    setMessage('');
+
+    try {
+      const response = await fetch('/api/send-bro', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ toUserId: targetUserId }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setJustSentBro(true);
+        setMessage(`Bro sent to @${targetUsername}`);
+        setMessageType('success');
+        setTimeout(() => setJustSentBro(false), 900);
+        setTimeout(() => setMessage(''), 3000);
+      } else {
+        setMessage(data.error || 'Failed to send Bro.');
+        setMessageType('error');
+      }
+    } catch {
+      setMessage('An error occurred. Please try again.');
+      setMessageType('error');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -81,9 +113,7 @@ export default function FriendActions({
     try {
       const response = await fetch('/api/friend-requests', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'send',
           toUserId: targetUserId,
@@ -93,38 +123,31 @@ export default function FriendActions({
       const data = await response.json();
 
       if (response.ok) {
-        setMessage(`Friend request sent to ${targetUsername}`);
+        setMessage(`Friend request sent to @${targetUsername}`);
         setMessageType('success');
         setFriendStatus('pending');
         setTimeout(() => setMessage(''), 3000);
       } else {
-        setMessage(data.error || 'Failed to send friend request. Please try again.');
+        setMessage(data.error || 'Failed to send friend request.');
         setMessageType('error');
-        setTimeout(() => setMessage(''), 5000);
       }
     } catch {
       setMessage('An error occurred. Please try again.');
       setMessageType('error');
-      setTimeout(() => setMessage(''), 5000);
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleRemoveFriend = async () => {
-    if (!confirm(`Remove ${targetUsername} as a friend?`)) {
-      return;
-    }
-
     setIsLoading(true);
     setMessage('');
+    setConfirmRemove(false);
 
     try {
       const response = await fetch('/api/friend-requests', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'unfriend',
           toUserId: targetUserId,
@@ -134,19 +157,17 @@ export default function FriendActions({
       const data = await response.json();
 
       if (response.ok) {
-        setMessage(`${targetUsername} removed as a friend.`);
+        setMessage(`Removed @${targetUsername} from friends.`);
         setMessageType('success');
         setFriendStatus('none');
         setTimeout(() => setMessage(''), 3000);
       } else {
-        setMessage(data.error || 'Failed to remove friend. Please try again.');
+        setMessage(data.error || 'Failed to remove friend.');
         setMessageType('error');
-        setTimeout(() => setMessage(''), 5000);
       }
     } catch {
       setMessage('An error occurred. Please try again.');
       setMessageType('error');
-      setTimeout(() => setMessage(''), 5000);
     } finally {
       setIsLoading(false);
     }
@@ -155,33 +176,66 @@ export default function FriendActions({
   const renderButton = () => {
     switch (friendStatus) {
       case 'friends':
-        return (
+        return confirmRemove ? (
           <div className="flex flex-wrap justify-center gap-2">
-            <a href="/send-bro" className="btn-accent">
-              Send Bro
-            </a>
             <button
+              type="button"
               onClick={handleRemoveFriend}
               disabled={isLoading}
-              className="btn-ghost"
+              className="btn-danger text-sm"
             >
-              {isLoading ? 'Removing...' : 'Remove friend'}
+              Confirm remove
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmRemove(false)}
+              className="btn-ghost text-sm"
+            >
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleSendBro}
+              disabled={isLoading}
+              className="btn-accent px-7 py-2.5 text-sm"
+            >
+              {isLoading ? 'Sending...' : justSentBro ? 'Sent!' : 'Send Bro'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmRemove(true)}
+              disabled={isLoading}
+              className="btn-ghost text-sm"
+            >
+              Remove friend
             </button>
           </div>
         );
 
       case 'pending':
-        return <span className="chip bg-amber-100 text-amber-900">Request pending</span>;
+        return (
+          <span className="chip bg-[var(--accent-soft)] text-[var(--ink)]">
+            Request pending
+          </span>
+        );
 
       case 'none':
         return (
-          <button onClick={handleAddFriend} disabled={isLoading} className="btn-accent">
+          <button
+            type="button"
+            onClick={handleAddFriend}
+            disabled={isLoading}
+            className="btn-primary px-7 py-2.5 text-sm"
+          >
             {isLoading ? 'Sending...' : 'Add friend'}
           </button>
         );
 
       default:
-        return <span className="text-sm text-[var(--ink-soft)]">Loading...</span>;
+        return <div className="skeleton h-10 w-32 rounded-xl" />;
     }
   };
 
@@ -189,10 +243,11 @@ export default function FriendActions({
     <div className="space-y-4">
       {message && (
         <div
-          className={`rounded-2xl px-4 py-3 text-center text-sm ${
+          role="status"
+          className={`rounded-2xl px-4 py-3 text-center text-sm font-semibold ${
             messageType === 'success'
-              ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)]'
-              : 'bg-red-50 text-red-800'
+              ? 'bg-[var(--success-soft)] text-[var(--success)]'
+              : 'bg-[var(--danger-soft)] text-[var(--danger)]'
           }`}
         >
           {message}

@@ -1,12 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getFriends } from 'app/db';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     const cookieStore = cookies();
     const userInfoCookie = cookieStore.get('user-info');
-    
+
     if (!userInfoCookie) {
       return NextResponse.json(
         { error: 'Authentication required' },
@@ -24,17 +24,12 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    console.log('Getting friends for user:', userInfo);
-
-    // Get real friends from the database
     const friends = await getFriends(userInfo.id);
-    console.log('Found friends:', friends);
 
     return NextResponse.json({
       friends,
-      total: friends.length
+      total: friends.length,
     });
-
   } catch (error) {
     console.error('Get friends error:', error);
     return NextResponse.json(

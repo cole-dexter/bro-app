@@ -1,11 +1,12 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 
-// Database connection
-const client = postgres(`${process.env.POSTGRES_URL!}?sslmode=require`);
-const db = drizzle(client);
-
 export async function runMigrations() {
+  if (!process.env.POSTGRES_URL) {
+    throw new Error('POSTGRES_URL environment variable is not set');
+  }
+
+  const client = postgres(process.env.POSTGRES_URL, { ssl: 'require' });
+
   try {
     console.log('Starting database migrations...');
 

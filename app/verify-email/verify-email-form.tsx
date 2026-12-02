@@ -8,47 +8,53 @@ import Image from 'next/image';
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const email = searchParams.get('email');
+  const initialEmail = searchParams.get('email') || '';
+  const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isResending, setIsResending] = useState(false);
   const [message, setMessage] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
 
   const handleSendCode = async () => {
-    if (!email) return;
-    
-    setIsLoading(true);
+    if (!email.trim()) {
+      setMessage('Enter your email address first.');
+      setIsSuccess(false);
+      return;
+    }
+
+    setIsResending(true);
     setMessage('');
-    
+
     try {
       const response = await fetch('/api/send-verification', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: email.trim() }),
       });
 
       const data = await response.json();
 
       if (response.ok) {
-        setMessage('Verification code sent successfully!');
+        setMessage('New verification code sent. Check your inbox.');
         setIsSuccess(true);
       } else {
-        setMessage(data.error || 'Failed to send verification code');
+        setMessage(data.error || 'Failed to send verification code.');
         setIsSuccess(false);
       }
-    } catch (error) {
-      setMessage('An error occurred while sending the verification code');
+    } catch {
+      setMessage('An error occurred while sending the verification code.');
       setIsSuccess(false);
     } finally {
-      setIsLoading(false);
+      setIsResending(false);
     }
   };
 
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !code) return;
+    if (!email.trim() || !code.trim()) return;
 
     setIsLoading(true);
     setMessage('');
@@ -59,23 +65,23 @@ function VerifyEmailContent() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email, code }),
+        body: JSON.stringify({ email: email.trim(), code: code.trim() }),
       });
 
       const data = await response.json();
 
       if (response.ok) {
-        setMessage('Email verified successfully! Redirecting to login...');
+        setMessage('Email verified! Redirecting you to sign in...');
         setIsSuccess(true);
         setTimeout(() => {
           router.push('/login');
-        }, 2000);
+        }, 1500);
       } else {
-        setMessage(data.error || 'Failed to verify code');
+        setMessage(data.error || 'Invalid or expired verification code.');
         setIsSuccess(false);
       }
-    } catch (error) {
-      setMessage('An error occurred while verifying the code');
+    } catch {
+      setMessage('An error occurred while verifying the code.');
       setIsSuccess(false);
     } finally {
       setIsLoading(false);
@@ -83,94 +89,124 @@ function VerifyEmailContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center px-6">
-      <div className="w-full max-w-md">
-        {/* Header */}
-        <div className="text-center mb-8">
+    <div className="app-shell items-center justify-center px-6 py-12">
+      <div className="w-full max-w-md fade-up">
+        <div className="mb-8 text-center">
           <Link href="/" className="inline-block">
             <Image
               src="/logo/logo_black_small.png"
-              alt="Bro Logo"
-              width={120}
-              height={40}
-              className="h-12 w-auto mx-auto mb-2"
+              alt="Bro"
+              width={116}
+              height={38}
+              className="mx-auto mb-3 h-10 w-auto"
               priority
             />
           </Link>
-          <p className="text-gray-600">Almost there! Verify your email to get started.</p>
+          <h1 className="text-2xl font-bold text-[var(--ink)]">Verify your email</h1>
+          <p className="mt-1 text-sm text-[var(--ink-soft)]">
+            {initialEmail ? (
+              <>
+                We sent a 6-digit code to{' '}
+                <span className="font-semibold text-[var(--ink)]">{initialEmail}</span>
+              </>
+            ) : (
+              'Enter your email and 6-digit verification code.'
+            )}
+          </p>
         </div>
 
-        {/* Verification Form */}
-        <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20">
-          <div className="text-center mb-6">
-            <p className="text-sm text-gray-600">
-              We&apos;ve sent a verification code to <span className="font-semibold text-gray-900">{email}</span>
-            </p>
-          </div>
-          
+        <div className="surface rounded-[1.5rem] p-6 sm:p-8">
           {message && (
-            <div className={`mb-6 p-4 rounded-2xl text-sm ${
-              isSuccess 
-                ? 'bg-green-50 text-green-800 border border-green-200' 
-                : 'bg-red-50 text-red-800 border border-red-200'
-            }`}>
+            <div
+              role="status"
+              className={`mb-5 rounded-2xl px-4 py-3 text-sm font-medium ${
+                isSuccess
+                  ? 'bg-[var(--success-soft)] text-[var(--success)]'
+                  : 'bg-[var(--danger-soft)] text-[var(--danger)]'
+              }`}
+            >
               {message}
             </div>
           )}
 
-          <form onSubmit={handleVerifyCode} className="space-y-6">
+          <form onSubmit={handleVerifyCode} className="space-y-4">
+            {!initialEmail && (
+              <div>
+                <label
+                  htmlFor="verify-email"
+                  className="mb-1.5 block text-sm font-semibold text-[var(--ink)]"
+                >
+                  Email address
+                </label>
+                <input
+                  id="verify-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@email.com"
+                  required
+                  className="field-input"
+                />
+              </div>
+            )}
+
             <div>
               <label
                 htmlFor="code"
-                className="block text-sm font-medium text-gray-700 mb-2"
+                className="mb-1.5 block text-sm font-semibold text-[var(--ink)]"
               >
-                Verification Code
+                6-digit verification code
               </label>
               <input
                 id="code"
                 name="code"
                 type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="Enter 6-digit code"
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="000000"
                 maxLength={6}
                 required
-                className="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-center text-lg font-mono"
+                className="field-input text-center font-mono text-2xl font-bold tracking-[0.35em]"
               />
             </div>
-            
+
             <button
               type="submit"
-              disabled={isLoading || !code}
-              className="w-full py-3 bg-black text-white font-semibold rounded-2xl hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-lg hover:shadow-xl"
+              disabled={isLoading || code.length < 6 || !email.trim()}
+              className="btn-primary w-full"
             >
-              {isLoading ? 'Verifying...' : 'Verify Email'}
+              {isLoading ? 'Verifying...' : 'Verify email'}
             </button>
           </form>
 
-          <div className="mt-6 text-center space-y-4">
+          <div className="mt-6 space-y-3 text-center">
             <button
+              type="button"
               onClick={handleSendCode}
-              disabled={isLoading}
-              className="text-sm text-blue-600 hover:text-blue-700 disabled:opacity-50 font-medium"
+              disabled={isResending || isLoading}
+              className="text-sm font-semibold text-[var(--ink)] underline-offset-2 hover:underline disabled:opacity-50"
             >
-              {isLoading ? 'Sending...' : "Didn't receive the code? Send again"}
+              {isResending ? 'Sending code...' : "Didn't get a code? Resend"}
             </button>
-            
-            <div className="text-sm text-gray-600">
-              {'Already verified? '}
-              <Link href="/login" className="text-blue-600 hover:text-blue-700 font-semibold">
+
+            <div className="text-sm text-[var(--ink-soft)]">
+              Already verified?{' '}
+              <Link
+                href="/login"
+                className="font-bold text-[var(--ink)] underline-offset-2 hover:underline"
+              >
                 Sign in
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Back to Home */}
-        <div className="text-center mt-6">
-          <Link 
-            href="/" 
-            className="text-gray-500 hover:text-gray-700 text-sm transition-colors"
+        <div className="mt-6 text-center">
+          <Link
+            href="/"
+            className="text-sm font-medium text-[var(--ink-soft)] hover:text-[var(--ink)]"
           >
             ← Back to home
           </Link>
@@ -182,14 +218,16 @@ function VerifyEmailContent() {
 
 export default function VerifyEmailForm() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center px-6">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading...</p>
+    <Suspense
+      fallback={
+        <div className="app-shell items-center justify-center px-6">
+          <div className="w-full max-w-md space-y-4">
+            <div className="skeleton mx-auto h-10 w-32" />
+            <div className="skeleton h-64 w-full rounded-[1.5rem]" />
+          </div>
         </div>
-      </div>
-    }>
+      }
+    >
       <VerifyEmailContent />
     </Suspense>
   );

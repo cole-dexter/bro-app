@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import BroDemo from './components/bro-demo';
 
 export default async function Page() {
   const cookieStore = cookies();
@@ -14,111 +15,172 @@ export default async function Page() {
 
   return (
     <div className="app-shell">
-      <nav className="flex items-center justify-between px-6 py-5">
-        <Image
-          src="/logo/logo_black_small.png"
-          alt="Bro"
-          width={120}
-          height={40}
-          className="h-10 w-auto"
-          priority
-        />
-        <div className="flex items-center gap-2">
-          <Link href="/login" className="btn-ghost font-medium">
-            Log in
+      <header className="sticky top-0 z-30 border-b border-[var(--mist)]/70 bg-[var(--paper)]/85 backdrop-blur-md">
+        <nav className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+          <Link href="/" className="flex items-center gap-2.5">
+            <Image
+              src="/logo/logo_black_small.png"
+              alt="Bro"
+              width={108}
+              height={36}
+              className="h-9 w-auto"
+              priority
+            />
           </Link>
-          <Link href="/register" className="btn-primary shadow-lg">
-            Sign up
-          </Link>
-        </div>
-      </nav>
-
-      {/* Hero */}
-      <section className="mx-auto max-w-6xl px-6 pb-20 pt-16 text-center sm:pt-20">
-        <h1 className="fade-up text-5xl font-semibold leading-[1.05] tracking-tight text-[var(--ink)] sm:text-6xl md:text-7xl">
-          Just say{' '}
-          <span className="bro-pulse inline-block text-[var(--accent)]">Bro</span>
-        </h1>
-
-        <p className="fade-up-delay mx-auto mt-6 max-w-2xl text-xl leading-relaxed text-[var(--ink-soft)] sm:text-2xl">
-          The simplest social media platform. One word, infinite connections.
-          Press a button, send a &quot;Bro&quot;, stay connected.
-        </p>
-
-        <div className="fade-up-delay mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
-          <Link
-            href="/register"
-            className="btn-primary w-full px-12 py-4 text-lg shadow-xl sm:w-auto"
-          >
-            Get started free
-          </Link>
-          <Link
-            href="/login"
-            className="w-full rounded-2xl border-2 border-[var(--mist)] px-12 py-4 text-lg font-semibold text-[var(--ink-soft)] transition-all hover:border-[var(--ink-soft)] hover:text-[var(--ink)] sm:w-auto"
-          >
-            Already have an account?
-          </Link>
-        </div>
-
-        {/* Connection preview */}
-        <div className="surface fade-up-delay mx-auto mt-16 max-w-3xl rounded-[1.75rem] p-8 sm:p-10">
-          <div className="mb-6 flex items-center justify-center gap-5 sm:gap-8">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[var(--accent)] to-[var(--accent-strong)] text-3xl shadow-lg sm:h-20 sm:w-20 sm:text-4xl">
-              👤
-            </div>
-            <div className="text-3xl text-[var(--ink-soft)] sm:text-4xl" aria-hidden>
-              →
-            </div>
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[var(--ink-soft)] to-[var(--ink)] text-3xl shadow-lg sm:h-20 sm:w-20 sm:text-4xl">
-              👥
-            </div>
+          <div className="flex items-center gap-2">
+            <Link href="/login" className="btn-ghost text-sm font-semibold">
+              Log in
+            </Link>
+            <Link href="/register" className="btn-primary px-5 py-2.5 text-sm">
+              Sign up
+            </Link>
           </div>
-          <p className="text-lg text-[var(--ink-soft)]">
-            Connect with friends · Send &quot;Bro&quot; instantly · Stay in touch effortlessly
+        </nav>
+      </header>
+
+      <main className="flex-1">
+        {/* Hero */}
+        <section className="mx-auto max-w-5xl px-6 pb-20 pt-16 text-center sm:pt-24">
+          <h1 className="fade-up mx-auto max-w-3xl text-5xl font-bold leading-[1.03] tracking-tight text-[var(--ink)] sm:text-6xl md:text-7xl">
+            Say everything in one{' '}
+            <span className="relative inline-block">
+              <span className="relative z-10">Bro.</span>
+              <span
+                aria-hidden
+                className="absolute bottom-1 left-0 right-0 -z-0 h-3.5 rounded-full bg-[var(--accent)]/60 sm:bottom-2 sm:h-4"
+              />
+            </span>
+          </h1>
+
+          <p className="fade-up-delay mx-auto mt-6 max-w-xl text-lg leading-relaxed text-[var(--ink-soft)] sm:text-xl">
+            No feeds to scroll. No essays to type. Just add your friends, tap a
+            button, and send a &ldquo;Bro&rdquo; to let them know you&apos;re
+            thinking of them.
           </p>
-        </div>
-      </section>
 
-      {/* Features */}
-      <section className="mx-auto max-w-6xl px-6 pb-24">
-        <div className="grid gap-10 md:grid-cols-3 md:gap-8">
-          <div className="text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--accent)] to-[var(--accent-strong)] text-3xl shadow-lg">
-              ⚡
-            </div>
-            <h3 className="mb-2 text-xl font-semibold text-[var(--ink)]">Lightning fast</h3>
-            <p className="text-[var(--ink-soft)]">
-              One tap, instant connection. No typing, no waiting.
-            </p>
+          <div className="fade-up-delay mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-3.5">
+            <Link
+              href="/register"
+              className="btn-primary w-full px-9 py-3.5 text-base sm:w-auto"
+            >
+              Get started free
+            </Link>
+            <Link
+              href="/login"
+              className="btn-secondary w-full px-8 py-3.5 text-base sm:w-auto"
+            >
+              I have an account
+            </Link>
           </div>
 
-          <div className="text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--ink-soft)] to-[var(--ink)] text-3xl shadow-lg">
-              🔒
-            </div>
-            <h3 className="mb-2 text-xl font-semibold text-[var(--ink)]">Private &amp; secure</h3>
-            <p className="text-[var(--ink-soft)]">
-              Your connections are private and secure by default.
-            </p>
+          <div className="fade-up-delay">
+            <BroDemo />
           </div>
+        </section>
 
-          <div className="text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--accent)] to-teal-800 text-3xl shadow-lg">
-              💬
+        {/* How it works */}
+        <section className="border-t border-[var(--mist)] bg-[var(--paper-strong)]/70 py-20">
+          <div className="mx-auto max-w-5xl px-6">
+            <div className="mx-auto mb-12 max-w-xl text-center">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent-strong)]">
+                Why Bro
+              </p>
+              <h2 className="mt-2 text-3xl font-bold text-[var(--ink)] sm:text-4xl">
+                Social media stripped down to the signal.
+              </h2>
             </div>
-            <h3 className="mb-2 text-xl font-semibold text-[var(--ink)]">Simple communication</h3>
-            <p className="text-[var(--ink-soft)]">
-              Sometimes &quot;Bro&quot; says it all. No need for long messages.
-            </p>
-          </div>
-        </div>
-      </section>
 
-      <footer className="border-t border-[var(--mist)]/70 bg-white/70 py-8 backdrop-blur-sm">
-        <div className="mx-auto max-w-6xl px-6 text-center">
-          <p className="text-[var(--ink-soft)]">
-            © {new Date().getFullYear()} Bro. The simplest way to stay connected with friends.
-          </p>
+            <div className="grid gap-6 md:grid-cols-3">
+              <div className="surface rounded-[1.5rem] p-6">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--ink)]">
+                  <svg
+                    className="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-bold text-[var(--ink)]">
+                  One tap, zero friction
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--ink-soft)]">
+                  No keyboard, no drafting, no overthinking. Pick a friend and
+                  hit Bro.
+                </p>
+              </div>
+
+              <div className="surface rounded-[1.5rem] p-6">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--paper-subtle)] text-[var(--ink)]">
+                  <svg
+                    className="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-bold text-[var(--ink)]">
+                  Friends-only circle
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--ink-soft)]">
+                  Only accepted friends can Bro you. No spam, no algorithms, no
+                  public noise.
+                </p>
+              </div>
+
+              <div className="surface rounded-[1.5rem] p-6">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--ink)]">
+                  <svg
+                    className="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-bold text-[var(--ink)]">
+                  Always means something
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--ink-soft)]">
+                  &ldquo;Good morning.&rdquo; &ldquo;Thinking of you.&rdquo;
+                  &ldquo;You free?&rdquo; Somehow one word covers all of it.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-[var(--mist)] py-8">
+        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-6 text-sm text-[var(--ink-soft)] sm:flex-row">
+          <p>© {new Date().getFullYear()} Bro · One word, infinite connections.</p>
+          <a
+            href="https://github.com/cole-dexter/bro-app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-[var(--ink)] underline-offset-4 hover:underline"
+          >
+            GitHub
+          </a>
         </div>
       </footer>
     </div>

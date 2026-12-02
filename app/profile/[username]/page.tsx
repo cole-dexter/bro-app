@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { cookies, headers } from 'next/headers';
 import ProfileImage from '../../components/profile-image';
 import FriendActions from '../../components/friend-actions';
@@ -52,14 +53,15 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
   if (userInfoCookie) {
     try {
       const userInfo = JSON.parse(userInfoCookie.value);
-      currentUserId = userInfo.id;
+      currentUserId = String(userInfo.id);
       currentUser = userInfo;
     } catch {
-      // ignore
+      // ignore invalid cookie
     }
   }
 
-  const showFriendActions = currentUserId && currentUserId !== profile.id;
+  const isOwnProfile = currentUserId !== null && currentUserId === String(profile.id);
+  const showFriendActions = currentUserId !== null && !isOwnProfile;
 
   return (
     <div className="app-shell">
@@ -70,19 +72,28 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
           profileImageUrl={currentUser.profileImageUrl}
         />
       ) : (
-        <nav className="flex items-center justify-between px-6 py-4">
-          <Link href="/" className="font-semibold tracking-tight text-[var(--ink)]">
-            Bro
-          </Link>
-          <Link href="/login" className="btn-primary">
-            Log in
-          </Link>
-        </nav>
+        <header className="border-b border-[var(--mist)] bg-[var(--paper)]/90 backdrop-blur-md">
+          <nav className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+            <Link href="/">
+              <Image
+                src="/logo/logo_black_small.png"
+                alt="Bro"
+                width={92}
+                height={30}
+                className="h-8 w-auto"
+                priority
+              />
+            </Link>
+            <Link href="/login" className="btn-primary px-5 py-2.5 text-sm">
+              Log in
+            </Link>
+          </nav>
+        </header>
       )}
 
-      <div className="mx-auto max-w-2xl px-5 py-10">
-        <div className="surface rounded-[1.5rem] p-8 text-center fade-up">
-          <div className="mb-6 flex justify-center">
+      <main className="mx-auto w-full max-w-xl flex-1 px-5 py-12">
+        <div className="surface rounded-[1.75rem] p-8 text-center fade-up">
+          <div className="mb-5 flex justify-center">
             <ProfileImage
               src={profile.profileImageUrl}
               alt={profile.username || profile.email}
@@ -91,33 +102,51 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
             />
           </div>
 
-          <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)]">
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--ink)]">
             {profile.displayName || profile.username || profile.email}
           </h1>
 
           {profile.username && (
-            <p className="mt-1 text-[var(--ink-soft)]">@{profile.username}</p>
+            <p className="mt-1 text-sm font-medium text-[var(--ink-soft)]">
+              @{profile.username}
+            </p>
           )}
 
           {profile.bio && (
-            <p className="mx-auto mt-4 max-w-md text-[var(--ink-soft)]">{profile.bio}</p>
+            <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-[var(--ink-soft)]">
+              {profile.bio}
+            </p>
           )}
 
-          <div className="mt-5 inline-flex items-center gap-2 rounded-full bg-[var(--mist)]/50 px-4 py-2">
+          <div className="mt-5 flex justify-center">
             <span
-              className={`h-2 w-2 rounded-full ${
-                profile.emailVerified ? 'bg-[var(--accent)]' : 'bg-amber-500'
+              className={`chip ${
+                profile.emailVerified
+                  ? 'bg-[var(--success-soft)] text-[var(--success)]'
+                  : 'bg-[var(--accent-soft)] text-[var(--ink)]'
               }`}
-            />
-            <span className="text-sm text-[var(--ink-soft)]">
-              {profile.emailVerified ? 'Verified' : 'Unverified'}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  profile.emailVerified ? 'bg-[var(--success)]' : 'bg-[var(--accent-strong)]'
+                }`}
+              />
+              {profile.emailVerified ? 'Verified account' : 'Unverified'}
             </span>
           </div>
+
+          {isOwnProfile && (
+            <div className="mt-6">
+              <Link href="/profile" className="btn-secondary text-sm">
+                Edit profile
+              </Link>
+            </div>
+          )}
 
           {showFriendActions && (
             <div className="mt-6">
               <FriendActions
-                targetUserId={profile.id}
+                targetUserId={String(profile.id)}
                 targetUsername={profile.username || profile.email}
                 currentUserId={currentUserId!}
               />
@@ -125,12 +154,15 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
           )}
         </div>
 
-        <div className="mt-8 text-center">
-          <Link href="/protected" className="btn-ghost">
-            Back to home
+        <div className="mt-6 text-center">
+          <Link
+            href={currentUser ? '/protected' : '/'}
+            className="btn-ghost text-sm"
+          >
+            ← Back to {currentUser ? 'home' : 'Bro'}
           </Link>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

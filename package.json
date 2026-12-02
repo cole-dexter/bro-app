@@ -1,5 +1,21 @@
 {
-  "private": true,
+  "name": "bro-app",
+  "version": "1.0.0",
+  "description": "The minimalist social platform where the only message is \"Bro\".",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cole-dexter/bro-app.git"
+  },
+  "keywords": [
+    "nextjs",
+    "react",
+    "typescript",
+    "tailwindcss",
+    "drizzle-orm",
+    "postgresql",
+    "social-media"
+  ],
   "scripts": {
     "dev": "next dev --turbo",
     "build": "next build",

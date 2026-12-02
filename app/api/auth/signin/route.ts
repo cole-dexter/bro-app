@@ -7,19 +7,10 @@ export async function POST(request: NextRequest) {
   try {
     const { email, password } = await request.json();
 
-    // Server-side validation
-    if (!email || !password) {
+    const identifier = String(email).trim();
+    if (!identifier || !password) {
       return NextResponse.json(
-        { error: 'Email and password are required' },
-        { status: 400 }
-      );
-    }
-
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        { error: 'Invalid email format' },
+        { error: 'Email or username and password are required' },
         { status: 400 }
       );
     }
@@ -33,7 +24,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Direct database authentication (server-side)
-    const users = await getUser(email);
+    const users = await getUser(identifier);
     if (users.length === 0) {
       return NextResponse.json(
         { error: 'Invalid email/username or password' },

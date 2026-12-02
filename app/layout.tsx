@@ -15,10 +15,29 @@ const body = Manrope({
   display: 'swap',
 });
 
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://bro-app-seven.vercel.app';
+
 export const metadata: Metadata = {
-  title: 'Bro — say it in one word',
-  description: 'Connect with friends by sending a Bro. One word, infinite connections.',
-  metadataBase: new URL('https://bro.codexnet.co'),
+  title: {
+    default: 'Bro — Say it in one word',
+    template: '%s · Bro',
+  },
+  description:
+    'The minimalist social platform where the only message is "Bro". Add friends, tap once, stay effortlessly in touch.',
+  metadataBase: new URL(appUrl),
+  openGraph: {
+    title: 'Bro — Say it in one word',
+    description:
+      'The minimalist social platform where the only message is "Bro". Add friends, tap once, stay effortlessly in touch.',
+    type: 'website',
+    siteName: 'Bro',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Bro — Say it in one word',
+    description:
+      'The minimalist social platform where the only message is "Bro".',
+  },
   icons: {
     icon: [
       { url: '/logo/favicon.ico', sizes: 'any' },

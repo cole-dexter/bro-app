@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import ProfileImage from '../components/profile-image';
 
@@ -20,6 +20,8 @@ interface ActivityFeedProps {
   currentUserId: string;
 }
 
+type FilterTab = 'all' | 'bros' | 'requests';
+
 function formatTimestamp(timestamp: string) {
   const date = new Date(timestamp);
   const now = new Date();
@@ -34,15 +36,17 @@ function formatTimestamp(timestamp: string) {
 export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [filter, setFilter] = useState<FilterTab>('all');
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'success' | 'error' | ''>('');
   const [actingOn, setActingOn] = useState<string | null>(null);
+  const [broBackSentKey, setBroBackSentKey] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchActivity();
-  }, []);
-
-  const fetchActivity = async () => {
+  const fetchActivity = useCallback(async (silent = false) => {
+    if (silent) {
+      setIsRefreshing(true);
+    }
     try {
       const response = await fetch('/api/activity');
       const data = await response.json();
@@ -58,7 +62,20 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
       setMessageType('error');
     } finally {
       setIsLoading(false);
+      setIsRefreshing(false);
     }
+  }, []);
+
+  useEffect(() => {
+    fetchActivity();
+  }, [fetchActivity]);
+
+  const showToast = (text: string, type: 'success' | 'error') => {
+    setMessage(text);
+    setMessageType(type);
+    setTimeout(() => {
+      setMessage((curr) => (curr === text ? '' : curr));
+    }, 3500);
   };
 
   const handleFriendRequest = async (
@@ -81,34 +98,80 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
       const data = await response.json();
 
       if (response.ok) {
-        setMessage(
+        showToast(
           action === 'accept'
             ? 'Friend request accepted'
             : action === 'decline'
               ? 'Friend request declined'
-              : 'Friend request canceled'
+              : 'Friend request canceled',
+          'success'
         );
-        setMessageType('success');
-        await fetchActivity();
+        await fetchActivity(true);
       } else {
-        setMessage(data.error || `Failed to ${action} friend request.`);
-        setMessageType('error');
+        showToast(data.error || `Failed to ${action} friend request.`, 'error');
       }
     } catch {
-      setMessage('An error occurred. Please try again.');
-      setMessageType('error');
+      showToast('An error occurred. Please try again.', 'error');
     } finally {
       setActingOn(null);
     }
   };
 
+  const handleBroBack = async (itemKey: string, toUserId: string, username: string) => {
+    setActingOn(itemKey);
+    try {
+      const response = await fetch('/api/send-bro', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ toUserId }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setBroBackSentKey(itemKey);
+        showToast(`Bro sent back to @${username}`, 'success');
+        setTimeout(() => {
+          setBroBackSentKey((curr) => (curr === itemKey ? null : curr));
+        }, 1200);
+      } else {
+        showToast(data.error || 'Failed to send Bro.', 'error');
+      }
+    } catch {
+      showToast('An error occurred while sending Bro.', 'error');
+    } finally {
+      setActingOn(null);
+    }
+  };
+
+  const broCount = activity.filter((i) => i.type === 'bro_message').length;
+  const pendingRequestCount = activity.filter(
+    (i) => i.type === 'friend_request_incoming' || i.type === 'friend_request_outgoing'
+  ).length;
+
+  const filteredActivity = activity.filter((item) => {
+    if (filter === 'bros') return item.type === 'bro_message';
+    if (filter === 'requests') {
+      return (
+        item.type === 'friend_request_incoming' ||
+        item.type === 'friend_request_outgoing' ||
+        item.type === 'friend_request_accepted'
+      );
+    }
+    return true;
+  });
+
   const renderActivityItem = (item: ActivityItem) => {
+    const itemKey = `${item.type}-${item.id}`;
+
     switch (item.type) {
       case 'friend_request_incoming':
         return (
           <div
-            key={item.id}
-            className="flex flex-col gap-3 rounded-2xl border border-[var(--mist)] bg-white/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+            key={itemKey}
+            className="flex flex-col gap-3 rounded-2xl border border-[var(--mist)] bg-[var(--paper)]/60 p-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-center gap-3">
               <ProfileImage
@@ -120,30 +183,34 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
                 navigateToProfile={true}
               />
               <div>
-                <p className="font-medium text-[var(--ink)]">
+                <p className="text-sm font-medium text-[var(--ink)] sm:text-base">
                   <Link
                     href={`/profile/${item.data.fromUser.username}`}
-                    className="font-semibold text-[var(--accent-strong)] hover:underline"
+                    className="font-bold text-[var(--ink)] underline-offset-2 hover:underline"
                   >
-                    {item.data.fromUser.username || item.data.fromUser.email}
+                    @{item.data.fromUser.username || item.data.fromUser.email}
                   </Link>{' '}
-                  wants to connect
+                  wants to be friends
                 </p>
-                <p className="text-sm text-[var(--ink-soft)]">{formatTimestamp(item.timestamp)}</p>
+                <p className="text-xs text-[var(--ink-soft)]">
+                  {formatTimestamp(item.timestamp)}
+                </p>
               </div>
             </div>
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={() => handleFriendRequest(item.id, 'accept')}
                 disabled={actingOn === item.id}
-                className="btn-accent px-4 py-2 text-sm"
+                className="btn-primary rounded-xl px-4 py-2 text-sm"
               >
                 Accept
               </button>
               <button
+                type="button"
                 onClick={() => handleFriendRequest(item.id, 'decline')}
                 disabled={actingOn === item.id}
-                className="btn-ghost px-4 py-2 text-sm"
+                className="btn-ghost px-3.5 py-2 text-sm"
               >
                 Decline
               </button>
@@ -154,8 +221,8 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
       case 'friend_request_outgoing':
         return (
           <div
-            key={item.id}
-            className="flex flex-col gap-3 rounded-2xl border border-[var(--mist)] bg-white/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+            key={itemKey}
+            className="flex flex-col gap-3 rounded-2xl border border-[var(--mist)] bg-[var(--paper)]/60 p-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-center gap-3">
               <ProfileImage
@@ -167,22 +234,25 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
                 navigateToProfile={true}
               />
               <div>
-                <p className="font-medium text-[var(--ink)]">
-                  Request sent to{' '}
+                <p className="text-sm font-medium text-[var(--ink)] sm:text-base">
+                  Friend request sent to{' '}
                   <Link
                     href={`/profile/${item.data.toUser.username}`}
-                    className="font-semibold text-[var(--accent-strong)] hover:underline"
+                    className="font-bold text-[var(--ink)] underline-offset-2 hover:underline"
                   >
-                    {item.data.toUser.username || item.data.toUser.email}
+                    @{item.data.toUser.username || item.data.toUser.email}
                   </Link>
                 </p>
-                <p className="text-sm text-[var(--ink-soft)]">{formatTimestamp(item.timestamp)}</p>
+                <p className="text-xs text-[var(--ink-soft)]">
+                  {formatTimestamp(item.timestamp)}
+                </p>
               </div>
             </div>
             <button
+              type="button"
               onClick={() => handleFriendRequest(item.id, 'cancel')}
               disabled={actingOn === item.id}
-              className="btn-ghost px-4 py-2 text-sm"
+              className="btn-ghost self-start px-3.5 py-2 text-sm sm:self-auto"
             >
               Cancel
             </button>
@@ -193,70 +263,105 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
         const other = item.isCurrentUserSender ? item.data.toUser : item.data.fromUser;
         return (
           <div
-            key={item.id}
-            className="flex items-center gap-3 rounded-2xl border border-[var(--mist)] bg-white/70 p-4"
+            key={itemKey}
+            className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--mist)] bg-[var(--paper)]/40 p-4"
           >
-            <ProfileImage
-              src={other.profileImageUrl}
-              alt={other.username || other.email}
-              size="md"
-              fallbackText={other.username || other.email}
-              username={other.username}
-              navigateToProfile={true}
-            />
-            <div>
-              <p className="font-medium text-[var(--ink)]">
-                You and{' '}
-                <Link
-                  href={`/profile/${other.username}`}
-                  className="font-semibold text-[var(--accent-strong)] hover:underline"
-                >
-                  {other.username || other.email}
-                </Link>{' '}
-                are friends
-              </p>
-              <p className="text-sm text-[var(--ink-soft)]">{formatTimestamp(item.timestamp)}</p>
+            <div className="flex items-center gap-3">
+              <ProfileImage
+                src={other.profileImageUrl}
+                alt={other.username || other.email}
+                size="md"
+                fallbackText={other.username || other.email}
+                username={other.username}
+                navigateToProfile={true}
+              />
+              <div>
+                <p className="text-sm font-medium text-[var(--ink)] sm:text-base">
+                  You and{' '}
+                  <Link
+                    href={`/profile/${other.username}`}
+                    className="font-bold text-[var(--ink)] underline-offset-2 hover:underline"
+                  >
+                    @{other.username || other.email}
+                  </Link>{' '}
+                  are now friends
+                </p>
+                <p className="text-xs text-[var(--ink-soft)]">
+                  {formatTimestamp(item.timestamp)}
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() =>
+                handleBroBack(itemKey, String(other.id), other.username || other.email)
+              }
+              disabled={actingOn === itemKey}
+              className="btn-secondary shrink-0 rounded-xl px-3.5 py-1.5 text-xs sm:text-sm"
+            >
+              {broBackSentKey === itemKey ? 'Sent!' : 'Say Bro'}
+            </button>
           </div>
         );
       }
 
-      case 'bro_message':
+      case 'bro_message': {
+        const isPopping = broBackSentKey === itemKey;
+        const sender = item.data.fromUser;
         return (
           <div
-            key={item.id}
-            className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/20 bg-[var(--accent-soft)]/60 p-4"
+            key={itemKey}
+            className={`flex items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent-soft)]/50 p-4 transition-all ${
+              isPopping ? 'bro-sent' : ''
+            }`}
           >
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <ProfileImage
-                src={item.data.fromUser.profileImageUrl}
-                alt={item.data.fromUser.username || item.data.fromUser.email}
+                src={sender.profileImageUrl}
+                alt={sender.username || sender.email}
                 size="md"
-                fallbackText={item.data.fromUser.username || item.data.fromUser.email}
-                username={item.data.fromUser.username}
+                fallbackText={sender.username || sender.email}
+                username={sender.username}
                 navigateToProfile={true}
               />
-              <div>
-                <p className="font-medium text-[var(--ink)]">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-[var(--ink)] sm:text-base">
                   <Link
-                    href={`/profile/${item.data.fromUser.username}`}
-                    className="font-semibold text-[var(--accent-strong)] hover:underline"
+                    href={`/profile/${sender.username}`}
+                    className="font-bold text-[var(--ink)] underline-offset-2 hover:underline"
                   >
-                    {item.data.fromUser.username || item.data.fromUser.email}
+                    @{sender.username || sender.email}
                   </Link>{' '}
-                  sent you a Bro
+                  sent you a <span className="font-bold">Bro</span>
                 </p>
-                <p className="text-sm text-[var(--ink-soft)]">{formatTimestamp(item.timestamp)}</p>
+                <p className="text-xs text-[var(--ink-soft)]">
+                  {formatTimestamp(item.timestamp)}
+                </p>
               </div>
             </div>
-            <Link
-              href="/send-bro"
-              className="btn-accent shrink-0 px-4 py-2 text-sm"
-            >
-              Bro back
-            </Link>
+            <div className="relative shrink-0">
+              {isPopping && (
+                <span
+                  aria-hidden
+                  className="sparkle-pop pointer-events-none absolute -top-5 right-1 text-xs font-bold text-[var(--accent-strong)]"
+                >
+                  +1 Bro
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  handleBroBack(itemKey, String(sender.id), sender.username || sender.email)
+                }
+                disabled={actingOn === itemKey}
+                className="btn-accent rounded-xl px-4 py-2 text-sm"
+              >
+                {actingOn === itemKey ? 'Sending...' : isPopping ? 'Sent!' : 'Bro back'}
+              </button>
+            </div>
           </div>
         );
+      }
 
       default:
         return null;
@@ -264,35 +369,119 @@ export default function ActivityFeed({ currentUserId }: ActivityFeedProps) {
   };
 
   if (isLoading) {
-    return <div className="py-10 text-center text-[var(--ink-soft)]">Loading activity...</div>;
+    return (
+      <div className="space-y-3 py-2">
+        <div className="skeleton h-10 w-56" />
+        <div className="skeleton h-16 w-full" />
+        <div className="skeleton h-16 w-full" />
+        <div className="skeleton h-16 w-full" />
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <p className="sr-only">User {currentUserId}</p>
+
+      {/* Header + filter tabs */}
+      <div className="flex flex-col gap-3 border-b border-[var(--mist)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-1.5">
+          {(
+            [
+              { id: 'all', label: 'All', count: activity.length },
+              { id: 'bros', label: 'Bros', count: broCount },
+              { id: 'requests', label: 'Requests', count: pendingRequestCount },
+            ] as const
+          ).map((tab) => {
+            const active = filter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilter(tab.id)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  active
+                    ? 'bg-[var(--ink)] text-white'
+                    : 'text-[var(--ink-soft)] hover:bg-[var(--paper-subtle)] hover:text-[var(--ink)]'
+                }`}
+              >
+                {tab.label}
+                {tab.count > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${
+                      active
+                        ? 'bg-[var(--accent)] text-[var(--ink)]'
+                        : 'bg-[var(--paper-subtle)] text-[var(--ink-soft)]'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => fetchActivity(true)}
+          disabled={isRefreshing}
+          className="btn-ghost self-start px-3 py-1.5 text-xs font-semibold sm:self-auto"
+        >
+          <svg
+            className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          {isRefreshing ? 'Refreshing...' : 'Refresh'}
+        </button>
+      </div>
+
       {message && (
         <div
-          className={`rounded-2xl px-4 py-3 text-center text-sm font-medium ${
+          role="status"
+          className={`rounded-2xl px-4 py-3 text-center text-sm font-semibold ${
             messageType === 'success'
-              ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)]'
-              : 'bg-red-50 text-red-800'
+              ? 'bg-[var(--success-soft)] text-[var(--success)]'
+              : 'bg-[var(--danger-soft)] text-[var(--danger)]'
           }`}
         >
           {message}
         </div>
       )}
 
-      {activity.length > 0 ? (
-        <div className="space-y-3">{activity.map(renderActivityItem)}</div>
+      {filteredActivity.length > 0 ? (
+        <div className="space-y-2.5">{filteredActivity.map(renderActivityItem)}</div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-[var(--mist)] px-6 py-12 text-center">
-          <h3 className="text-lg font-semibold text-[var(--ink)]">Nothing here yet</h3>
-          <p className="mt-2 text-[var(--ink-soft)]">
-            Find a friend and send your first Bro.
+        <div className="rounded-2xl border border-dashed border-[var(--mist-strong)] px-6 py-12 text-center">
+          <h3 className="text-lg font-bold text-[var(--ink)]">
+            {filter === 'bros'
+              ? 'No Bros received yet'
+              : filter === 'requests'
+                ? 'No friend requests yet'
+                : 'Quiet in here'}
+          </h3>
+          <p className="mx-auto mt-1.5 max-w-sm text-sm text-[var(--ink-soft)]">
+            {filter === 'bros'
+              ? 'Send a Bro to a friend to get things going.'
+              : 'Find a friend by username or email and send your first Bro.'}
           </p>
-          <Link href="/search-friends" className="btn-primary mt-5 inline-flex">
-            Find friends
-          </Link>
+          <div className="mt-5 flex justify-center gap-2.5">
+            <Link href="/send-bro" className="btn-accent px-5 py-2.5 text-sm">
+              Send a Bro
+            </Link>
+            <Link href="/search-friends" className="btn-secondary px-5 py-2.5 text-sm">
+              Find friends
+            </Link>
+          </div>
         </div>
       )}
     </div>

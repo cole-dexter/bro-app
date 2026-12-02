@@ -10,44 +10,42 @@ interface ImageUploadProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
-export default function ImageUpload({ 
-  onUpload, 
-  currentImageUrl, 
+const sizeMap = {
+  sm: { classes: 'w-24 h-24', px: 96 },
+  md: { classes: 'w-28 h-28', px: 112 },
+  lg: { classes: 'w-36 h-36', px: 144 },
+};
+
+export default function ImageUpload({
+  onUpload,
+  currentImageUrl,
   className = '',
-  size = 'md'
+  size = 'md',
 }: ImageUploadProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const sizeClasses = {
-    sm: 'w-24 h-24',
-    md: 'w-32 h-32',
-    lg: 'w-40 h-40'
-  };
-
   const handleFileSelect = useCallback((file: File) => {
     setError(null);
-    
-    // Validate file type
+
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
     if (!allowedTypes.includes(file.type)) {
-      setError('Please select a valid image file (JPG, PNG, GIF, or WebP)');
+      setError('Please select a JPG, PNG, GIF, or WebP image.');
       return;
     }
 
-    // Validate file size (max 5MB to ensure it fits in database)
-    const maxSize = 5 * 1024 * 1024; // 5MB
+    const maxSize = 5 * 1024 * 1024;
     if (file.size > maxSize) {
-      setError('File too large. Please select an image smaller than 5MB.');
+      setError('Image must be smaller than 5MB.');
       return;
     }
 
-    // Create preview URL
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
+    setSelectedFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
   }, []);
 
   const handleFileInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -67,46 +65,41 @@ export default function ImageUpload({
     setIsDragOver(false);
   }, []);
 
-  const handleDrop = useCallback((event: React.DragEvent) => {
-    event.preventDefault();
-    setIsDragOver(false);
-    
-    const files = event.dataTransfer.files;
-    if (files.length > 0) {
-      handleFileSelect(files[0]);
-    }
-  }, [handleFileSelect]);
+  const handleDrop = useCallback(
+    (event: React.DragEvent) => {
+      event.preventDefault();
+      setIsDragOver(false);
+      const file = event.dataTransfer.files?.[0];
+      if (file) {
+        handleFileSelect(file);
+      }
+    },
+    [handleFileSelect]
+  );
 
   const handleUpload = async () => {
-    if (!previewUrl) return;
+    if (!selectedFile) return;
 
     setIsUploading(true);
     setError(null);
 
     try {
-      // Get the file from the file input
-      const file = fileInputRef.current?.files?.[0];
-      if (!file) {
-        setError('No file selected');
-        return;
-      }
-
-      await onUpload(file);
-      
-      // Clear preview after successful upload
+      await onUpload(selectedFile);
       setPreviewUrl(null);
+      setSelectedFile(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
-    } catch (err) {
+    } catch {
       setError('Upload failed. Please try again.');
     } finally {
       setIsUploading(false);
     }
   };
 
-  const handleRemoveImage = () => {
+  const handleClear = () => {
     setPreviewUrl(null);
+    setSelectedFile(null);
     setError(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -114,68 +107,58 @@ export default function ImageUpload({
   };
 
   const displayImage = previewUrl || currentImageUrl;
+  const { classes, px } = sizeMap[size];
 
   return (
     <div className={`space-y-4 ${className}`}>
-      {/* Image Display/Upload Area */}
-      <div className="flex flex-col items-center space-y-4">
-        {/* Current Image or Preview */}
-        {displayImage && (
-          <div className="relative">
-            <div className={`${sizeClasses[size]} rounded-full overflow-hidden border-4 border-white shadow-lg`}>
-              <Image
-                src={displayImage}
-                alt="Profile preview"
-                width={parseInt(sizeClasses[size].split(' ')[0]) * 4}
-                height={parseInt(sizeClasses[size].split(' ')[0]) * 4}
-                className="w-full h-full object-cover"
-              />
-            </div>
-            
-            {/* Remove button for preview */}
-            {previewUrl && (
-              <button
-                onClick={handleRemoveImage}
-                className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center text-xs hover:bg-red-600 transition-colors"
-                title="Remove image"
-              >
-                ×
-              </button>
-            )}
+      <div
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        onClick={() => fileInputRef.current?.click()}
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-colors ${
+          isDragOver
+            ? 'border-[var(--ink)] bg-[var(--accent-soft)]/50'
+            : 'border-[var(--mist-strong)] bg-[var(--paper)] hover:border-[var(--ink-soft)]'
+        }`}
+      >
+        {displayImage ? (
+          <div className={`mb-3 overflow-hidden rounded-full ring-2 ring-white ${classes}`}>
+            <Image
+              src={displayImage}
+              alt="Profile preview"
+              width={px}
+              height={px}
+              className="h-full w-full object-cover"
+              unoptimized
+            />
+          </div>
+        ) : (
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--paper-subtle)] text-[var(--ink)]">
+            <svg
+              className="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
           </div>
         )}
 
-        {/* Upload Area */}
-        <div
-          className={`${sizeClasses[size]} border-2 border-dashed rounded-full flex flex-col items-center justify-center transition-all duration-200 cursor-pointer ${
-            isDragOver 
-              ? 'border-blue-500 bg-blue-50' 
-              : 'border-gray-300 hover:border-gray-400'
-          }`}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
-        >
-          {!displayImage ? (
-            <div className="text-center p-4">
-              <div className="text-gray-400 text-2xl mb-2">📷</div>
-              <p className="text-xs text-gray-500 text-center">
-                {isDragOver ? 'Drop image here' : 'Click or drag image here'}
-              </p>
-              <p className="text-xs text-gray-400 mt-1">JPG, PNG, GIF, WebP</p>
-            </div>
-          ) : (
-            <div className="text-center p-4">
-              <div className="text-gray-400 text-2xl mb-2">🔄</div>
-              <p className="text-xs text-gray-500 text-center">
-                {isDragOver ? 'Drop new image here' : 'Click to select new image'}
-              </p>
-            </div>
-          )}
-        </div>
+        <p className="text-sm font-semibold text-[var(--ink)]">
+          {isDragOver ? 'Drop image here' : 'Click to choose or drag an image'}
+        </p>
+        <p className="mt-1 text-xs text-[var(--ink-muted)]">
+          JPG, PNG, GIF, or WebP up to 5MB
+        </p>
 
-        {/* Hidden file input */}
         <input
           ref={fileInputRef}
           type="file"
@@ -185,40 +168,35 @@ export default function ImageUpload({
         />
       </div>
 
-      {/* Error Display */}
       {error && (
-        <div className="text-red-600 text-sm text-center bg-red-50 p-2 rounded-lg">
+        <div
+          role="alert"
+          className="rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-center text-xs font-semibold text-[var(--danger)]"
+        >
           {error}
         </div>
       )}
 
-      {/* Upload Button */}
-      {(previewUrl || (displayImage && !previewUrl)) && (
-        <div className="flex space-x-2">
+      {selectedFile && (
+        <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={handleUpload}
-            disabled={isUploading || !previewUrl}
-            className="flex-1 px-4 py-2 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            disabled={isUploading}
+            className="btn-primary flex-1 rounded-xl py-2.5 text-sm"
           >
-            {isUploading ? 'Uploading...' : previewUrl ? 'Upload Image' : 'Select New Image'}
+            {isUploading ? 'Uploading...' : 'Upload photo'}
           </button>
-          {previewUrl && (
-            <button
-              onClick={handleRemoveImage}
-              className="px-4 py-2 bg-gray-600 text-white font-medium rounded-xl hover:bg-gray-700 transition-colors"
-            >
-              Cancel
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleClear}
+            disabled={isUploading}
+            className="btn-ghost text-sm"
+          >
+            Cancel
+          </button>
         </div>
       )}
-
-      {/* Help Text */}
-      <div className="text-xs text-gray-500 text-center">
-        <p>• Drag and drop an image or click to browse</p>
-        <p>• Supported formats: JPG, PNG, GIF, WebP</p>
-        <p>• Maximum file size: 5MB</p>
-      </div>
     </div>
   );
 }

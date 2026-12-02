@@ -60,8 +60,7 @@ export async function POST(request: NextRequest) {
 
     // No need to check data URL length since TEXT columns can handle unlimited data
     // Update user profile with new image data URL
-    const result = await updateUserProfile(userInfo.id, { profileImageUrl: dataUrl });
-    console.log('Profile image updated:', result);
+    await updateUserProfile(userInfo.id, { profileImageUrl: dataUrl });
 
     return NextResponse.json({
       success: true,

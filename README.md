@@ -1,124 +1,133 @@
-# Next.js + PostgreSQL Auth Starter with Email Verification & Username Support
+<p align="center">
+  <img src="public/logo/logo_black_small.png" alt="Bro" width="160" />
+</p>
 
-This is a [Next.js](https://nextjs.org/) starter kit that uses [NextAuth.js](https://next-auth.js.org/) for simple email + password login, [Drizzle](https://orm.drizzle.team) as the ORM, and a [Neon Postgres](https://vercel.com/postgres) database to persist the data. **Now with email verification functionality and username support!**
+<h1 align="center">Bro</h1>
+
+<p align="center">
+  <strong>Say everything in one word.</strong><br />
+  A minimalist social platform where the only message you can send is <code>Bro</code>.
+</p>
+
+<p align="center">
+  <a href="https://bro-app-seven.vercel.app">Live Demo</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#getting-started">Getting Started</a> ·
+  <a href="#api-overview">API Overview</a>
+</p>
+
+---
+
+## About
+
+**Bro** strips social media down to a single interaction: add your friends, tap one button, and send them a **Bro**. No feeds to doomscroll, no algorithms, and no long messages to write—just a fast, low-friction way to stay loosely in touch.
 
 ## Features
 
-- ✅ Email + Password Authentication
-- ✅ Username + Password Authentication
-- ✅ Email Verification Required
-- ✅ Username Uniqueness Validation
-- ✅ PostgreSQL Database with Drizzle ORM
-- ✅ NextAuth.js v5
-- ✅ TypeScript
-- ✅ Tailwind CSS
-- ✅ Responsive Design
+- **One-Tap Bros** — Send a "Bro" to any friend from your friends list, their public profile, or reply with **Bro back** directly from your activity feed.
+- **Live Activity Feed** — View incoming Bros, pending friend requests, and newly accepted friendships in one place with filter tabs (`All`, `Bros`, `Requests`).
+- **Friends-Only Circle** — Search verified users by username or email, send/accept/decline/cancel friend requests, and unfriend anytime.
+- **Email & Username Auth** — Sign up with email + unique username, verify via a 6-digit emailed code, and sign in using either email or username.
+- **Custom Profiles** — Personalize your display name, bio, handle, and profile photo (drag-and-drop file upload or image URL) with shareable `/profile/[username]` pages.
+- **Interactive Landing Demo** — Try sending a Bro right on the homepage before creating an account.
 
-## Authentication Flow
+## Tech Stack
 
-1. **Registration:** User creates account with username, email, and password → Verification email sent → Redirected to verification page
-2. **Verification:** User enters 6-digit code → Email verified → Redirected to login
-3. **Login:** User can sign in with either email OR username + password → Only verified users can sign in
-
-## Username Requirements
-
-- 3-32 characters long
-- Can contain letters, numbers, underscores, and hyphens
-- Must be unique across all users
-- Cannot be changed after registration
-
-## Environment Variables
-
-You'll need to set up the following environment variables:
-
-```bash
-# Database
-POSTGRES_URL="your-postgres-connection-string"
-
-# NextAuth
-AUTH_SECRET="your-auth-secret"
-
-# Email Configuration (for Gmail example)
-SMTP_HOST="smtp.gmail.com"
-SMTP_PORT="587"
-SMTP_USER="your-email@gmail.com"
-SMTP_PASS="your-app-password"
-SMTP_FROM="your-email@gmail.com"
-```
-
-### Email Setup Instructions
-
-#### Gmail Setup:
-1. Enable 2-factor authentication on your Gmail account
-2. Generate an App Password:
-   - Go to Google Account settings
-   - Security → 2-Step Verification → App passwords
-   - Generate a new app password for "Mail"
-3. Use the generated password as `SMTP_PASS`
-
-#### Other Email Providers:
-- **SendGrid**: Use `smtp.sendgrid.net` as host
-- **Mailgun**: Use `smtp.mailgun.org` as host
-- **AWS SES**: Use `email-smtp.us-east-1.amazonaws.com` as host
-
-## Deploy Your Own
-
-You can clone & deploy it to Vercel with one click:
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?demo-title=Next.js%20Prisma%20PostgreSQL%20Auth%20Starter&demo-description=Simple%20Next.js%2013%20starter%20kit%20that%20uses%20Next-Auth%20for%20auth%20and%20Prisma%20PostgreSQL%20as%20a%20database.&demo-url=https%3A%2F%2Fnextjs-postgres-auth.vercel.app%2F&demo-image=%2F%2Fimages.ctfassets.net%2Fe5382hct74si%2F7rsVQ1ZBSiWe9JGO6FUeZZ%2F210cba91036ca912b2770e0bd5d6cc5d%2Fthumbnail.png&project-name=Next.js%%20Prisma%20PostgreSQL%20Auth%20Starter&repository-name=nextjs-postgres-auth-starter&repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fnextjs-postgres-auth-starter&from=templates&skippable-integrations=1&env=AUTH_SECRET&envDescription=Generate%20a%20random%20secret%3A&envLink=https://generate-secret.vercel.app/&stores=%5B%7B"type"%3A"postgres"%7D%5D)
-
-## Developing Locally
-
-You can clone & create this repo with the following command
-
-```bash
-npx create-next-app nextjs-typescript-starter --example "https://github.com/vercel/nextjs-postgres-auth-starter"
-```
+- **Framework:** [Next.js 14](https://nextjs.org/) (App Router, Server Actions, API Routes)
+- **Language:** [TypeScript](https://www.typescriptlang.org/)
+- **Styling:** [Tailwind CSS](https://tailwindcss.com/) + custom CSS design tokens
+- **Database:** [PostgreSQL](https://www.postgresql.org/) with [Drizzle ORM](https://orm.drizzle.team/)
+- **Email:** [Nodemailer](https://nodemailer.com/) (SMTP)
+- **Password Hashing:** `bcrypt-ts`
 
 ## Getting Started
 
-1. Install dependencies:
-```bash
-pnpm install
-```
+### Prerequisites
 
-2. Set up your environment variables (see above)
+- Node.js 18+
+- A PostgreSQL database (e.g., [Neon](https://neon.tech/), Supabase, or local Postgres)
+- An SMTP account for verification & friend request emails (e.g., Gmail App Password, Resend SMTP, SendGrid, or Mailgun)
 
-3. Run the development server:
-```bash
-pnpm dev
-```
+### Local Setup
 
-4. Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. **Clone the repository**
+
+   ```bash
+   git clone https://github.com/cole-dexter/bro-app.git
+   cd bro-app
+   ```
+
+2. **Install dependencies**
+
+   ```bash
+   npm install
+   ```
+
+3. **Configure environment variables**
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+   Fill in your database, auth secret, and SMTP credentials in `.env.local`:
+
+   | Variable | Description |
+   | --- | --- |
+   | `POSTGRES_URL` | PostgreSQL connection string |
+   | `AUTH_SECRET` | Random secret (`openssl rand -base64 32`) |
+   | `NEXT_PUBLIC_APP_URL` | Base URL of your deployment (e.g., `http://localhost:3000`) |
+   | `SMTP_HOST` | SMTP server host (e.g., `smtp.gmail.com`) |
+   | `SMTP_PORT` | SMTP port (`587` or `465`) |
+   | `SMTP_USER` | SMTP username |
+   | `SMTP_PASS` | SMTP password / app password |
+   | `SMTP_FROM` | Sender address for outgoing emails |
+
+4. **Run the development server**
+
+   ```bash
+   npm run dev
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000) in your browser. Database tables are automatically created on first use.
 
 ## Database Schema
 
-The application automatically creates the following tables:
+Bro uses four PostgreSQL tables managed automatically via `app/db.ts`:
 
-### User Table
-- `id`: Primary key
-- `email`: User's email address
-- `username`: Unique username (3-32 characters)
-- `password`: Hashed password
-- `emailVerified`: Boolean indicating if email is verified
+- **`User`** — `id`, `email`, `username` (unique, 3–32 chars), `password` (bcrypt hash), `emailVerified`, `displayName`, `bio`, `profileImageUrl`
+- **`VerificationCode`** — `id`, `email`, `code` (6-digit), `used`, `expiresAt`
+- **`FriendRequest`** — `id`, `fromUserId`, `toUserId`, `status` (`pending` | `accepted` | `declined`), `createdAt`, `updatedAt`
+- **`BroMessage`** — `id`, `fromUserId`, `toUserId`, `createdAt`
 
-### VerificationCode Table
-- `id`: Primary key
-- `email`: Email address
-- `code`: 6-digit verification code
-- `used`: Boolean indicating if code has been used
-- `expiresAt`: Timestamp when code expires (10 minutes)
+## API Overview
 
-## API Endpoints
+| Endpoint | Methods | Description |
+| --- | --- | --- |
+| `/api/auth/signin` | `POST` | Authenticate with email or username + password |
+| `/api/auth/signout` | `POST` | Clear session cookies |
+| `/api/send-verification` | `POST` | Generate and email a 6-digit verification code |
+| `/api/verify-email` | `POST` | Verify an account using a 6-digit code |
+| `/api/profile` | `GET`, `PUT` | Fetch or update the signed-in user's profile |
+| `/api/profile/[username]` | `GET` | Fetch a user's public profile |
+| `/api/upload-profile-image-file` | `POST` | Upload a profile image file (up to 5MB) |
+| `/api/search-users` | `GET` | Search verified users by username or email (`?q=`) |
+| `/api/friend-requests` | `GET`, `POST` | List requests or `send`, `accept`, `decline`, `cancel`, `unfriend` |
+| `/api/friends` | `GET` | List accepted friends and last Bro timestamps |
+| `/api/send-bro` | `POST` | Send a Bro to an accepted friend |
+| `/api/activity` | `GET` | Fetch combined Bros and friend request activity |
 
-- `POST /api/send-verification`: Send verification email
-- `POST /api/verify-email`: Verify email with code
+## Deployment
 
-## Learn More
+Deploy easily on [Vercel](https://vercel.com/):
 
-To learn more about Next.js, take a look at the following resources:
+1. Import the repository into Vercel.
+2. Connect a PostgreSQL database (such as Neon) and add the environment variables from `.env.example`.
+3. Deploy.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Contributing
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+Contributions, bug reports, and ideas are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+
+## License
+
+This project is open source under the [MIT License](LICENSE).

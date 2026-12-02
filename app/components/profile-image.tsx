@@ -16,6 +16,22 @@ interface ProfileImageProps {
   navigateToProfile?: boolean;
 }
 
+const sizeMap = {
+  sm: { classes: 'w-8 h-8 text-xs', px: 32 },
+  md: { classes: 'w-10 h-10 text-sm', px: 40 },
+  lg: { classes: 'w-12 h-12 text-base', px: 48 },
+  xl: { classes: 'w-20 h-20 text-xl', px: 80 },
+};
+
+const avatarColors = [
+  'bg-[#111215]',
+  'bg-[#3d424d]',
+  'bg-[#73644c]',
+  'bg-[#4f5d52]',
+  'bg-[#6b4e3d]',
+  'bg-[#2f3c4f]',
+];
+
 export default function ProfileImage({
   src,
   alt,
@@ -31,19 +47,10 @@ export default function ProfileImage({
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const router = useRouter();
 
-  const sizeClasses = {
-    sm: 'w-8 h-8 text-xs',
-    md: 'w-10 h-10 text-sm',
-    lg: 'w-12 h-12 text-base',
-    xl: 'w-16 h-16 text-lg',
-  };
-
   useEffect(() => {
     if (src) {
       setImageError(false);
-      const timestamp = Date.now();
-      const cacheBustedSrc = src.includes('data:') ? src : `${src}?t=${timestamp}`;
-      setImageSrc(cacheBustedSrc);
+      setImageSrc(src);
     } else {
       setImageSrc(null);
     }
@@ -57,9 +64,12 @@ export default function ProfileImage({
     }
   };
 
-  const baseClasses = `rounded-full flex items-center justify-center font-semibold text-white overflow-hidden ${
-    clickable || navigateToProfile ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''
-  } ${sizeClasses[size]} ${className}`;
+  const { classes, px } = sizeMap[size];
+  const isInteractive = clickable || (navigateToProfile && Boolean(username));
+
+  const baseClasses = `shrink-0 rounded-full flex items-center justify-center font-bold text-white overflow-hidden ring-2 ring-white ${
+    isInteractive ? 'cursor-pointer hover:opacity-85 transition-opacity' : ''
+  } ${classes} ${className}`;
 
   if (imageSrc && !imageError) {
     return (
@@ -67,44 +77,31 @@ export default function ProfileImage({
         <Image
           src={imageSrc}
           alt={alt}
-          width={parseInt(sizeClasses[size].split(' ')[0]) * 4}
-          height={parseInt(sizeClasses[size].split(' ')[0]) * 4}
+          width={px}
+          height={px}
           className="h-full w-full object-cover"
           onError={() => setImageError(true)}
-          unoptimized={imageSrc.includes('data:')}
+          unoptimized={imageSrc.includes('data:') || imageSrc.startsWith('http')}
         />
       </div>
     );
   }
 
   const getInitials = () => {
-    if (fallbackText) {
-      return fallbackText.substring(0, 2).toUpperCase();
-    }
-
-    const words = alt.split(' ');
+    const source = (fallbackText || alt || 'BR').trim();
+    const words = source.split(/\s+/);
     if (words.length >= 2) {
       return (words[0][0] + words[words.length - 1][0]).toUpperCase();
     }
-    return alt.substring(0, 2).toUpperCase();
+    return source.substring(0, 2).toUpperCase();
   };
 
   const getBackgroundColor = () => {
-    const colors = [
-      'bg-teal-600',
-      'bg-slate-700',
-      'bg-emerald-700',
-      'bg-cyan-700',
-      'bg-stone-700',
-      'bg-zinc-700',
-    ];
-
     let hash = 0;
     for (let i = 0; i < alt.length; i++) {
       hash = alt.charCodeAt(i) + ((hash << 5) - hash);
     }
-
-    return colors[Math.abs(hash) % colors.length];
+    return avatarColors[Math.abs(hash) % avatarColors.length];
   };
 
   return (

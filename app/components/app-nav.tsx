@@ -29,44 +29,49 @@ export default function AppNav({
   const label = username || email || 'you';
 
   return (
-    <nav className="sticky top-0 z-40 border-b border-[var(--mist)]/70 bg-white/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[var(--mist)] bg-[var(--paper)]/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3">
         <div className="flex items-center gap-6">
           <Link href="/protected" className="flex items-center gap-2">
             <Image
               src="/logo/logo_black_small.png"
               alt="Bro"
-              width={88}
-              height={28}
-              className="h-7 w-auto"
+              width={92}
+              height={30}
+              className="h-8 w-auto"
               priority
             />
           </Link>
-          <div className="hidden items-center gap-1 sm:flex">
+
+          <nav className="hidden items-center gap-1 sm:flex" aria-label="Primary">
             {links.map((link) => {
               const active = pathname === link.href;
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
                     active
-                      ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)]'
-                      : 'text-[var(--ink-soft)] hover:bg-[var(--mist)]/50'
+                      ? 'bg-[var(--ink)] text-white'
+                      : 'text-[var(--ink-soft)] hover:bg-[var(--paper-subtle)] hover:text-[var(--ink)]'
                   }`}
                 >
                   {link.label}
                 </Link>
               );
             })}
-          </div>
+          </nav>
         </div>
 
         {showUser && (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <Link
               href="/profile"
-              className="flex items-center gap-2 rounded-xl px-2 py-1 transition-colors hover:bg-[var(--mist)]/40"
+              className={`flex items-center gap-2 rounded-xl px-2 py-1 transition-colors ${
+                pathname === '/profile'
+                  ? 'bg-[var(--accent-soft)]'
+                  : 'hover:bg-[var(--paper-subtle)]'
+              }`}
             >
               <ProfileImage
                 src={profileImageUrl}
@@ -74,8 +79,8 @@ export default function AppNav({
                 size="sm"
                 fallbackText={label}
               />
-              <span className="hidden text-sm font-medium text-[var(--ink-soft)] md:inline">
-                {label}
+              <span className="hidden text-sm font-semibold text-[var(--ink)] md:inline">
+                @{label}
               </span>
             </Link>
             <SignOutButton />
@@ -83,24 +88,27 @@ export default function AppNav({
         )}
       </div>
 
-      <div className="flex gap-1 overflow-x-auto border-t border-[var(--mist)]/50 px-4 py-2 sm:hidden">
+      <nav
+        className="flex gap-1.5 overflow-x-auto border-t border-[var(--mist)]/70 px-4 py-2 sm:hidden"
+        aria-label="Mobile"
+      >
         {links.map((link) => {
           const active = pathname === link.href;
           return (
             <Link
               key={link.href}
               href={link.href}
-              className={`whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium ${
+              className={`flex-1 whitespace-nowrap rounded-xl px-3 py-2 text-center text-sm font-semibold transition-colors ${
                 active
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)]'
-                  : 'text-[var(--ink-soft)]'
+                  ? 'bg-[var(--ink)] text-white'
+                  : 'text-[var(--ink-soft)] hover:bg-[var(--paper-subtle)]'
               }`}
             >
               {link.label}
             </Link>
           );
         })}
-      </div>
-    </nav>
+      </nav>
+    </header>
   );
 }

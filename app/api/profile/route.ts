@@ -97,8 +97,7 @@ export async function PUT(request: NextRequest) {
         );
       }
 
-      const result = await updateUserProfile(userInfo.id, { bio, displayName });
-      console.log('Profile updated:', result);
+      await updateUserProfile(userInfo.id, { bio, displayName });
 
       return NextResponse.json({
         success: true,
@@ -125,8 +124,7 @@ export async function PUT(request: NextRequest) {
         );
       }
 
-      const result = await updateUserProfile(userInfo.id, { username: newUsername });
-      console.log('Username changed:', result);
+      await updateUserProfile(userInfo.id, { username: newUsername });
 
       return NextResponse.json({
         success: true,
@@ -153,8 +151,7 @@ export async function PUT(request: NextRequest) {
         );
       }
 
-      const result = await updateUserEmail(userInfo.id, newEmail);
-      console.log('Email changed:', result);
+      await updateUserEmail(userInfo.id, newEmail);
 
       return NextResponse.json({
         success: true,
@@ -183,8 +180,7 @@ export async function PUT(request: NextRequest) {
         );
       }
 
-      const result = await updateUserProfile(userInfo.id, { profileImageUrl });
-      console.log('Profile image updated:', result);
+      await updateUserProfile(userInfo.id, { profileImageUrl });
 
       return NextResponse.json({
         success: true,

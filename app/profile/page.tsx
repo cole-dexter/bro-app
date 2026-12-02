@@ -3,6 +3,10 @@ import { redirect } from 'next/navigation';
 import ProfileForm from './profile-form';
 import AppNav from '../components/app-nav';
 
+export const metadata = {
+  title: 'Profile',
+};
+
 export default async function ProfilePage() {
   const cookieStore = cookies();
   const userInfoCookie = cookieStore.get('user-info');
@@ -26,23 +30,21 @@ export default async function ProfilePage() {
         profileImageUrl={userInfo.profileImageUrl}
       />
 
-      <div className="mx-auto max-w-2xl px-5 py-10">
+      <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-10">
         <div className="mb-8 fade-up">
-          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-[var(--accent-strong)]">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent-strong)]">
             Profile
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
+          <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-[var(--ink)] sm:text-4xl">
             Your profile
           </h1>
-          <p className="mt-2 text-[var(--ink-soft)]">
+          <p className="mt-1.5 text-sm text-[var(--ink-soft)] sm:text-base">
             Update how friends see you on Bro.
           </p>
         </div>
 
-        <div className="surface rounded-[1.5rem] p-6 sm:p-8 fade-up-delay">
-          <ProfileForm currentUserId={userInfo.id} />
-        </div>
-      </div>
+        <ProfileForm currentUserId={userInfo.id} />
+      </main>
     </div>
   );
 }

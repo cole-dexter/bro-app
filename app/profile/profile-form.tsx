@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import ProfileImage from '../components/profile-image';
 import ImageUpload from '../components/image-upload';
 
@@ -24,8 +25,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'success' | 'error' | ''>('');
-  
-  // Form states
+
   const [bio, setBio] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [newUsername, setNewUsername] = useState('');
@@ -53,7 +53,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
         setMessage(data.error || 'Failed to load profile. Please try again.');
         setMessageType('error');
       }
-    } catch (error) {
+    } catch {
       setMessage('An error occurred while loading profile. Please try again.');
       setMessageType('error');
     } finally {
@@ -68,28 +68,24 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
     try {
       const response = await fetch('/api/profile', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'updateProfile',
-          data: { bio, displayName }
+          data: { bio, displayName },
         }),
       });
 
       const data = await response.json();
 
       if (response.ok) {
-        setMessage('Profile updated successfully!');
+        setMessage('Profile updated.');
         setMessageType('success');
-        setShowUsernameForm(false);
-        setShowEmailForm(false);
-        setShowImageForm(false);
+        setProfile((prev) => (prev ? { ...prev, bio, displayName } : prev));
       } else {
-        setMessage(data.error || 'Failed to update profile. Please try again.');
+        setMessage(data.error || 'Failed to update profile.');
         setMessageType('error');
       }
-    } catch (error) {
+    } catch {
       setMessage('An error occurred. Please try again.');
       setMessageType('error');
     } finally {
@@ -106,29 +102,26 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
     try {
       const response = await fetch('/api/profile', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'changeUsername',
-          data: { newUsername: newUsername.trim() }
+          data: { newUsername: newUsername.trim() },
         }),
       });
 
       const data = await response.json();
 
       if (response.ok) {
-        setMessage('Username changed successfully!');
+        setMessage('Username updated.');
         setMessageType('success');
         setShowUsernameForm(false);
         setNewUsername('');
-        // Refresh profile to show new username
-        setTimeout(() => fetchProfile(), 1000);
+        await fetchProfile();
       } else {
-        setMessage(data.error || 'Failed to change username. Please try again.');
+        setMessage(data.error || 'Failed to change username.');
         setMessageType('error');
       }
-    } catch (error) {
+    } catch {
       setMessage('An error occurred. Please try again.');
       setMessageType('error');
     } finally {
@@ -145,29 +138,26 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
     try {
       const response = await fetch('/api/profile', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'changeEmail',
-          data: { newEmail: newEmail.trim() }
+          data: { newEmail: newEmail.trim() },
         }),
       });
 
       const data = await response.json();
 
       if (response.ok) {
-        setMessage('Email changed successfully! Please verify your new email address.');
+        setMessage('Email updated. Please verify your new email address.');
         setMessageType('success');
-        setShowImageForm(false);
+        setShowEmailForm(false);
         setNewEmail('');
-        // Refresh profile to show new email
-        setTimeout(() => fetchProfile(), 1000);
+        await fetchProfile();
       } else {
-        setMessage(data.error || 'Failed to change email. Please try again.');
+        setMessage(data.error || 'Failed to change email.');
         setMessageType('error');
       }
-    } catch (error) {
+    } catch {
       setMessage('An error occurred. Please try again.');
       setMessageType('error');
     } finally {
@@ -184,29 +174,26 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
     try {
       const response = await fetch('/api/profile', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ action: 'updateProfileImage', data: { profileImageUrl: newProfileImageUrl.trim() } }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'updateProfileImage',
+          data: { profileImageUrl: newProfileImageUrl.trim() },
+        }),
       });
 
       const data = await response.json();
 
       if (response.ok) {
-        setMessage('Profile image updated successfully!');
+        setMessage('Profile photo updated.');
         setMessageType('success');
         setShowImageForm(false);
         setNewProfileImageUrl('');
-        
-        // Force a page refresh to update all profile images across the site
-        setTimeout(() => {
-          window.location.reload();
-        }, 1000);
+        setTimeout(() => window.location.reload(), 800);
       } else {
-        setMessage(data.error || 'Failed to update profile image. Please try again.');
+        setMessage(data.error || 'Failed to update profile photo.');
         setMessageType('error');
       }
-    } catch (error) {
+    } catch {
       setMessage('An error occurred. Please try again.');
       setMessageType('error');
     } finally {
@@ -230,19 +217,15 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
       const data = await response.json();
 
       if (response.ok) {
-        setMessage('Profile image uploaded successfully!');
+        setMessage('Profile photo uploaded.');
         setMessageType('success');
         setShowImageForm(false);
-        
-        // Force a page refresh to update all profile images across the site
-        setTimeout(() => {
-          window.location.reload();
-        }, 1000);
+        setTimeout(() => window.location.reload(), 800);
       } else {
-        setMessage(data.error || 'Failed to upload profile image. Please try again.');
+        setMessage(data.error || 'Failed to upload profile photo.');
         setMessageType('error');
       }
-    } catch (error) {
+    } catch {
       setMessage('An error occurred. Please try again.');
       setMessageType('error');
     } finally {
@@ -252,345 +235,380 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
 
   if (isLoading) {
     return (
-      <div className="text-center py-12">
-        <div className="w-16 h-16 bg-blue-200 rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse">
-          <span className="text-blue-600 text-2xl">⏳</span>
+      <div className="space-y-5">
+        <div className="surface rounded-[1.5rem] p-6 space-y-4">
+          <div className="skeleton mx-auto h-20 w-20 rounded-full" />
+          <div className="skeleton mx-auto h-6 w-40" />
         </div>
-        <p className="text-gray-600">Loading your profile...</p>
+        <div className="surface rounded-[1.5rem] p-6 space-y-4">
+          <div className="skeleton h-12 w-full" />
+          <div className="skeleton h-24 w-full" />
+        </div>
       </div>
     );
   }
 
   if (!profile) {
     return (
-      <div className="text-center py-12">
-        <div className="w-16 h-16 bg-red-200 rounded-full flex items-center justify-center mx-auto mb-4">
-          <span className="text-red-600 text-2xl">❌</span>
-        </div>
-        <p className="text-gray-600">Failed to load profile. Please try again.</p>
+      <div className="surface rounded-[1.5rem] p-10 text-center">
+        <p className="font-semibold text-[var(--ink)]">
+          Unable to load your profile.
+        </p>
+        <button
+          type="button"
+          onClick={() => fetchProfile()}
+          className="btn-primary mt-4 text-sm"
+        >
+          Try again
+        </button>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      {/* Message Display */}
+    <div className="space-y-6 fade-up-delay">
+      <p className="sr-only">Profile for user {currentUserId}</p>
+
       {message && (
-        <div className={`p-4 rounded-2xl text-center ${
-          messageType === 'success' 
-            ? 'bg-green-50 border border-green-200 text-green-800' 
-            : 'bg-red-50 border border-red-200 text-red-800'
-        }`}>
+        <div
+          role="status"
+          className={`rounded-2xl px-4 py-3 text-center text-sm font-semibold ${
+            messageType === 'success'
+              ? 'bg-[var(--success-soft)] text-[var(--success)]'
+              : 'bg-[var(--danger-soft)] text-[var(--danger)]'
+          }`}
+        >
           {message}
         </div>
       )}
 
-      {/* Profile Header with Image */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20 text-center">
-        <div className="flex justify-center mb-6">
-          <ProfileImage
-            src={profile.profileImageUrl}
-            alt={profile.username || profile.email}
-            size="xl"
-            fallbackText={profile.username || profile.email}
-          />
-        </div>
-        <h2 className="text-2xl font-semibold text-gray-900 mb-2">
-          {profile.displayName || profile.username || profile.email}
-        </h2>
-        {profile.bio && (
-          <p className="text-gray-600 mb-4">{profile.bio}</p>
-        )}
-        <button
-          onClick={() => setShowImageForm(!showImageForm)}
-          className="px-4 py-2 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 transition-colors"
-        >
-          Change Profile Image
-        </button>
-      </div>
-
-      {/* Profile Image Change Form */}
-      {showImageForm && (
-        <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20">
-          <h3 className="text-2xl font-semibold text-gray-900 mb-6">Update Profile Image</h3>
-          
-          {/* Upload Method Tabs */}
-          <div className="flex space-x-1 mb-6 bg-gray-100 p-1 rounded-xl">
-            <button
-              onClick={() => setImageUploadMethod('file')}
-              className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${
-                imageUploadMethod === 'file'
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              📁 Upload File
-            </button>
-            <button
-              onClick={() => setImageUploadMethod('url')}
-              className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${
-                imageUploadMethod === 'url'
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              🔗 Image URL
-            </button>
+      {/* Identity card */}
+      <section className="surface rounded-[1.5rem] p-6 sm:p-7">
+        <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+            <ProfileImage
+              src={profile.profileImageUrl}
+              alt={profile.username || profile.email}
+              size="xl"
+              fallbackText={profile.username || profile.email}
+            />
+            <div>
+              <h2 className="text-xl font-bold text-[var(--ink)]">
+                {profile.displayName || profile.username || profile.email}
+              </h2>
+              <p className="text-sm text-[var(--ink-soft)]">@{profile.username}</p>
+              {profile.bio && (
+                <p className="mt-1.5 max-w-md text-sm text-[var(--ink-soft)]">
+                  {profile.bio}
+                </p>
+              )}
+            </div>
           </div>
 
-          {imageUploadMethod === 'file' ? (
-            /* File Upload Section */
-            <ImageUpload
-              onUpload={handleFileUpload}
-              currentImageUrl={profile.profileImageUrl}
-              size="lg"
-            />
-          ) : (
-            /* URL Input Section */
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Image URL</label>
-                <input
-                  type="url"
-                  value={newProfileImageUrl}
-                  onChange={(e) => setNewProfileImageUrl(e.target.value)}
-                  placeholder="https://example.com/image.jpg"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:border-blue-500 focus:outline-none"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  Enter a direct link to your image (JPG, PNG, GIF, WebP supported)
-                </p>
-              </div>
-              
-              {newProfileImageUrl && (
-                <div className="text-center">
-                  <p className="text-sm font-medium text-gray-700 mb-2">Preview:</p>
-                  <div className="flex justify-center">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowImageForm((v) => !v)}
+              className="btn-secondary rounded-xl px-4 py-2 text-sm"
+            >
+              {showImageForm ? 'Close photo' : 'Change photo'}
+            </button>
+            {profile.username && (
+              <Link
+                href={`/profile/${profile.username}`}
+                className="btn-ghost px-3.5 py-2 text-sm"
+              >
+                View public
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {showImageForm && (
+          <div className="mt-6 border-t border-[var(--mist)] pt-6">
+            <div className="mb-5 flex gap-1 rounded-xl bg-[var(--paper-subtle)] p-1">
+              <button
+                type="button"
+                onClick={() => setImageUploadMethod('file')}
+                className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                  imageUploadMethod === 'file'
+                    ? 'bg-white text-[var(--ink)] shadow-sm'
+                    : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
+                }`}
+              >
+                Upload file
+              </button>
+              <button
+                type="button"
+                onClick={() => setImageUploadMethod('url')}
+                className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                  imageUploadMethod === 'url'
+                    ? 'bg-white text-[var(--ink)] shadow-sm'
+                    : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
+                }`}
+              >
+                Image URL
+              </button>
+            </div>
+
+            {imageUploadMethod === 'file' ? (
+              <ImageUpload
+                onUpload={handleFileUpload}
+                currentImageUrl={profile.profileImageUrl}
+                size="md"
+              />
+            ) : (
+              <div className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="profile-image-url"
+                    className="mb-1.5 block text-sm font-semibold text-[var(--ink)]"
+                  >
+                    Image URL
+                  </label>
+                  <input
+                    id="profile-image-url"
+                    type="url"
+                    value={newProfileImageUrl}
+                    onChange={(e) => setNewProfileImageUrl(e.target.value)}
+                    placeholder="https://example.com/avatar.jpg"
+                    className="field-input"
+                  />
+                </div>
+
+                {newProfileImageUrl && (
+                  <div className="flex items-center gap-3">
                     <ProfileImage
                       src={newProfileImageUrl}
                       alt="Preview"
                       size="lg"
                       fallbackText="Preview"
                     />
+                    <span className="text-xs text-[var(--ink-soft)]">Live preview</span>
                   </div>
+                )}
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleUpdateProfileImage}
+                    disabled={isSaving || !newProfileImageUrl.trim()}
+                    className="btn-primary rounded-xl px-5 py-2.5 text-sm"
+                  >
+                    {isSaving ? 'Saving...' : 'Save photo'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowImageForm(false);
+                      setNewProfileImageUrl('');
+                    }}
+                    className="btn-ghost text-sm"
+                  >
+                    Cancel
+                  </button>
                 </div>
-              )}
-
-              <div className="flex space-x-3">
-                <button
-                  onClick={handleUpdateProfileImage}
-                  disabled={isSaving || !newProfileImageUrl.trim()}
-                  className="px-4 py-2 bg-green-600 text-white font-medium rounded-xl hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  {isSaving ? 'Saving...' : 'Save Image'}
-                </button>
-                <button
-                  onClick={() => {
-                    setShowImageForm(false);
-                    setNewProfileImageUrl('');
-                  }}
-                  className="px-4 py-2 bg-gray-600 text-white font-medium rounded-xl hover:bg-gray-700 transition-colors"
-                >
-                  Cancel
-                </button>
               </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Profile Information */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20">
-        <h2 className="text-2xl font-semibold text-gray-900 mb-6">Profile Information</h2>
-        
-        <div className="space-y-6">
-          {/* Username */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Username</label>
-            <div className="flex items-center space-x-3">
-              <input
-                type="text"
-                value={profile.username || 'No username'}
-                disabled
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-xl bg-gray-50 text-gray-500"
-              />
-              <button
-                onClick={() => setShowUsernameForm(!showUsernameForm)}
-                className="px-4 py-2 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 transition-colors"
-              >
-                Change
-              </button>
-            </div>
+            )}
           </div>
+        )}
+      </section>
 
-          {/* Username Change Form */}
-          {showUsernameForm && (
-            <div className="p-4 bg-blue-50 rounded-xl border border-blue-200">
-              <label className="block text-sm font-medium text-gray-700 mb-2">New Username</label>
-              <div className="flex space-x-3">
-                <input
-                  type="text"
-                  value={newUsername}
-                  onChange={(e) => setNewUsername(e.target.value)}
-                  placeholder="Enter new username..."
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-xl focus:border-blue-500 focus:outline-none"
-                  minLength={3}
-                  maxLength={32}
-                />
-                <button
-                  onClick={handleChangeUsername}
-                  disabled={isSaving || !newUsername.trim()}
-                  className="px-4 py-2 bg-green-600 text-white font-medium rounded-xl hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  {isSaving ? 'Saving...' : 'Save'}
-                </button>
-                <button
-                  onClick={() => {
-                    setShowUsernameForm(false);
-                    setNewUsername('');
-                  }}
-                  className="px-4 py-2 bg-gray-600 text-white font-medium rounded-xl hover:bg-gray-700 transition-colors"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
+      {/* Public details */}
+      <section className="surface rounded-[1.5rem] p-6 sm:p-7">
+        <h2 className="text-lg font-bold text-[var(--ink)]">Public details</h2>
+        <p className="mt-1 text-sm text-[var(--ink-soft)]">
+          Shown on your profile page and friend lists.
+        </p>
 
-          {/* Email */}
+        <div className="mt-5 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
-            <div className="flex items-center space-x-3">
-              <input
-                type="email"
-                value={profile.email}
-                disabled
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-xl bg-gray-50 text-gray-500"
-              />
-              <span className={`px-2 py-1 text-xs rounded-full ${
-                profile.emailVerified 
-                  ? 'bg-green-100 text-green-800' 
-                  : 'bg-yellow-100 text-yellow-800'
-              }`}>
-                {profile.emailVerified ? '✓ Verified' : '⚠ Unverified'}
-              </span>
-              <button
-                onClick={() => setShowEmailForm(!showEmailForm)}
-                className="px-4 py-2 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 transition-colors"
-              >
-                Change
-              </button>
-            </div>
-          </div>
-
-          {/* Email Change Form */}
-          {showEmailForm && (
-            <div className="p-4 bg-blue-50 rounded-xl border border-blue-200">
-              <label className="block text-sm font-medium text-gray-700 mb-2">New Email</label>
-              <div className="flex space-x-3">
-                <input
-                  type="email"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="Enter new email..."
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-xl focus:border-blue-500 focus:outline-none"
-                />
-                <button
-                  onClick={handleChangeEmail}
-                  disabled={isSaving || !newEmail.trim()}
-                  className="px-4 py-2 bg-green-600 text-white font-medium rounded-xl hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  {isSaving ? 'Saving...' : 'Save'}
-                </button>
-                <button
-                  onClick={() => {
-                    setShowEmailForm(false);
-                    setNewEmail('');
-                  }}
-                  className="px-4 py-2 bg-gray-600 text-white font-medium rounded-xl hover:bg-gray-700 transition-colors"
-                >
-                  Cancel
-                </button>
-              </div>
-              <p className="text-sm text-gray-600 mt-2">
-                Note: Changing your email will require verification of the new address.
-              </p>
-            </div>
-          )}
-
-          {/* Display Name */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Display Name</label>
+            <label
+              htmlFor="display-name"
+              className="mb-1.5 block text-sm font-semibold text-[var(--ink)]"
+            >
+              Display name
+            </label>
             <input
+              id="display-name"
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Enter display name..."
-              className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:border-blue-500 focus:outline-none"
+              placeholder="How should friends see you?"
+              className="field-input"
               maxLength={64}
             />
           </div>
 
-          {/* Bio */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Bio</label>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label htmlFor="bio" className="text-sm font-semibold text-[var(--ink)]">
+                Bio
+              </label>
+              <span className="text-xs text-[var(--ink-muted)]">{bio.length}/500</span>
+            </div>
             <textarea
+              id="bio"
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              placeholder="Tell us about yourself..."
-              rows={4}
-              className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:border-blue-500 focus:outline-none resize-none"
+              placeholder="A short line about yourself..."
+              rows={3}
+              className="field-input resize-none"
               maxLength={500}
             />
-            <p className="text-xs text-gray-500 mt-1">{bio.length}/500 characters</p>
           </div>
 
-          {/* Save Button */}
-          <div className="pt-4">
+          <div className="pt-1">
             <button
+              type="button"
               onClick={handleUpdateProfile}
               disabled={isSaving}
-              className="w-full px-6 py-3 bg-blue-600 text-white font-semibold rounded-2xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-lg hover:shadow-xl"
+              className="btn-primary w-full sm:w-auto"
             >
-              {isSaving ? 'Saving...' : 'Save Changes'}
+              {isSaving ? 'Saving...' : 'Save changes'}
             </button>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Account Security */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20">
-        <h2 className="text-2xl font-semibold text-gray-900 mb-6">Account Security</h2>
-        
-        <div className="space-y-4">
-          <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
-            <div>
-              <h3 className="font-medium text-gray-900">Email Verification</h3>
-              <p className="text-sm text-gray-600">
-                {profile.emailVerified 
-                  ? 'Your email is verified and secure' 
-                  : 'Please verify your email address to secure your account'
-                }
-              </p>
+      {/* Account & security */}
+      <section className="surface rounded-[1.5rem] p-6 sm:p-7">
+        <h2 className="text-lg font-bold text-[var(--ink)]">Account</h2>
+        <p className="mt-1 text-sm text-[var(--ink-soft)]">
+          Manage your handle and email verification.
+        </p>
+
+        <div className="mt-5 space-y-5">
+          {/* Username */}
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-[var(--ink)]">
+              Username
+            </label>
+            <div className="flex items-center gap-2.5">
+              <input
+                type="text"
+                value={profile.username || 'No username'}
+                disabled
+                className="field-input flex-1"
+              />
+              <button
+                type="button"
+                onClick={() => setShowUsernameForm((v) => !v)}
+                className="btn-secondary shrink-0 rounded-xl px-4 py-3 text-sm"
+              >
+                {showUsernameForm ? 'Close' : 'Change'}
+              </button>
             </div>
-            <span className={`px-3 py-1 text-sm rounded-full ${
-              profile.emailVerified 
-                ? 'bg-green-100 text-green-800' 
-                : 'bg-yellow-100 text-yellow-800'
-            }`}>
-              {profile.emailVerified ? 'Verified' : 'Unverified'}
-            </span>
+
+            {showUsernameForm && (
+              <div className="mt-3 rounded-2xl border border-[var(--mist)] bg-[var(--paper)] p-4">
+                <label
+                  htmlFor="new-username"
+                  className="mb-1.5 block text-xs font-semibold text-[var(--ink-soft)]"
+                >
+                  New username (3–32 characters)
+                </label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    id="new-username"
+                    type="text"
+                    value={newUsername}
+                    onChange={(e) => setNewUsername(e.target.value)}
+                    placeholder="new_handle"
+                    className="field-input flex-1 py-2.5"
+                    minLength={3}
+                    maxLength={32}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleChangeUsername}
+                    disabled={isSaving || !newUsername.trim()}
+                    className="btn-primary rounded-xl px-5 py-2.5 text-sm"
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
-          {!profile.emailVerified && (
-            <div className="p-4 bg-yellow-50 rounded-xl border border-yellow-200">
-              <p className="text-sm text-yellow-800">
-                <strong>Action Required:</strong> Please check your email and click the verification link to secure your account.
-              </p>
+          {/* Email */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="text-sm font-semibold text-[var(--ink)]">Email</label>
+              <span
+                className={`chip ${
+                  profile.emailVerified
+                    ? 'bg-[var(--success-soft)] text-[var(--success)]'
+                    : 'bg-[var(--accent-soft)] text-[var(--ink)]'
+                }`}
+              >
+                {profile.emailVerified ? 'Verified' : 'Unverified'}
+              </span>
             </div>
-          )}
+
+            <div className="flex items-center gap-2.5">
+              <input
+                type="email"
+                value={profile.email}
+                disabled
+                className="field-input flex-1"
+              />
+              <button
+                type="button"
+                onClick={() => setShowEmailForm((v) => !v)}
+                className="btn-secondary shrink-0 rounded-xl px-4 py-3 text-sm"
+              >
+                {showEmailForm ? 'Close' : 'Change'}
+              </button>
+            </div>
+
+            {showEmailForm && (
+              <div className="mt-3 rounded-2xl border border-[var(--mist)] bg-[var(--paper)] p-4">
+                <label
+                  htmlFor="new-email"
+                  className="mb-1.5 block text-xs font-semibold text-[var(--ink-soft)]"
+                >
+                  New email address
+                </label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    id="new-email"
+                    type="email"
+                    value={newEmail}
+                    onChange={(e) => setNewEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="field-input flex-1 py-2.5"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleChangeEmail}
+                    disabled={isSaving || !newEmail.trim()}
+                    className="btn-primary rounded-xl px-5 py-2.5 text-sm"
+                  >
+                    Save
+                  </button>
+                </div>
+                <p className="mt-2 text-xs text-[var(--ink-soft)]">
+                  Changing your email requires re-verifying the new address.
+                </p>
+              </div>
+            )}
+
+            {!profile.emailVerified && (
+              <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-sm text-[var(--ink)]">
+                <span>Your email is not verified yet.</span>
+                <Link
+                  href={`/verify-email?email=${encodeURIComponent(profile.email)}`}
+                  className="shrink-0 font-bold underline"
+                >
+                  Verify now
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
