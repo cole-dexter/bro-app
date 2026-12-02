@@ -1,10 +1,13 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { cookies, headers } from 'next/headers';
+import { cookies } from 'next/headers';
+import { getUserByUsername } from 'app/db';
 import ProfileImage from '../../components/profile-image';
 import FriendActions from '../../components/friend-actions';
 import AppNav from '../../components/app-nav';
+
+export const dynamic = 'force-dynamic';
 
 interface PublicProfilePageProps {
   params: {
@@ -12,37 +15,20 @@ interface PublicProfilePageProps {
   };
 }
 
-async function getUserByUsername(username: string) {
-  try {
-    const headersList = headers();
-    const host = headersList.get('host');
-    const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-    const baseUrl = `${protocol}://${host}`;
-
-    const response = await fetch(`${baseUrl}/api/profile/${username}`, {
-      cache: 'no-store',
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error('Error fetching user profile:', error);
-    return null;
-  }
-}
-
 export default async function PublicProfilePage({ params }: PublicProfilePageProps) {
   const { username } = params;
-  const userData = await getUserByUsername(username);
 
-  if (!userData || !userData.profile) {
-    notFound();
+  let profile = null;
+  try {
+    const users = await getUserByUsername(decodeURIComponent(username));
+    profile = users[0] ?? null;
+  } catch (error) {
+    console.error('Error fetching public profile:', error);
   }
 
-  const profile = userData.profile;
+  if (!profile) {
+    notFound();
+  }
 
   const cookieStore = cookies();
   const userInfoCookie = cookieStore.get('user-info');
@@ -73,7 +59,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
         />
       ) : (
         <header className="border-b border-[var(--mist)] bg-[var(--paper)]/90 backdrop-blur-md">
-          <nav className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+          <nav className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
             <Link href="/">
               <Image
                 src="/logo/logo_black_small.png"
@@ -91,18 +77,22 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
         </header>
       )}
 
-      <main className="mx-auto w-full max-w-xl flex-1 px-5 py-12">
-        <div className="surface rounded-[1.75rem] p-8 text-center fade-up">
+      <main
+        className={`mx-auto w-full max-w-xl flex-1 px-4 pt-8 sm:px-6 sm:pt-12 ${
+          currentUser ? 'pb-24 sm:pb-12' : 'pb-12'
+        }`}
+      >
+        <div className="surface rounded-[1.75rem] p-6 text-center fade-up sm:p-8">
           <div className="mb-5 flex justify-center">
             <ProfileImage
               src={profile.profileImageUrl}
-              alt={profile.username || profile.email}
+              alt={profile.username || profile.email || 'User'}
               size="xl"
-              fallbackText={profile.username || profile.email}
+              fallbackText={profile.username || profile.email || 'BR'}
             />
           </div>
 
-          <h1 className="text-3xl font-bold tracking-tight text-[var(--ink)]">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
             {profile.displayName || profile.username || profile.email}
           </h1>
 
@@ -137,7 +127,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
 
           {isOwnProfile && (
             <div className="mt-6">
-              <Link href="/profile" className="btn-secondary text-sm">
+              <Link href="/profile" className="btn-secondary min-h-[44px] text-sm">
                 Edit profile
               </Link>
             </div>
@@ -147,7 +137,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
             <div className="mt-6">
               <FriendActions
                 targetUserId={String(profile.id)}
-                targetUsername={profile.username || profile.email}
+                targetUsername={profile.username || profile.email || 'friend'}
                 currentUserId={currentUserId!}
               />
             </div>

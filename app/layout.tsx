@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Outfit, Manrope } from 'next/font/google';
 import './globals.css';
 import { Analytics } from '@vercel/analytics/next';
@@ -16,6 +16,13 @@ const body = Manrope({
 });
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://bro-app-seven.vercel.app';
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#faf8f4',
+};
 
 export const metadata: Metadata = {
   title: {

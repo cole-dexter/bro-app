@@ -133,7 +133,7 @@ export default function BroDemo() {
                 <button
                   type="button"
                   onClick={() => handleTapBro(friend)}
-                  className="btn-accent rounded-xl px-5 py-2 text-sm"
+                  className="btn-accent min-h-[44px] rounded-xl px-5 py-2 text-sm"
                 >
                   {isPopping ? 'Sent!' : 'Bro'}
                 </button>

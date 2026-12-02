@@ -1,8 +1,48 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { pgTable, serial, varchar, boolean, timestamp, text, integer } from 'drizzle-orm/pg-core';
-import { eq, or, and, desc } from 'drizzle-orm';
+import { eq, or, and, desc, inArray } from 'drizzle-orm';
 import postgres from 'postgres';
 import { genSaltSync, hashSync } from 'bcrypt-ts';
+
+const usersTable = pgTable('User', {
+  id: serial('id').primaryKey(),
+  email: varchar('email', { length: 64 }),
+  username: varchar('username', { length: 32 }),
+  password: varchar('password', { length: 64 }),
+  emailVerified: boolean('emailVerified').default(false),
+  bio: text('bio'),
+  displayName: varchar('displayName', { length: 64 }),
+  profileImageUrl: text('profileImageUrl'),
+});
+
+const verificationCodesTable = pgTable('VerificationCode', {
+  id: serial('id').primaryKey(),
+  email: varchar('email', { length: 64 }),
+  code: varchar('code', { length: 6 }),
+  used: boolean('used').default(false),
+  expiresAt: timestamp('expiresAt'),
+});
+
+const friendRequestsTable = pgTable('FriendRequest', {
+  id: serial('id').primaryKey(),
+  fromUserId: integer('fromUserId').notNull(),
+  toUserId: integer('toUserId').notNull(),
+  status: varchar('status', { length: 20 }).default('pending'),
+  createdAt: timestamp('createdAt').defaultNow(),
+  updatedAt: timestamp('updatedAt').defaultNow(),
+});
+
+const broMessagesTable = pgTable('BroMessage', {
+  id: serial('id').primaryKey(),
+  fromUserId: integer('fromUserId').notNull(),
+  toUserId: integer('toUserId').notNull(),
+  createdAt: timestamp('createdAt').defaultNow(),
+});
+
+let userTableReady: Promise<typeof usersTable> | null = null;
+let verificationTableReady: Promise<typeof verificationCodesTable> | null = null;
+let friendRequestsTableReady: Promise<typeof friendRequestsTable> | null = null;
+let broMessagesTableReady: Promise<typeof broMessagesTable> | null = null;
 
 /**
  * Database Connection Manager
@@ -449,14 +489,33 @@ export async function getFriends(userId: number) {
       index === self.findIndex(f => f.id === friend.id)
     );
 
-  const friendsWithLastBro = await Promise.all(
-    uniqueFriends.map(async (friend) => ({
-      ...friend,
-      lastBroAt: await getLastBroBetweenUsers(userId, friend.id),
-    }))
-  );
+  if (uniqueFriends.length === 0) {
+    return [];
+  }
 
-  return friendsWithLastBro;
+  const broMessages = await ensureBroMessagesTableExists();
+  const recentBros = await db
+    .select({
+      fromUserId: broMessages.fromUserId,
+      toUserId: broMessages.toUserId,
+      createdAt: broMessages.createdAt,
+    })
+    .from(broMessages)
+    .where(or(eq(broMessages.fromUserId, userId), eq(broMessages.toUserId, userId)))
+    .orderBy(desc(broMessages.createdAt));
+
+  const lastBroByFriend = new Map<number, Date>();
+  for (const bro of recentBros) {
+    const otherId = bro.fromUserId === userId ? bro.toUserId : bro.fromUserId;
+    if (!lastBroByFriend.has(otherId) && bro.createdAt) {
+      lastBroByFriend.set(otherId, bro.createdAt);
+    }
+  }
+
+  return uniqueFriends.map((friend) => ({
+    ...friend,
+    lastBroAt: lastBroByFriend.get(friend.id) ?? null,
+  }));
 }
 
 // Bro Messages functions
@@ -579,28 +638,48 @@ export async function getAcceptedFriendRelationships(userId: number) {
     ))
     .orderBy(desc(friendRequests.updatedAt));
 
-  // Now get the details for the other user (toUser) for each relationship
-  const relationshipsWithBothUsers = await Promise.all(
-    relationships.map(async (rel) => {
-      const otherUserId = rel.fromUserId === userId ? rel.toUserId : rel.fromUserId;
-      const otherUser = await getUserById(otherUserId);
-      
-      return {
-        ...rel,
-        toUser: otherUser[0] || {
-          id: otherUserId,
-          username: 'Unknown User',
-          email: '',
-          emailVerified: false,
-          bio: null,
-          displayName: null,
-          profileImageUrl: null
-        }
-      };
-    })
+  if (relationships.length === 0) {
+    return [];
+  }
+
+  const otherUserIds = Array.from(
+    new Set(
+      relationships.map((rel) =>
+        rel.fromUserId === userId ? rel.toUserId : rel.fromUserId
+      )
+    )
   );
 
-  return relationshipsWithBothUsers;
+  const otherUsers = await db
+    .select({
+      id: users.id,
+      username: users.username,
+      email: users.email,
+      emailVerified: users.emailVerified,
+      bio: users.bio,
+      displayName: users.displayName,
+      profileImageUrl: users.profileImageUrl,
+    })
+    .from(users)
+    .where(inArray(users.id, otherUserIds));
+
+  const otherUserMap = new Map(otherUsers.map((u) => [u.id, u]));
+
+  return relationships.map((rel) => {
+    const otherUserId = rel.fromUserId === userId ? rel.toUserId : rel.fromUserId;
+    return {
+      ...rel,
+      toUser: otherUserMap.get(otherUserId) || {
+        id: otherUserId,
+        username: 'Unknown User',
+        email: '',
+        emailVerified: false,
+        bio: null,
+        displayName: null,
+        profileImageUrl: null,
+      },
+    };
+  });
 }
 
 export async function getAllActivity(userId: number) {
@@ -650,248 +729,95 @@ export async function getAllActivity(userId: number) {
   return allActivity;
 }
 
-async function ensureTableExists() {
-  const { client } = getClient();
-  const result = await client`
-    SELECT EXISTS (
-      SELECT FROM information_schema.tables 
-      WHERE table_schema = 'public' 
-      AND table_name = 'User'
-    );`;
-
-  if (!result[0].exists) {
-    await client`
-      CREATE TABLE "User" (
-        id SERIAL PRIMARY KEY,
-        email VARCHAR(64),
-        username VARCHAR(32) UNIQUE,
-        password VARCHAR(64),
-        "emailVerified" BOOLEAN DEFAULT FALSE,
-        bio TEXT,
-        "displayName" VARCHAR(64),
-        "profileImageUrl" TEXT
-      );`;
-  } else {
-    // Check if emailVerified column exists, if not add it
-    const emailVerifiedExists = await client`
-      SELECT EXISTS (
-        SELECT FROM information_schema.columns 
-        WHERE table_schema = 'public' 
-        AND table_name = 'User' 
-        AND column_name = 'emailVerified'
-      );`;
-    
-    if (!emailVerifiedExists[0].exists) {
+function ensureTableExists(): Promise<typeof usersTable> {
+  if (!userTableReady) {
+    userTableReady = (async () => {
+      const { client } = getClient();
       await client`
-        ALTER TABLE "User" 
-        ADD COLUMN "emailVerified" BOOLEAN DEFAULT FALSE;`;
-    }
-
-    // Check if username column exists, if not add it
-    const usernameExists = await client`
-      SELECT EXISTS (
-        SELECT FROM information_schema.columns 
-        WHERE table_schema = 'public' 
-        AND table_name = 'User' 
-        AND column_name = 'username'
-      );`;
-    
-    if (!usernameExists[0].exists) {
-      await client`
-        ALTER TABLE "User" 
-        ADD COLUMN username VARCHAR(32) UNIQUE;`;
-    }
-
-    // Check if bio column exists, if not add it
-    const bioExists = await client`
-      SELECT EXISTS (
-        SELECT FROM information_schema.columns 
-        WHERE table_schema = 'public' 
-        AND table_name = 'User' 
-        AND column_name = 'bio'
-      );`;
-    
-    if (!bioExists[0].exists) {
-      await client`
-        ALTER TABLE "User" 
-        ADD COLUMN bio TEXT;`;
-    }
-
-    // Check if displayName column exists, if not add it
-    const displayNameExists = await client`
-      SELECT EXISTS (
-        SELECT FROM information_schema.columns 
-        WHERE table_schema = 'public' 
-        AND table_name = 'User' 
-        AND column_name = 'displayName'
-      );`;
-    
-    if (!displayNameExists[0].exists) {
-      await client`
-        ALTER TABLE "User" 
-        ADD COLUMN "displayName" VARCHAR(64);`;
-    }
-
-    // Check if profileImageUrl column exists, if not add it
-    const profileImageUrlExists = await client`
-      SELECT EXISTS (
-        SELECT FROM information_schema.columns
-        WHERE table_schema = 'public'
-        AND table_name = 'User'
-        AND column_name = 'profileImageUrl'
-      );`;
-
-    if (!profileImageUrlExists[0].exists) {
-      await client`
-        ALTER TABLE "User"
-        ADD COLUMN "profileImageUrl" TEXT;`;
-    } else {
-      // Check if we need to change the column type to TEXT
-      const columnInfo = await client`
-        SELECT data_type 
-        FROM information_schema.columns 
-        WHERE table_schema = 'public' 
-        AND table_name = 'User' 
-        AND column_name = 'profileImageUrl';`;
-      
-      if (columnInfo[0]?.data_type !== 'text') {
-        await client`
-          ALTER TABLE "User" 
-          ALTER COLUMN "profileImageUrl" TYPE TEXT;`;
-      }
-    }
+        CREATE TABLE IF NOT EXISTS "User" (
+          id SERIAL PRIMARY KEY,
+          email VARCHAR(64),
+          username VARCHAR(32) UNIQUE,
+          password VARCHAR(64),
+          "emailVerified" BOOLEAN DEFAULT FALSE,
+          bio TEXT,
+          "displayName" VARCHAR(64),
+          "profileImageUrl" TEXT
+        );`;
+      await client`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "emailVerified" BOOLEAN DEFAULT FALSE;`;
+      await client`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS username VARCHAR(32) UNIQUE;`;
+      await client`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS bio TEXT;`;
+      await client`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "displayName" VARCHAR(64);`;
+      await client`ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "profileImageUrl" TEXT;`;
+      return usersTable;
+    })().catch((err) => {
+      userTableReady = null;
+      throw err;
+    });
   }
-
-  const table = pgTable('User', {
-    id: serial('id').primaryKey(),
-    email: varchar('email', { length: 64 }),
-    username: varchar('username', { length: 32 }),
-    password: varchar('password', { length: 64 }),
-    emailVerified: boolean('emailVerified').default(false),
-    bio: text('bio'),
-    displayName: varchar('displayName', { length: 64 }),
-    profileImageUrl: text('profileImageUrl'), // Changed to TEXT for unlimited size
-  });
-
-  return table;
+  return userTableReady;
 }
 
-async function ensureVerificationTableExists() {
-  const { client } = getClient();
-  const result = await client`
-    SELECT EXISTS (
-      SELECT FROM information_schema.tables 
-      WHERE table_schema = 'public' 
-      AND table_name = 'VerificationCode'
-    );`;
-
-  if (!result[0].exists) {
-    await client`
-      CREATE TABLE "VerificationCode" (
-        id SERIAL PRIMARY KEY,
-        email VARCHAR(64),
-        code VARCHAR(6),
-        used BOOLEAN DEFAULT FALSE,
-        "expiresAt" TIMESTAMP
-      );`;
-  } else {
-    // Check if expiresAt column exists, if not add it
-    const expiresAtExists = await client`
-      SELECT EXISTS (
-        SELECT FROM information_schema.columns 
-        WHERE table_schema = 'public' 
-        AND table_name = 'VerificationCode' 
-        AND column_name = 'expiresAt'
-      );`;
-    
-    if (!expiresAtExists[0].exists) {
+function ensureVerificationTableExists(): Promise<typeof verificationCodesTable> {
+  if (!verificationTableReady) {
+    verificationTableReady = (async () => {
+      const { client } = getClient();
       await client`
-        ALTER TABLE "VerificationCode" 
-        ADD COLUMN "expiresAt" TIMESTAMP;`;
-    }
+        CREATE TABLE IF NOT EXISTS "VerificationCode" (
+          id SERIAL PRIMARY KEY,
+          email VARCHAR(64),
+          code VARCHAR(6),
+          used BOOLEAN DEFAULT FALSE,
+          "expiresAt" TIMESTAMP
+        );`;
+      await client`ALTER TABLE "VerificationCode" ADD COLUMN IF NOT EXISTS "expiresAt" TIMESTAMP;`;
+      return verificationCodesTable;
+    })().catch((err) => {
+      verificationTableReady = null;
+      throw err;
+    });
   }
-
-  const table = pgTable('VerificationCode', {
-    id: serial('id').primaryKey(),
-    email: varchar('email', { length: 64 }),
-    code: varchar('code', { length: 6 }),
-    used: boolean('used').default(false),
-    expiresAt: timestamp('expiresAt'),
-  });
-
-  return table;
+  return verificationTableReady;
 }
 
-async function ensureFriendRequestsTableExists() {
-  const { client } = getClient();
-  const result = await client`
-    SELECT EXISTS (
-      SELECT FROM information_schema.tables 
-      WHERE table_schema = 'public' 
-      AND table_name = 'FriendRequest'
-    );`;
-
-  if (!result[0].exists) {
-    await client`
-      CREATE TABLE "FriendRequest" (
-        id SERIAL PRIMARY KEY,
-        "fromUserId" INTEGER NOT NULL,
-        "toUserId" INTEGER NOT NULL,
-        status VARCHAR(20) DEFAULT 'pending',
-        "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        "updatedAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      );`;
+function ensureFriendRequestsTableExists(): Promise<typeof friendRequestsTable> {
+  if (!friendRequestsTableReady) {
+    friendRequestsTableReady = (async () => {
+      const { client } = getClient();
+      await client`
+        CREATE TABLE IF NOT EXISTS "FriendRequest" (
+          id SERIAL PRIMARY KEY,
+          "fromUserId" INTEGER NOT NULL,
+          "toUserId" INTEGER NOT NULL,
+          status VARCHAR(20) DEFAULT 'pending',
+          "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          "updatedAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );`;
+      return friendRequestsTable;
+    })().catch((err) => {
+      friendRequestsTableReady = null;
+      throw err;
+    });
   }
-
-  const table = pgTable('FriendRequest', {
-    id: serial('id').primaryKey(),
-    fromUserId: integer('fromUserId').notNull(),
-    toUserId: integer('toUserId').notNull(),
-    status: varchar('status', { length: 20 }).default('pending'),
-    createdAt: timestamp('createdAt').defaultNow(),
-    updatedAt: timestamp('updatedAt').defaultNow(),
-  });
-
-  return table;
+  return friendRequestsTableReady;
 }
 
-async function ensureBroMessagesTableExists() {
-  const { client } = getClient();
-  const result = await client`
-    SELECT EXISTS (
-      SELECT FROM information_schema.tables 
-      WHERE table_schema = 'public' 
-      AND table_name = 'BroMessage'
-    );`;
-
-  if (!result[0].exists) {
-    await client`
-      CREATE TABLE "BroMessage" (
-        id SERIAL PRIMARY KEY,
-        "fromUserId" INTEGER NOT NULL,
-        "toUserId" INTEGER NOT NULL,
-        "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      );`;
+function ensureBroMessagesTableExists(): Promise<typeof broMessagesTable> {
+  if (!broMessagesTableReady) {
+    broMessagesTableReady = (async () => {
+      const { client } = getClient();
+      await client`
+        CREATE TABLE IF NOT EXISTS "BroMessage" (
+          id SERIAL PRIMARY KEY,
+          "fromUserId" INTEGER NOT NULL,
+          "toUserId" INTEGER NOT NULL,
+          "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );`;
+      return broMessagesTable;
+    })().catch((err) => {
+      broMessagesTableReady = null;
+      throw err;
+    });
   }
-
-  const table = pgTable('BroMessage', {
-    id: serial('id').primaryKey(),
-    fromUserId: integer('fromUserId').notNull(),
-    toUserId: integer('toUserId').notNull(),
-    createdAt: timestamp('createdAt').defaultNow(),
-  });
-
-  return table;
+  return broMessagesTableReady;
 }
-
-// Initialize tables when the module is imported
-(async () => {
-  try {
-    await ensureTableExists();
-    await ensureVerificationTableExists();
-    await ensureFriendRequestsTableExists();
-    await ensureBroMessagesTableExists();
-  } catch (error) {
-    console.error('Error initializing database tables:', error);
-  }
-})();

@@ -484,7 +484,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
             <label className="mb-1.5 block text-sm font-semibold text-[var(--ink)]">
               Username
             </label>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
               <input
                 type="text"
                 value={profile.username || 'No username'}
@@ -494,7 +494,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
               <button
                 type="button"
                 onClick={() => setShowUsernameForm((v) => !v)}
-                className="btn-secondary shrink-0 rounded-xl px-4 py-3 text-sm"
+                className="btn-secondary min-h-[44px] shrink-0 rounded-xl px-4 py-2.5 text-sm"
               >
                 {showUsernameForm ? 'Close' : 'Change'}
               </button>
@@ -523,7 +523,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
                     type="button"
                     onClick={handleChangeUsername}
                     disabled={isSaving || !newUsername.trim()}
-                    className="btn-primary rounded-xl px-5 py-2.5 text-sm"
+                    className="btn-primary min-h-[44px] rounded-xl px-5 py-2.5 text-sm"
                   >
                     Save
                   </button>
@@ -547,7 +547,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
               </span>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
               <input
                 type="email"
                 value={profile.email}
@@ -557,7 +557,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
               <button
                 type="button"
                 onClick={() => setShowEmailForm((v) => !v)}
-                className="btn-secondary shrink-0 rounded-xl px-4 py-3 text-sm"
+                className="btn-secondary min-h-[44px] shrink-0 rounded-xl px-4 py-2.5 text-sm"
               >
                 {showEmailForm ? 'Close' : 'Change'}
               </button>

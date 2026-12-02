@@ -11,6 +11,8 @@ import {
 } from 'app/db';
 import { sendFriendRequestEmail } from 'app/email';
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(request: NextRequest) {
   try {
     const cookieStore = cookies();

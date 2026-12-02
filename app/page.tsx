@@ -40,34 +40,34 @@ export default async function Page() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="mx-auto max-w-5xl px-6 pb-20 pt-16 text-center sm:pt-24">
-          <h1 className="fade-up mx-auto max-w-3xl text-5xl font-bold leading-[1.03] tracking-tight text-[var(--ink)] sm:text-6xl md:text-7xl">
+        <section className="mx-auto max-w-5xl px-4 pb-16 pt-12 text-center sm:px-6 sm:pb-24 sm:pt-24">
+          <h1 className="fade-up mx-auto max-w-3xl text-4xl font-bold leading-[1.04] tracking-tight text-[var(--ink)] sm:text-6xl md:text-7xl">
             Say everything in one{' '}
             <span className="relative inline-block">
               <span className="relative z-10">Bro.</span>
               <span
                 aria-hidden
-                className="absolute bottom-1 left-0 right-0 -z-0 h-3.5 rounded-full bg-[var(--accent)]/60 sm:bottom-2 sm:h-4"
+                className="absolute bottom-0.5 left-0 right-0 -z-0 h-3 rounded-full bg-[var(--accent)]/60 sm:bottom-2 sm:h-4"
               />
             </span>
           </h1>
 
-          <p className="fade-up-delay mx-auto mt-6 max-w-xl text-lg leading-relaxed text-[var(--ink-soft)] sm:text-xl">
+          <p className="fade-up-delay mx-auto mt-5 max-w-xl text-base leading-relaxed text-[var(--ink-soft)] sm:mt-6 sm:text-xl">
             No feeds to scroll. No essays to type. Just add your friends, tap a
             button, and send a &ldquo;Bro&rdquo; to let them know you&apos;re
             thinking of them.
           </p>
 
-          <div className="fade-up-delay mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-3.5">
+          <div className="fade-up-delay mt-8 flex flex-col items-center justify-center gap-3 sm:mt-9 sm:flex-row sm:gap-3.5">
             <Link
               href="/register"
-              className="btn-primary w-full px-9 py-3.5 text-base sm:w-auto"
+              className="btn-primary min-h-[48px] w-full px-9 py-3.5 text-base sm:w-auto"
             >
               Get started free
             </Link>
             <Link
               href="/login"
-              className="btn-secondary w-full px-8 py-3.5 text-base sm:w-auto"
+              className="btn-secondary min-h-[48px] w-full px-8 py-3.5 text-base sm:w-auto"
             >
               I have an account
             </Link>
@@ -78,20 +78,20 @@ export default async function Page() {
           </div>
         </section>
 
-        {/* How it works */}
-        <section className="border-t border-[var(--mist)] bg-[var(--paper-strong)]/70 py-20">
-          <div className="mx-auto max-w-5xl px-6">
-            <div className="mx-auto mb-12 max-w-xl text-center">
+        {/* Pillars */}
+        <section className="border-t border-[var(--mist)] bg-[var(--paper-strong)]/70 py-16 sm:py-20">
+          <div className="mx-auto max-w-5xl px-4 sm:px-6">
+            <div className="mx-auto mb-10 max-w-xl text-center sm:mb-12">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent-strong)]">
                 Why Bro
               </p>
-              <h2 className="mt-2 text-3xl font-bold text-[var(--ink)] sm:text-4xl">
+              <h2 className="mt-2 text-2xl font-bold text-[var(--ink)] sm:text-4xl">
                 Social media stripped down to the signal.
               </h2>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-3">
-              <div className="surface rounded-[1.5rem] p-6">
+            <div className="grid gap-4 sm:gap-6 md:grid-cols-3">
+              <div className="surface rounded-[1.5rem] p-5 sm:p-6">
                 <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--ink)]">
                   <svg
                     className="h-5 w-5"
@@ -115,7 +115,7 @@ export default async function Page() {
                 </p>
               </div>
 
-              <div className="surface rounded-[1.5rem] p-6">
+              <div className="surface rounded-[1.5rem] p-5 sm:p-6">
                 <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--paper-subtle)] text-[var(--ink)]">
                   <svg
                     className="h-5 w-5"
@@ -142,7 +142,7 @@ export default async function Page() {
                 </p>
               </div>
 
-              <div className="surface rounded-[1.5rem] p-6">
+              <div className="surface rounded-[1.5rem] p-5 sm:p-6">
                 <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--ink)]">
                   <svg
                     className="h-5 w-5"
@@ -165,6 +165,25 @@ export default async function Page() {
                   &ldquo;You free?&rdquo; Somehow one word covers all of it.
                 </p>
               </div>
+            </div>
+
+            {/* 3-step flow */}
+            <div className="mt-12 grid gap-4 rounded-[1.5rem] border border-[var(--mist)] bg-[var(--paper)] p-5 sm:mt-14 sm:grid-cols-3 sm:gap-6 sm:p-7">
+              {[
+                { step: '01', title: 'Claim your handle', desc: 'Sign up and verify your email in seconds.' },
+                { step: '02', title: 'Add your people', desc: 'Find friends by username or email.' },
+                { step: '03', title: 'Tap Bro', desc: 'Send a Bro anytime—reply in one tap.' },
+              ].map((item) => (
+                <div key={item.step} className="flex items-start gap-3.5 sm:block">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--ink)] text-xs font-bold text-[var(--accent)]">
+                    {item.step}
+                  </span>
+                  <div className="sm:mt-3">
+                    <h3 className="text-base font-bold text-[var(--ink)]">{item.title}</h3>
+                    <p className="mt-1 text-sm text-[var(--ink-soft)]">{item.desc}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </section>
