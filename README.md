@@ -26,9 +26,10 @@
 
 - **One-Tap Bros** — Send a "Bro" to any friend from your friends list, their public profile, or reply with **Bro back** directly from your activity feed.
 - **Live Activity Feed** — View incoming Bros, pending friend requests, and newly accepted friendships in one place with filter tabs (`All`, `Bros`, `Requests`).
-- **Friends-Only Circle** — Search verified users by username or email, send/accept/decline/cancel friend requests, and unfriend anytime.
+- **Bro Book Directory** — Browse verified people on Bro, live-search by name, handle, or bio, accept incoming requests, or copy your shareable Bro link in one tap.
 - **Email & Username Auth** — Sign up with email + unique username, verify via a 6-digit emailed code, and sign in using either email or username.
 - **Custom Profiles** — Personalize your display name, bio, handle, and profile photo (drag-and-drop file upload or image URL) with shareable `/profile/[username]` pages.
+- **Light & Dark Mode** — Follows your system preference by default with a persistent one-click Light / Dark / System toggle.
 - **Interactive Landing Demo** — Try sending a Bro right on the homepage before creating an account.
 
 ## Tech Stack
@@ -110,7 +111,8 @@ Bro uses four PostgreSQL tables managed automatically via `app/db.ts`:
 | `/api/profile` | `GET`, `PUT` | Fetch or update the signed-in user's profile |
 | `/api/profile/[username]` | `GET` | Fetch a user's public profile |
 | `/api/upload-profile-image-file` | `POST` | Upload a profile image file (up to 5MB) |
-| `/api/search-users` | `GET` | Search verified users by username or email (`?q=`) |
+| `/api/bro-book` | `GET` | Browse and search the verified Bro Book directory with friendship status |
+| `/api/search-users` | `GET` | Search verified users by username, display name, or email (`?q=`) |
 | `/api/friend-requests` | `GET`, `POST` | List requests or `send`, `accept`, `decline`, `cancel`, `unfriend` |
 | `/api/friends` | `GET` | List accepted friends and last Bro timestamps |
 | `/api/send-bro` | `POST` | Send a Bro to an accepted friend |

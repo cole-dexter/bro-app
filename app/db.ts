@@ -1,6 +1,6 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { pgTable, serial, varchar, boolean, timestamp, text, integer } from 'drizzle-orm/pg-core';
-import { eq, or, and, desc, inArray } from 'drizzle-orm';
+import { eq, or, and, desc, inArray, ilike, ne } from 'drizzle-orm';
 import postgres from 'postgres';
 import { genSaltSync, hashSync } from 'bcrypt-ts';
 
@@ -172,6 +172,75 @@ export async function getUserByUsername(username: string) {
   const { db } = getClient();
   const users = await ensureTableExists();
   return await db.select().from(users).where(eq(users.username, username));
+}
+
+export async function searchVerifiedUsers(query: string, limit = 25) {
+  const { db } = getClient();
+  const users = await ensureTableExists();
+  const pattern = `%${query.trim()}%`;
+
+  return await db
+    .select({
+      id: users.id,
+      username: users.username,
+      displayName: users.displayName,
+      bio: users.bio,
+      profileImageUrl: users.profileImageUrl,
+      emailVerified: users.emailVerified,
+    })
+    .from(users)
+    .where(
+      and(
+        eq(users.emailVerified, true),
+        or(
+          ilike(users.username, pattern),
+          ilike(users.displayName, pattern),
+          ilike(users.email, pattern)
+        )
+      )
+    )
+    .orderBy(desc(users.id))
+    .limit(limit);
+}
+
+export async function getBroBookUsers(
+  currentUserId: number,
+  query = '',
+  limit = 60
+) {
+  const { db } = getClient();
+  const users = await ensureTableExists();
+  const trimmed = query.trim();
+
+  const baseCondition = and(
+    eq(users.emailVerified, true),
+    ne(users.id, currentUserId)
+  );
+
+  const whereClause = trimmed
+    ? and(
+        baseCondition,
+        or(
+          ilike(users.username, `%${trimmed}%`),
+          ilike(users.displayName, `%${trimmed}%`),
+          ilike(users.bio, `%${trimmed}%`),
+          ilike(users.email, `%${trimmed}%`)
+        )
+      )
+    : baseCondition;
+
+  return await db
+    .select({
+      id: users.id,
+      username: users.username,
+      displayName: users.displayName,
+      bio: users.bio,
+      profileImageUrl: users.profileImageUrl,
+    })
+    .from(users)
+    .where(whereClause)
+    .orderBy(desc(users.id))
+    .limit(limit);
 }
 
 export async function updateUserProfile(id: number, updates: { username?: string; email?: string; bio?: string; displayName?: string; profileImageUrl?: string }) {

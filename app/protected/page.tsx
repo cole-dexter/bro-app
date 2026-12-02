@@ -83,7 +83,7 @@ export default async function ProtectedPage() {
               href="/search-friends"
               className="btn-secondary min-h-[44px] px-4 py-2.5 text-sm sm:px-5 sm:py-3 sm:text-base"
             >
-              Find friends
+              Bro Book
             </Link>
           </div>
         </section>

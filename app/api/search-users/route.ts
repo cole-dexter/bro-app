@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserByEmail, getUserByUsername } from 'app/db';
+import { searchVerifiedUsers } from 'app/db';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,24 +22,14 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const [emailResults, usernameResults] = await Promise.all([
-      getUserByEmail(query),
-      getUserByUsername(query),
-    ]);
-
-    const allUsers = [...usernameResults, ...emailResults];
-    const uniqueUsers = allUsers.filter(
-      (user, index, self) => index === self.findIndex((u) => u.id === user.id)
-    );
-
-    const verifiedUsers = uniqueUsers.filter((user) => user.emailVerified);
+    const verifiedUsers = await searchVerifiedUsers(query, 25);
 
     const safeUsers = verifiedUsers.map((user) => ({
       id: user.id,
       username: user.username,
       displayName: user.displayName,
+      bio: user.bio,
       profileImageUrl: user.profileImageUrl,
-      email: user.email,
       emailVerified: user.emailVerified,
     }));
 

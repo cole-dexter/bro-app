@@ -4,7 +4,7 @@ import SearchFriendsForm from './search-friends-form';
 import AppNav from '../components/app-nav';
 
 export const metadata = {
-  title: 'Friends',
+  title: 'Bro Book',
 };
 
 export default async function SearchFriendsPage() {
@@ -30,20 +30,23 @@ export default async function SearchFriendsPage() {
         profileImageUrl={userInfo.profileImageUrl}
       />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-24 pt-7 sm:px-6 sm:pb-12 sm:pt-10">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-24 pt-7 sm:px-6 sm:pb-12 sm:pt-10">
         <div className="mb-6 sm:mb-8 fade-up">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent-strong)]">
-            Friends
+            Bro Book
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-4xl">
-            Find people to Bro
+            Find your next Bro
           </h1>
           <p className="mt-1 text-sm text-[var(--ink-soft)] sm:text-base">
-            Search by username or email to send a friend request.
+            Browse everyone on Bro, filter by name or handle, and connect in one tap.
           </p>
         </div>
 
-        <SearchFriendsForm currentUserId={userInfo.id} />
+        <SearchFriendsForm
+          currentUserId={String(userInfo.id)}
+          currentUsername={userInfo.username || ''}
+        />
       </main>
     </div>
   );

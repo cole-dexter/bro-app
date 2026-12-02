@@ -17,7 +17,7 @@ interface AppNavProps {
 const desktopLinks = [
   { href: '/protected', label: 'Home' },
   { href: '/send-bro', label: 'Send Bro' },
-  { href: '/search-friends', label: 'Friends' },
+  { href: '/search-friends', label: 'Bro Book' },
 ];
 
 export default function AppNav({
@@ -164,7 +164,7 @@ export default function AppNav({
               <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
               <path d="M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
-            <span>Friends</span>
+            <span>Bro Book</span>
           </Link>
 
           <Link
