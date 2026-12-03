@@ -392,6 +392,394 @@ html.dark {
   .bro-received-glow {
     animation: bro-received-glow 1.4s ease-out;
   }
+
+  /* =========================================================
+     Animated Scenic Backdrops (Light + True OLED Dark modes)
+     ========================================================= */
+  .scenic-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    transition: opacity 0.45s ease;
+  }
+
+  .scenic-sky {
+    position: absolute;
+    inset: 0;
+  }
+
+  .scenic-dark-only {
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  html.dark .scenic-dark-only {
+    opacity: 1;
+  }
+
+  /* Stars */
+  .scenic-stars {
+    position: absolute;
+    inset: 0;
+  }
+
+  .scenic-star {
+    position: absolute;
+    border-radius: 9999px;
+    background: rgba(255, 250, 232, 0.85);
+    box-shadow: 0 0 6px rgba(255, 240, 200, 0.65);
+    animation: scenic-twinkle 4.8s ease-in-out infinite;
+  }
+
+  /* Landscape SVG base */
+  .scenic-landscape {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: min(46vh, 380px);
+    display: block;
+  }
+
+  /* --- 1. GOLDEN HORIZON (Default) --- */
+  .scenic-sky-golden {
+    background:
+      radial-gradient(620px 460px at 78% 18%, rgba(255, 212, 92, 0.55), transparent 65%),
+      radial-gradient(520px 420px at 18% 14%, rgba(255, 236, 179, 0.5), transparent 60%),
+      linear-gradient(180deg, #faf3e1 0%, #f6dfad 46%, #eab975 78%, #d49b63 100%);
+  }
+
+  html.dark .scenic-sky-golden {
+    background:
+      radial-gradient(520px 400px at 78% 20%, rgba(245, 184, 0, 0.24), transparent 64%),
+      radial-gradient(460px 320px at 20% 82%, rgba(245, 166, 35, 0.1), transparent 65%),
+      linear-gradient(180deg, #000000 0%, #050403 48%, #160f04 82%, #241806 100%);
+  }
+
+  .scenic-orb {
+    position: absolute;
+    border-radius: 9999px;
+    will-change: transform, opacity;
+  }
+
+  .scenic-orb-golden {
+    top: 11%;
+    right: 12%;
+    width: clamp(88px, 13vw, 150px);
+    height: clamp(88px, 13vw, 150px);
+    background: radial-gradient(circle, #fffaf0 0%, #ffe082 55%, rgba(245, 184, 0, 0) 100%);
+    box-shadow:
+      0 0 60px 18px rgba(255, 209, 76, 0.45),
+      0 0 130px 44px rgba(245, 184, 0, 0.24);
+    animation: scenic-orb-breathe 9s ease-in-out infinite;
+  }
+
+  html.dark .scenic-orb-golden {
+    background: radial-gradient(circle, #fff3c4 0%, #f5b800 58%, rgba(245, 184, 0, 0) 100%);
+    box-shadow:
+      0 0 54px 14px rgba(245, 184, 0, 0.34),
+      0 0 120px 38px rgba(245, 184, 0, 0.14);
+  }
+
+  .scenic-cloud {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(26px);
+    will-change: transform;
+  }
+
+  .scenic-cloud-1 {
+    top: 16%;
+    left: -18%;
+    width: 44vw;
+    min-width: 240px;
+    height: 76px;
+    background: rgba(255, 252, 244, 0.56);
+    animation: scenic-cloud-drift 42s linear infinite;
+  }
+
+  .scenic-cloud-2 {
+    top: 29%;
+    left: -24%;
+    width: 36vw;
+    min-width: 200px;
+    height: 58px;
+    background: rgba(255, 245, 224, 0.44);
+    animation: scenic-cloud-drift 58s linear -24s infinite;
+  }
+
+  html.dark .scenic-cloud-1 {
+    background: rgba(245, 184, 0, 0.08);
+  }
+
+  html.dark .scenic-cloud-2 {
+    background: rgba(255, 228, 168, 0.055);
+  }
+
+  .scenic-ridge-far {
+    fill: rgba(164, 126, 86, 0.42);
+  }
+  .scenic-ridge-mid {
+    fill: rgba(132, 98, 66, 0.52);
+  }
+  .scenic-ridge-near {
+    fill: rgba(94, 70, 48, 0.62);
+  }
+
+  html.dark .scenic-ridge-far {
+    fill: rgba(34, 24, 11, 0.78);
+  }
+  html.dark .scenic-ridge-mid {
+    fill: rgba(18, 13, 7, 0.88);
+  }
+  html.dark .scenic-ridge-near {
+    fill: #070604;
+  }
+
+  /* --- 2. NORTHERN LIGHTS --- */
+  .scenic-sky-aurora {
+    background: linear-gradient(180deg, #dceff2 0%, #c8e7e1 44%, #a8cfd4 80%, #8eb3be 100%);
+  }
+
+  html.dark .scenic-sky-aurora {
+    background: linear-gradient(180deg, #000000 0%, #02080a 42%, #041519 80%, #061d21 100%);
+  }
+
+  .scenic-aurora-band {
+    position: absolute;
+    left: -15%;
+    width: 130%;
+    border-radius: 50%;
+    filter: blur(48px);
+    will-change: transform, opacity;
+  }
+
+  .scenic-aurora-1 {
+    top: 4%;
+    height: 30vh;
+    background: linear-gradient(
+      95deg,
+      transparent 5%,
+      rgba(20, 184, 166, 0.36) 28%,
+      rgba(52, 211, 153, 0.42) 52%,
+      rgba(139, 92, 246, 0.32) 76%,
+      transparent 95%
+    );
+    animation: scenic-aurora-flow 16s ease-in-out infinite alternate;
+  }
+
+  .scenic-aurora-2 {
+    top: 16%;
+    height: 26vh;
+    background: linear-gradient(
+      85deg,
+      transparent 8%,
+      rgba(56, 189, 248, 0.32) 32%,
+      rgba(245, 184, 0, 0.22) 56%,
+      rgba(45, 212, 191, 0.34) 80%,
+      transparent 96%
+    );
+    animation: scenic-aurora-flow 22s ease-in-out -7s infinite alternate-reverse;
+  }
+
+  .scenic-aurora-3 {
+    top: 26%;
+    height: 22vh;
+    background: linear-gradient(
+      100deg,
+      transparent 12%,
+      rgba(167, 139, 250, 0.26) 40%,
+      rgba(52, 211, 153, 0.3) 68%,
+      transparent 92%
+    );
+    animation: scenic-aurora-flow 19s ease-in-out -11s infinite alternate;
+  }
+
+  html.dark .scenic-aurora-1 {
+    background: linear-gradient(
+      95deg,
+      transparent 5%,
+      rgba(20, 184, 166, 0.38) 28%,
+      rgba(74, 222, 128, 0.36) 52%,
+      rgba(139, 92, 246, 0.3) 76%,
+      transparent 95%
+    );
+  }
+
+  html.dark .scenic-aurora-2 {
+    background: linear-gradient(
+      85deg,
+      transparent 8%,
+      rgba(34, 211, 238, 0.28) 34%,
+      rgba(245, 184, 0, 0.16) 56%,
+      rgba(45, 212, 191, 0.32) 80%,
+      transparent 96%
+    );
+  }
+
+  .scenic-alpine-far {
+    fill: rgba(74, 108, 118, 0.48);
+  }
+  .scenic-alpine-near {
+    fill: rgba(45, 72, 82, 0.64);
+  }
+
+  html.dark .scenic-alpine-far {
+    fill: rgba(9, 23, 28, 0.85);
+  }
+  html.dark .scenic-alpine-near {
+    fill: #030709;
+  }
+
+  /* --- 3. COASTAL SWELL --- */
+  .scenic-sky-ocean {
+    background:
+      radial-gradient(520px 360px at 50% 28%, rgba(255, 228, 156, 0.6), transparent 65%),
+      linear-gradient(180deg, #fbf3df 0%, #dcebe8 42%, #a5cfd6 74%, #6ea5b5 100%);
+  }
+
+  html.dark .scenic-sky-ocean {
+    background:
+      radial-gradient(460px 320px at 50% 24%, rgba(125, 211, 252, 0.16), transparent 64%),
+      linear-gradient(180deg, #000000 0%, #020912 46%, #061828 78%, #082236 100%);
+  }
+
+  .scenic-orb-ocean {
+    top: 15%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: clamp(72px, 10vw, 118px);
+    height: clamp(72px, 10vw, 118px);
+    background: radial-gradient(circle, #fffdf2 0%, #ffe699 58%, rgba(255, 220, 120, 0) 100%);
+    box-shadow: 0 0 64px 20px rgba(255, 214, 102, 0.45);
+    animation: scenic-orb-breathe 8s ease-in-out infinite;
+  }
+
+  html.dark .scenic-orb-ocean {
+    background: radial-gradient(circle, #f0f9ff 0%, #bae6fd 58%, rgba(125, 211, 252, 0) 100%);
+    box-shadow: 0 0 56px 16px rgba(125, 211, 252, 0.28);
+  }
+
+  .scenic-shimmer {
+    position: absolute;
+    left: 50%;
+    bottom: 8%;
+    width: clamp(90px, 18vw, 220px);
+    height: 34vh;
+    transform: translateX(-50%);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 236, 179, 0.42) 0%,
+      rgba(255, 236, 179, 0.12) 60%,
+      transparent 100%
+    );
+    filter: blur(18px);
+    animation: scenic-shimmer-pulse 6s ease-in-out infinite;
+  }
+
+  html.dark .scenic-shimmer {
+    background: linear-gradient(
+      180deg,
+      rgba(186, 230, 253, 0.22) 0%,
+      rgba(56, 189, 248, 0.08) 65%,
+      transparent 100%
+    );
+  }
+
+  .scenic-wave-track {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    display: flex;
+    width: 200%;
+    will-change: transform;
+  }
+
+  .scenic-wave-track svg {
+    width: 50%;
+    height: 100%;
+    flex-shrink: 0;
+  }
+
+  .scenic-wave-back {
+    height: min(32vh, 250px);
+    animation: scenic-wave-slide 28s linear infinite;
+  }
+  .scenic-wave-back path {
+    fill: rgba(94, 158, 178, 0.42);
+  }
+
+  .scenic-wave-mid {
+    height: min(27vh, 210px);
+    animation: scenic-wave-slide-rev 21s linear infinite;
+  }
+  .scenic-wave-mid path {
+    fill: rgba(68, 134, 156, 0.52);
+  }
+
+  .scenic-wave-front {
+    height: min(22vh, 170px);
+    animation: scenic-wave-slide 15s linear infinite;
+  }
+  .scenic-wave-front path {
+    fill: rgba(45, 108, 132, 0.62);
+  }
+
+  html.dark .scenic-wave-back path {
+    fill: rgba(14, 52, 78, 0.52);
+  }
+  html.dark .scenic-wave-mid path {
+    fill: rgba(9, 36, 56, 0.68);
+  }
+  html.dark .scenic-wave-front path {
+    fill: rgba(4, 19, 31, 0.88);
+  }
+
+  /* --- 4. LANTERN DUSK --- */
+  .scenic-sky-lanterns {
+    background:
+      radial-gradient(560px 400px at 50% 82%, rgba(245, 184, 0, 0.34), transparent 68%),
+      linear-gradient(180deg, #fae6d8 0%, #f3c8b2 46%, #df9d8c 80%, #b87670 100%);
+  }
+
+  html.dark .scenic-sky-lanterns {
+    background:
+      radial-gradient(540px 380px at 50% 85%, rgba(245, 184, 0, 0.16), transparent 68%),
+      linear-gradient(180deg, #000000 0%, #090404 46%, #180b07 82%, #241109 100%);
+  }
+
+  .scenic-lanterns {
+    position: absolute;
+    inset: 0;
+  }
+
+  .scenic-lantern {
+    position: absolute;
+    bottom: -10%;
+    border-radius: 40% 40% 26% 26%;
+    background: radial-gradient(circle at 50% 62%, #fff8dc 0%, #ffcf4d 52%, #e68a00 100%);
+    box-shadow:
+      0 0 18px 5px rgba(245, 184, 0, 0.58),
+      0 0 40px 10px rgba(245, 158, 11, 0.26);
+    animation: scenic-lantern-rise linear infinite;
+    will-change: transform, opacity;
+  }
+
+  .scenic-hill-far {
+    fill: rgba(138, 86, 82, 0.45);
+  }
+  .scenic-hill-near {
+    fill: rgba(96, 58, 58, 0.6);
+  }
+
+  html.dark .scenic-hill-far {
+    fill: rgba(24, 12, 9, 0.84);
+  }
+  html.dark .scenic-hill-near {
+    fill: #090504;
+  }
 }
 
 @keyframes bro-pulse {
@@ -485,6 +873,105 @@ html.dark {
   }
 }
 
+@keyframes scenic-orb-breathe {
+  0%,
+  100% {
+    opacity: 0.92;
+    filter: brightness(1);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.08);
+  }
+}
+
+@keyframes scenic-cloud-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(145vw, 0, 0);
+  }
+}
+
+@keyframes scenic-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes scenic-aurora-flow {
+  0% {
+    transform: translate3d(-4%, 0, 0) skewX(-6deg) scaleY(0.94);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(3%, -3%, 0) skewX(5deg) scaleY(1.12);
+    opacity: 0.96;
+  }
+  100% {
+    transform: translate3d(-2%, 2%, 0) skewX(-3deg) scaleY(0.98);
+    opacity: 0.8;
+  }
+}
+
+@keyframes scenic-wave-slide {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes scenic-wave-slide-rev {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes scenic-shimmer-pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: translateX(-50%) scaleX(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scaleX(1.08);
+  }
+}
+
+@keyframes scenic-lantern-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.92;
+  }
+  50% {
+    transform: translate3d(var(--lantern-sway, 16px), -55vh, 0) scale(1);
+    opacity: 0.95;
+  }
+  88% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(calc(var(--lantern-sway, 16px) * -0.6), -115vh, 0) scale(0.75);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -497,7 +984,14 @@ html.dark {
   .sparkle-pop,
   .bro-spark-particle,
   .bro-incoming,
-  .bro-received-glow {
+  .bro-received-glow,
+  .scenic-orb,
+  .scenic-cloud,
+  .scenic-star,
+  .scenic-aurora-band,
+  .scenic-wave-track,
+  .scenic-shimmer,
+  .scenic-lantern {
     animation: none !important;
   }
 }

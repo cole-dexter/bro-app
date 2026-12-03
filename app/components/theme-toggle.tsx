@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 type ThemePref = 'system' | 'light' | 'dark';
 
 const STORAGE_KEY = 'bro-theme';
+const THEME_EVENT = 'bro-theme-change';
 const ORDER: ThemePref[] = ['system', 'light', 'dark'];
 
 function applyTheme(pref: ThemePref) {
@@ -38,8 +39,19 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
       }
     };
 
+    const onThemeEvent = (e: Event) => {
+      const detail = (e as CustomEvent<ThemePref>).detail;
+      if (detail && ORDER.includes(detail)) {
+        setPref(detail);
+      }
+    };
+
     media.addEventListener('change', onSystemChange);
-    return () => media.removeEventListener('change', onSystemChange);
+    window.addEventListener(THEME_EVENT, onThemeEvent);
+    return () => {
+      media.removeEventListener('change', onSystemChange);
+      window.removeEventListener(THEME_EVENT, onThemeEvent);
+    };
   }, []);
 
   const cycleTheme = () => {
@@ -55,6 +67,7 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
       // ignore storage quota/privacy errors
     }
     applyTheme(next);
+    window.dispatchEvent(new CustomEvent<ThemePref>(THEME_EVENT, { detail: next }));
   };
 
   const label =

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Outfit, Manrope } from 'next/font/google';
 import './globals.css';
 import GlassProvider from './components/glass-provider';
+import ScenicBackdrop from './components/scenic-backdrop';
 
 const display = Outfit({
   subsets: ['latin'],
@@ -68,6 +69,8 @@ const themeBootScript = `
     var isDark = pref === 'dark' || (pref === 'system' && prefersDark);
     document.documentElement.classList.toggle('dark', isDark);
     document.documentElement.dataset.theme = pref;
+    var scene = localStorage.getItem('bro-scene') || 'golden-horizon';
+    document.documentElement.dataset.scene = scene;
   } catch (e) {}
 })();
 `;
@@ -87,7 +90,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
       <body className={body.className}>
-        <div className="liquid-backdrop" aria-hidden="true" />
+        <ScenicBackdrop />
         <GlassProvider>{children}</GlassProvider>
       </body>
     </html>

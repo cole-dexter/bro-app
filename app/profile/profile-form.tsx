@@ -5,6 +5,7 @@ import Link from 'next/link';
 import ProfileImage from '../components/profile-image';
 import ImageUpload from '../components/image-upload';
 import GlassSurface from '../components/glass-surface';
+import ScenePicker from '../components/scene-picker';
 
 interface Profile {
   id: string;
@@ -413,6 +414,18 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
             )}
           </div>
         )}
+      </GlassSurface>
+
+      {/* Preferences */}
+      <GlassSurface variant="panel" contentClassName="p-5 sm:p-7">
+        <h2 className="text-lg font-bold text-[var(--ink)]">Preferences</h2>
+        <p className="mt-1 text-sm text-[var(--ink-soft)]">
+          Customize your color mode and animated scenic background.
+        </p>
+
+        <div className="mt-5">
+          <ScenePicker />
+        </div>
       </GlassSurface>
 
       {/* Public details */}
