@@ -135,6 +135,7 @@ html.dark {
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
+    contain: strict;
     background:
       radial-gradient(640px 520px at 12% 8%, rgba(255, 202, 40, 0.42), transparent 62%),
       radial-gradient(560px 460px at 88% 16%, rgba(245, 166, 35, 0.26), transparent 60%),
@@ -161,50 +162,49 @@ html.dark {
     box-shadow:
       var(--shadow),
       inset 0 1px 0 var(--lq-rim-hi);
-    backdrop-filter: blur(22px) saturate(165%);
-    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    backdrop-filter: blur(18px) saturate(155%);
+    -webkit-backdrop-filter: blur(18px) saturate(155%);
   }
 
   .surface-subtle {
     background: var(--paper-subtle);
     border: 1px solid var(--mist);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(12px) saturate(145%);
+    -webkit-backdrop-filter: blur(12px) saturate(145%);
   }
 
+  /* Specular glass inner rows — avoids redundant nested backdrop-filter inside GlassSurface for 60fps scrolling */
   .glass-row {
-    background: rgba(255, 255, 255, 0.46);
-    border: 1px solid rgba(255, 255, 255, 0.68);
+    background: rgba(255, 255, 255, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.72);
     box-shadow:
-      0 4px 16px rgba(17, 18, 21, 0.045),
+      0 4px 14px rgba(17, 18, 21, 0.045),
       inset 0 1px 0 rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(14px) saturate(150%);
-    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    contain: layout style;
   }
 
   html.dark .glass-row {
-    background: rgba(255, 255, 255, 0.055);
-    border: 1px solid rgba(255, 255, 255, 0.13);
+    background: rgba(255, 255, 255, 0.065);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow:
-      0 6px 20px rgba(0, 0, 0, 0.35),
-      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      0 6px 18px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15);
   }
 
   .glass-row-accent {
-    background: rgba(245, 184, 0, 0.16);
-    border: 1px solid rgba(245, 184, 0, 0.38);
+    background: rgba(245, 184, 0, 0.18);
+    border: 1px solid rgba(245, 184, 0, 0.4);
     box-shadow:
-      0 6px 20px rgba(245, 184, 0, 0.08),
+      0 6px 18px rgba(245, 184, 0, 0.08),
       inset 0 1px 0 rgba(255, 255, 255, 0.65);
-    backdrop-filter: blur(14px) saturate(160%);
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    contain: layout style;
   }
 
   html.dark .glass-row-accent {
-    background: rgba(245, 184, 0, 0.12);
-    border: 1px solid rgba(245, 184, 0, 0.32);
+    background: rgba(245, 184, 0, 0.13);
+    border: 1px solid rgba(245, 184, 0, 0.34);
     box-shadow:
-      0 8px 24px rgba(0, 0, 0, 0.4),
+      0 8px 22px rgba(0, 0, 0, 0.4),
       inset 0 1px 0 rgba(255, 224, 130, 0.22);
   }
 
@@ -353,7 +353,6 @@ html.dark {
 
   .chip {
     @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold;
-    backdrop-filter: blur(8px);
   }
 
   .skeleton {
@@ -402,7 +401,13 @@ html.dark {
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
+    contain: strict;
     transition: opacity 0.45s ease;
+  }
+
+  .scenic-paused,
+  .scenic-paused * {
+    animation-play-state: paused !important;
   }
 
   .scenic-sky {
@@ -2050,12 +2055,10 @@ html.dark {
 @keyframes scenic-orb-breathe {
   0%,
   100% {
-    opacity: 0.88;
-    filter: brightness(1);
+    opacity: 0.84;
   }
   50% {
     opacity: 1;
-    filter: brightness(1.08);
   }
 }
 
@@ -2402,6 +2405,27 @@ html.dark {
   }
   100% {
     transform: translate3d(68px, -18px, 0) scale(0.88);
+  }
+}
+
+/* Cap oversized Gaussian blur radii on mobile GPUs for locked 60fps */
+@media (max-width: 768px) {
+  .scenic-aurora-band {
+    filter: blur(24px);
+  }
+  .scenic-nebula {
+    filter: blur(30px);
+  }
+  .scenic-neon-glow {
+    filter: blur(28px);
+  }
+  .scenic-cloud,
+  .scenic-mist,
+  .scenic-sand-haze {
+    filter: blur(16px);
+  }
+  .scenic-sunbeam {
+    filter: blur(14px);
   }
 }
 

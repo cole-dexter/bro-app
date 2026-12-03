@@ -1,15 +1,16 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import AppNav, { type WorkspaceTab } from '../components/app-nav';
 import ProfileImage from '../components/profile-image';
 import BroBurst from '../components/bro-burst';
 import GlassSurface from '../components/glass-surface';
 import ActivityFeed from './activity-feed';
 import SendBroForm from '../send-bro/send-bro-form';
-import SearchFriendsForm from '../search-friends/search-friends-form';
-import ProfileForm from '../profile/profile-form';
 import { triggerBroReceivedFx, triggerBroSentFx } from '../lib/bro-fx';
+
+const SearchFriendsForm = lazy(() => import('../search-friends/search-friends-form'));
+const ProfileForm = lazy(() => import('../profile/profile-form'));
 
 interface WorkspaceUser {
   id: string;
@@ -328,16 +329,35 @@ export default function BroWorkspace({
 
         {mountedTabs['bro-book'] && (
           <div className={activeTab === 'bro-book' ? 'block fade-up' : 'hidden'}>
-            <SearchFriendsForm
-              currentUserId={user.id}
-              currentUsername={user.username}
-            />
+            <Suspense
+              fallback={
+                <div className="space-y-3">
+                  <div className="skeleton h-14 w-full rounded-2xl" />
+                  <div className="skeleton h-20 w-full rounded-2xl" />
+                  <div className="skeleton h-20 w-full rounded-2xl" />
+                </div>
+              }
+            >
+              <SearchFriendsForm
+                currentUserId={user.id}
+                currentUsername={user.username}
+              />
+            </Suspense>
           </div>
         )}
 
         {mountedTabs.profile && (
           <div className={activeTab === 'profile' ? 'block fade-up' : 'hidden'}>
-            <ProfileForm currentUserId={user.id} />
+            <Suspense
+              fallback={
+                <div className="space-y-5">
+                  <div className="skeleton h-32 w-full rounded-[1.5rem]" />
+                  <div className="skeleton h-64 w-full rounded-[1.5rem]" />
+                </div>
+              }
+            >
+              <ProfileForm currentUserId={user.id} />
+            </Suspense>
           </div>
         )}
       </main>

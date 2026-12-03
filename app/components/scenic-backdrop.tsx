@@ -181,9 +181,11 @@ const CITY_WINDOWS = [
 
 export default function ScenicBackdrop() {
   const [scene, setScene] = useState<SceneId>(DEFAULT_SCENE);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     setScene(getScenePreference());
+    setPaused(document.hidden);
 
     const handleSceneChange = (e: Event) => {
       const custom = e as CustomEvent<SceneId>;
@@ -200,11 +202,17 @@ export default function ScenicBackdrop() {
       }
     };
 
+    const handleVisibility = () => {
+      setPaused(document.hidden);
+    };
+
     window.addEventListener(SCENE_CHANGE_EVENT, handleSceneChange);
     window.addEventListener('storage', handleStorage);
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       window.removeEventListener(SCENE_CHANGE_EVENT, handleSceneChange);
       window.removeEventListener('storage', handleStorage);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
 
@@ -214,7 +222,7 @@ export default function ScenicBackdrop() {
 
   return (
     <div
-      className={`scenic-backdrop scenic-${scene}`}
+      className={`scenic-backdrop scenic-${scene} ${paused ? 'scenic-paused' : ''}`}
       data-scene={scene}
       aria-hidden="true"
     >
