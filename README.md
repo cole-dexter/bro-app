@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="public/logo/logo_black_small.png" alt="Bro" width="160" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/logo/bro-logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="public/logo/bro-logo.svg" />
+    <img src="public/logo/bro-logo.svg" alt="Bro" width="160" />
+  </picture>
 </p>
 
 <h1 align="center">Bro</h1>
