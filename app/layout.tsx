@@ -91,7 +91,9 @@ export default function RootLayout({
       </head>
       <body className={body.className}>
         <ScenicBackdrop />
-        <GlassProvider>{children}</GlassProvider>
+        <div className="relative z-10">
+          <GlassProvider>{children}</GlassProvider>
+        </div>
       </body>
     </html>
   );
