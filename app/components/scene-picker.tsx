@@ -291,7 +291,7 @@ export default function ScenePicker() {
             [
               { id: 'system', label: 'System' },
               { id: 'light', label: 'Light' },
-              { id: 'dark', label: 'OLED Dark' },
+              { id: 'dark', label: 'Dark' },
             ] as const
           ).map((option) => {
             const active = mounted && themePref === option.id;
