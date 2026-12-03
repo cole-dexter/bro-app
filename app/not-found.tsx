@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import BrandLogo from './components/brand-logo';
+import GlassSurface from './components/glass-surface';
 
 export default function NotFound() {
   return (
@@ -9,7 +10,7 @@ export default function NotFound() {
           <BrandLogo className="mx-auto mb-6 h-10 w-auto" width={108} height={36} priority />
         </Link>
 
-        <div className="surface rounded-[1.75rem] p-8 sm:p-10">
+        <GlassSurface variant="panel" contentClassName="p-8 sm:p-10">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--accent-strong)]">
             404
           </p>
@@ -28,7 +29,7 @@ export default function NotFound() {
               Open dashboard
             </Link>
           </div>
-        </div>
+        </GlassSurface>
       </div>
     </div>
   );

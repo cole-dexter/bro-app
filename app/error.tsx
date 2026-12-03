@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import BrandLogo from './components/brand-logo';
+import GlassSurface from './components/glass-surface';
 
 interface ErrorProps {
   error: Error & { digest?: string };
@@ -21,7 +22,7 @@ export default function Error({ error, reset }: ErrorProps) {
           <BrandLogo className="mx-auto mb-6 h-10 w-auto" width={108} height={36} priority />
         </Link>
 
-        <div className="surface rounded-[1.75rem] p-8 sm:p-10">
+        <GlassSurface variant="panel" contentClassName="p-8 sm:p-10">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--danger)]">
             Something went wrong
           </p>
@@ -46,7 +47,7 @@ export default function Error({ error, reset }: ErrorProps) {
               Go home
             </Link>
           </div>
-        </div>
+        </GlassSurface>
       </div>
     </div>
   );

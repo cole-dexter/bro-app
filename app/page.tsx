@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import BroDemo from './components/bro-demo';
 import BrandLogo from './components/brand-logo';
 import ThemeToggle from './components/theme-toggle';
+import SoundToggle from './components/sound-toggle';
+import GlassSurface from './components/glass-surface';
 
 export default async function Page() {
   const cookieStore = await cookies();
@@ -16,33 +18,42 @@ export default async function Page() {
 
   return (
     <div className="app-shell">
-      <header className="sticky top-0 z-30 border-b border-[var(--mist)]/70 bg-[var(--paper)]/85 backdrop-blur-md">
-        <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <BrandLogo className="h-9 w-auto" width={108} height={36} priority />
-          </Link>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <Link href="/login" className="btn-ghost text-sm font-semibold">
-              Log in
+      <header className="sticky top-0 z-30 px-3 pt-3 sm:px-6 sm:pt-4">
+        <div className="mx-auto max-w-5xl">
+          <GlassSurface
+            variant="bar"
+            contentClassName="flex items-center justify-between px-4 py-2.5 sm:px-5"
+          >
+            <Link href="/" className="flex items-center gap-2.5">
+              <BrandLogo className="h-8 w-auto sm:h-9" width={108} height={36} priority />
             </Link>
-            <Link href="/register" className="btn-primary px-4 py-2 text-sm sm:px-5 sm:py-2.5">
-              Sign up
-            </Link>
-          </div>
-        </nav>
+            <div className="flex items-center gap-2">
+              <SoundToggle />
+              <ThemeToggle />
+              <Link href="/login" className="btn-ghost text-sm font-semibold">
+                Log in
+              </Link>
+              <Link
+                href="/register"
+                className="btn-primary px-4 py-2 text-sm sm:px-5 sm:py-2.5"
+              >
+                Sign up
+              </Link>
+            </div>
+          </GlassSurface>
+        </div>
       </header>
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="mx-auto max-w-5xl px-4 pb-16 pt-12 text-center sm:px-6 sm:pb-24 sm:pt-24">
+        <section className="mx-auto max-w-5xl px-4 pb-16 pt-12 text-center sm:px-6 sm:pb-24 sm:pt-20">
           <h1 className="fade-up mx-auto max-w-3xl text-4xl font-bold leading-[1.04] tracking-tight text-[var(--ink)] sm:text-6xl md:text-7xl">
             Say everything in one{' '}
             <span className="relative inline-block">
               <span className="relative z-10">Bro.</span>
               <span
                 aria-hidden
-                className="absolute bottom-0.5 left-0 right-0 -z-0 h-3 rounded-full bg-[var(--accent)]/60 sm:bottom-2 sm:h-4"
+                className="absolute bottom-0.5 left-0 right-0 -z-0 h-3 rounded-full bg-[var(--accent)]/65 sm:bottom-2 sm:h-4"
               />
             </span>
           </h1>
@@ -74,7 +85,7 @@ export default async function Page() {
         </section>
 
         {/* Pillars */}
-        <section className="border-t border-[var(--mist)] bg-[var(--paper-strong)]/70 py-16 sm:py-20">
+        <section className="py-16 sm:py-20">
           <div className="mx-auto max-w-5xl px-4 sm:px-6">
             <div className="mx-auto mb-10 max-w-xl text-center sm:mb-12">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent-strong)]">
@@ -86,7 +97,7 @@ export default async function Page() {
             </div>
 
             <div className="grid gap-4 sm:gap-6 md:grid-cols-3">
-              <div className="surface rounded-[1.5rem] p-5 sm:p-6">
+              <GlassSurface variant="card" contentClassName="p-5 sm:p-6">
                 <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--ink)]">
                   <svg
                     className="h-5 w-5"
@@ -108,9 +119,9 @@ export default async function Page() {
                   No keyboard, no drafting, no overthinking. Pick a friend and
                   hit Bro.
                 </p>
-              </div>
+              </GlassSurface>
 
-              <div className="surface rounded-[1.5rem] p-5 sm:p-6">
+              <GlassSurface variant="card" contentClassName="p-5 sm:p-6">
                 <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--paper-subtle)] text-[var(--ink)]">
                   <svg
                     className="h-5 w-5"
@@ -135,9 +146,9 @@ export default async function Page() {
                   Only accepted friends can Bro you. No spam, no algorithms, no
                   public noise.
                 </p>
-              </div>
+              </GlassSurface>
 
-              <div className="surface rounded-[1.5rem] p-5 sm:p-6">
+              <GlassSurface variant="card" contentClassName="p-5 sm:p-6">
                 <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--ink)]">
                   <svg
                     className="h-5 w-5"
@@ -159,26 +170,47 @@ export default async function Page() {
                   &ldquo;Good morning.&rdquo; &ldquo;Thinking of you.&rdquo;
                   &ldquo;You free?&rdquo; Somehow one word covers all of it.
                 </p>
-              </div>
+              </GlassSurface>
             </div>
 
             {/* 3-step flow */}
-            <div className="mt-12 grid gap-4 rounded-[1.5rem] border border-[var(--mist)] bg-[var(--paper)] p-5 sm:mt-14 sm:grid-cols-3 sm:gap-6 sm:p-7">
-              {[
-                { step: '01', title: 'Claim your handle', desc: 'Sign up and verify your email in seconds.' },
-                { step: '02', title: 'Add your people', desc: 'Find friends by username or email.' },
-                { step: '03', title: 'Tap Bro', desc: 'Send a Bro anytime—reply in one tap.' },
-              ].map((item) => (
-                <div key={item.step} className="flex items-start gap-3.5 sm:block">
-                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-xs font-bold text-[var(--accent-ink)]">
-                    {item.step}
-                  </span>
-                  <div className="sm:mt-3">
-                    <h3 className="text-base font-bold text-[var(--ink)]">{item.title}</h3>
-                    <p className="mt-1 text-sm text-[var(--ink-soft)]">{item.desc}</p>
+            <div className="mt-8 sm:mt-10">
+              <GlassSurface
+                variant="panel"
+                contentClassName="grid gap-4 p-5 sm:grid-cols-3 sm:gap-6 sm:p-7"
+              >
+                {[
+                  {
+                    step: '01',
+                    title: 'Claim your handle',
+                    desc: 'Sign up and verify your email in seconds.',
+                  },
+                  {
+                    step: '02',
+                    title: 'Add your people',
+                    desc: 'Browse the Bro Book or share your profile link.',
+                  },
+                  {
+                    step: '03',
+                    title: 'Tap Bro',
+                    desc: 'Send a Bro anytime—reply in one tap.',
+                  },
+                ].map((item) => (
+                  <div key={item.step} className="flex items-start gap-3.5 sm:block">
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-xs font-bold text-[var(--accent-ink)]">
+                      {item.step}
+                    </span>
+                    <div className="sm:mt-3">
+                      <h3 className="text-base font-bold text-[var(--ink)]">
+                        {item.title}
+                      </h3>
+                      <p className="mt-1 text-sm text-[var(--ink-soft)]">
+                        {item.desc}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </GlassSurface>
             </div>
           </div>
         </section>

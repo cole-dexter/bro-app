@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import BroBurst from './bro-burst';
+import GlassSurface from './glass-surface';
 import { triggerBroReceivedFx, triggerBroSentFx } from '../lib/bro-fx';
 
 interface DemoFriend {
@@ -73,40 +74,41 @@ export default function BroDemo() {
   };
 
   return (
-    <div className="surface mx-auto mt-14 max-w-xl rounded-[1.75rem] p-5 text-left sm:p-6">
-      <div className="mb-4 flex items-center justify-between gap-2 px-1">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--ink-soft)]">
-            Try it out
-          </span>
-          {totalSent > 0 && (
-            <span className="chip bg-[var(--accent-soft)] text-[var(--ink)]">
-              {totalSent} {totalSent === 1 ? 'Bro' : 'Bros'} sent
+    <div className="mx-auto mt-14 max-w-xl text-left">
+      <GlassSurface variant="panel" contentClassName="p-5 sm:p-6">
+        <div className="mb-4 flex items-center justify-between gap-2 px-1">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--ink-soft)]">
+              Try it out
             </span>
+            {totalSent > 0 && (
+              <span className="chip bg-[var(--accent-soft)] text-[var(--ink)]">
+                {totalSent} {totalSent === 1 ? 'Bro' : 'Bros'} sent
+              </span>
+            )}
+          </div>
+          {replyBanner ? (
+            <span
+              key={replyBanner + totalSent}
+              className="bro-incoming text-xs font-semibold text-[var(--accent-strong)]"
+            >
+              {replyBanner}
+            </span>
+          ) : (
+            <span className="text-xs text-[var(--ink-muted)]">Tap any button</span>
           )}
         </div>
-        {replyBanner ? (
-          <span
-            key={replyBanner + totalSent}
-            className="bro-incoming text-xs font-semibold text-[var(--accent-strong)]"
-          >
-            {replyBanner}
-          </span>
-        ) : (
-          <span className="text-xs text-[var(--ink-muted)]">Tap any button</span>
-        )}
-      </div>
 
-      <div className="space-y-2.5">
-        {friends.map((friend) => {
-          const isPopping = justSentId === friend.id;
-          return (
-            <div
-              key={friend.id}
-              className={`flex items-center justify-between gap-3 rounded-2xl border border-[var(--mist)] bg-[var(--paper)]/70 px-4 py-3 transition-all ${
-                isPopping ? 'bro-sent bg-[var(--accent-soft)]/50' : ''
-              }`}
-            >
+        <div className="space-y-2.5">
+          {friends.map((friend) => {
+            const isPopping = justSentId === friend.id;
+            return (
+              <div
+                key={friend.id}
+                className={`glass-row flex items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-all ${
+                  isPopping ? 'bro-sent bg-[var(--accent-soft)]/50' : ''
+                }`}
+              >
               <div className="flex min-w-0 items-center gap-3">
                 <div
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${friend.color}`}
@@ -138,10 +140,11 @@ export default function BroDemo() {
                   {isPopping ? 'Sent!' : 'Bro'}
                 </button>
               </div>
-            </div>
-          );
-        })}
-      </div>
+              </div>
+            );
+          })}
+        </div>
+      </GlassSurface>
     </div>
   );
 }

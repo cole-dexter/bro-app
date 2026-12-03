@@ -4,6 +4,7 @@ import { useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import BrandLogo from '../components/brand-logo';
+import GlassSurface from '../components/glass-surface';
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
@@ -108,7 +109,7 @@ function VerifyEmailContent() {
           </p>
         </div>
 
-        <div className="surface rounded-[1.5rem] p-6 sm:p-8">
+        <GlassSurface variant="panel" contentClassName="p-6 sm:p-8">
           {message && (
             <div
               role="status"
@@ -194,7 +195,7 @@ function VerifyEmailContent() {
               </Link>
             </div>
           </div>
-        </div>
+        </GlassSurface>
 
         <div className="mt-6 text-center">
           <Link

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Form } from '../form';
 import { SubmitButton } from '../submit-button';
 import BrandLogo from '../components/brand-logo';
+import GlassSurface from '../components/glass-surface';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -64,7 +65,7 @@ export default function LoginForm() {
           </p>
         </div>
 
-        <div className="surface rounded-[1.5rem] p-6 sm:p-8">
+        <GlassSurface variant="panel" contentClassName="p-6 sm:p-8">
           {error && (
             <div
               role="alert"
@@ -99,7 +100,7 @@ export default function LoginForm() {
               Sign up
             </Link>
           </div>
-        </div>
+        </GlassSurface>
 
         <div className="mt-6 text-center">
           <Link

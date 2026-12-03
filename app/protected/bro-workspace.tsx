@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import AppNav, { type WorkspaceTab } from '../components/app-nav';
 import ProfileImage from '../components/profile-image';
 import BroBurst from '../components/bro-burst';
+import GlassSurface from '../components/glass-surface';
 import ActivityFeed from './activity-feed';
 import SendBroForm from '../send-bro/send-bro-form';
 import SearchFriendsForm from '../search-friends/search-friends-form';
@@ -216,14 +217,17 @@ export default function BroWorkspace({
         onSelectTab={selectTab}
       />
 
-      {/* Live Incoming Bro Toast */}
+      {/* Live Incoming Bro Liquid Glass Toast */}
       {incomingBro && (
         <div
           role="status"
           aria-live="polite"
-          className="bro-incoming fixed left-4 right-4 top-16 z-50 mx-auto max-w-md sm:left-auto sm:right-6 sm:top-20"
+          className="bro-incoming fixed left-4 right-4 top-20 z-50 mx-auto max-w-md sm:left-auto sm:right-6 sm:top-24"
         >
-          <div className="surface flex items-center justify-between gap-3 rounded-2xl border-2 border-[var(--accent)] p-3.5 shadow-[var(--shadow-lg)]">
+          <GlassSurface
+            variant="toast"
+            contentClassName="flex items-center justify-between gap-3 p-3.5"
+          >
             <div className="flex min-w-0 items-center gap-3">
               <ProfileImage
                 src={incomingBro.profileImageUrl}
@@ -257,12 +261,12 @@ export default function BroWorkspace({
                 ✕
               </button>
             </div>
-          </div>
+          </GlassSurface>
         </div>
       )}
 
       <main
-        className={`mx-auto w-full flex-1 px-4 pb-24 pt-7 transition-all sm:px-6 sm:pb-12 sm:pt-10 ${current.maxWidth}`}
+        className={`mx-auto w-full flex-1 px-4 pb-28 pt-7 transition-all sm:px-6 sm:pb-12 sm:pt-10 ${current.maxWidth}`}
       >
         <section
           key={`header-${activeTab}`}
@@ -302,14 +306,14 @@ export default function BroWorkspace({
 
         {/* Keep visited tabs mounted for 0ms instant switching */}
         <div className={activeTab === 'home' ? 'block fade-up' : 'hidden'}>
-          <section className="surface rounded-[1.5rem] p-4 sm:p-7">
+          <GlassSurface variant="panel" contentClassName="p-4 sm:p-7">
             <ActivityFeed
               currentUserId={user.id}
               initialActivity={liveActivity}
               highlightedBroId={highlightedBroId}
               onSwitchTab={selectTab}
             />
-          </section>
+          </GlassSurface>
         </div>
 
         {mountedTabs['send-bro'] && (

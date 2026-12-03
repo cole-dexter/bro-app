@@ -9,6 +9,7 @@ import {
 import { sendVerificationEmail, generateVerificationCode } from 'app/email';
 import RegisterForm from './register-form';
 import BrandLogo from '../components/brand-logo';
+import GlassSurface from '../components/glass-surface';
 
 export const metadata = {
   title: 'Sign up',
@@ -79,7 +80,7 @@ export default function Register() {
           </p>
         </div>
 
-        <div className="surface rounded-[1.5rem] p-6 sm:p-8">
+        <GlassSurface variant="panel" contentClassName="p-6 sm:p-8">
           <RegisterForm registerAction={register} />
 
           <div className="mt-6 text-center text-sm text-[var(--ink-soft)]">
@@ -91,7 +92,7 @@ export default function Register() {
               Sign in
             </Link>
           </div>
-        </div>
+        </GlassSurface>
 
         <div className="mt-6 text-center">
           <Link

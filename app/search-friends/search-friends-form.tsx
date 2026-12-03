@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import ProfileImage from '../components/profile-image';
 import BroBurst from '../components/bro-burst';
+import GlassSurface from '../components/glass-surface';
 import { triggerBroSentFx } from '../lib/bro-fx';
 
 type Relationship = 'friend' | 'incoming_pending' | 'outgoing_pending' | 'none';
@@ -189,7 +190,7 @@ export default function SearchFriendsForm({
       <p className="sr-only">Bro Book for user {currentUserId}</p>
 
       {/* Search + Invite bar */}
-      <div className="surface rounded-[1.5rem] p-4 sm:p-5">
+      <GlassSurface variant="panel" contentClassName="p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <svg
@@ -289,7 +290,7 @@ export default function SearchFriendsForm({
             })}
           </div>
         )}
-      </div>
+      </GlassSurface>
 
       {message && (
         <div

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Outfit, Manrope } from 'next/font/google';
 import './globals.css';
+import GlassProvider from './components/glass-provider';
 
 const display = Outfit({
   subsets: ['latin'],
@@ -21,8 +22,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#faf8f4' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f1013' },
+    { media: '(prefers-color-scheme: light)', color: '#f6f2e8' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b0c10' },
   ],
 };
 
@@ -86,7 +87,8 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
       <body className={body.className}>
-        {children}
+        <div className="liquid-backdrop" aria-hidden="true" />
+        <GlassProvider>{children}</GlassProvider>
       </body>
     </html>
   );
