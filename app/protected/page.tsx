@@ -13,13 +13,15 @@ export const metadata = {
 const VALID_TABS: WorkspaceTab[] = ['home', 'send-bro', 'bro-book', 'profile'];
 
 interface ProtectedPageProps {
-  searchParams?: {
+  searchParams?: Promise<{
+    tab?: string;
+  }> | {
     tab?: string;
   };
 }
 
 export default async function ProtectedPage({ searchParams }: ProtectedPageProps) {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const userInfoCookie = cookieStore.get('user-info');
 
   if (!userInfoCookie) {
@@ -67,7 +69,8 @@ export default async function ProtectedPage({ searchParams }: ProtectedPageProps
     console.error('Error loading workspace data:', error);
   }
 
-  const requestedTab = searchParams?.tab as WorkspaceTab | undefined;
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const requestedTab = resolvedSearchParams?.tab as WorkspaceTab | undefined;
   const initialTab: WorkspaceTab =
     requestedTab && VALID_TABS.includes(requestedTab) ? requestedTab : 'home';
 

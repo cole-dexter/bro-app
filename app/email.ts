@@ -1,22 +1,42 @@
+import { env } from 'cloudflare:workers';
 import nodemailer from 'nodemailer';
 
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || 'smtp.gmail.com',
-  port: parseInt(process.env.SMTP_PORT || '587', 10),
-  secure: process.env.SMTP_PORT === '465',
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-});
+type EmailEnv = {
+  SMTP_HOST?: string;
+  SMTP_PORT?: string;
+  SMTP_USER?: string;
+  SMTP_PASS?: string;
+  SMTP_FROM?: string;
+  NEXT_PUBLIC_APP_URL?: string;
+};
 
-const appUrl = (
-  process.env.NEXT_PUBLIC_APP_URL || 'https://bro-app-seven.vercel.app'
-).replace(/\/$/, '');
+function getEnvValue(key: keyof EmailEnv): string | undefined {
+  const cfEnv = env as unknown as EmailEnv;
+  return cfEnv?.[key] ?? process.env[key];
+}
 
-const logoUrl = `${appUrl}/logo/logo_black_small.png`;
+function getTransporter() {
+  const port = parseInt(getEnvValue('SMTP_PORT') || '587', 10);
+  return nodemailer.createTransport({
+    host: getEnvValue('SMTP_HOST') || 'smtp.gmail.com',
+    port,
+    secure: port === 465,
+    auth: {
+      user: getEnvValue('SMTP_USER'),
+      pass: getEnvValue('SMTP_PASS'),
+    },
+  });
+}
+
+function getAppUrl(): string {
+  return (getEnvValue('NEXT_PUBLIC_APP_URL') || 'https://bro.codexnet.co').replace(
+    /\/$/,
+    ''
+  );
+}
 
 function wrapEmailLayout(title: string, bodyHtml: string) {
+  const logoUrl = `${getAppUrl()}/logo/logo_black_small.png`;
   return `
     <!DOCTYPE html>
     <html lang="en">
@@ -41,6 +61,7 @@ function wrapEmailLayout(title: string, bodyHtml: string) {
 }
 
 export async function sendVerificationEmail(email: string, code: string) {
+  const appUrl = getAppUrl();
   const verifyLink = `${appUrl}/verify-email?email=${encodeURIComponent(email)}`;
 
   const html = wrapEmailLayout(
@@ -65,8 +86,9 @@ export async function sendVerificationEmail(email: string, code: string) {
   );
 
   try {
+    const transporter = getTransporter();
     const result = await transporter.sendMail({
-      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      from: getEnvValue('SMTP_FROM') || getEnvValue('SMTP_USER'),
       to: email,
       subject: 'Your Bro verification code',
       html,
@@ -91,6 +113,7 @@ export async function sendFriendRequestEmail(
   senderUsername: string,
   senderDisplayName?: string
 ) {
+  const appUrl = getAppUrl();
   const displayName = senderDisplayName || senderUsername;
 
   const html = wrapEmailLayout(
@@ -111,8 +134,9 @@ export async function sendFriendRequestEmail(
   );
 
   try {
+    const transporter = getTransporter();
     const result = await transporter.sendMail({
-      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      from: getEnvValue('SMTP_FROM') || getEnvValue('SMTP_USER'),
       to: recipientEmail,
       subject: `${displayName} sent you a friend request on Bro`,
       html,

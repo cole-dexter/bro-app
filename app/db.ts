@@ -1,209 +1,185 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
-import { pgTable, serial, varchar, boolean, timestamp, text, integer } from 'drizzle-orm/pg-core';
-import { eq, or, and, desc, inArray, ilike, ne, sql } from 'drizzle-orm';
-import postgres from 'postgres';
+import { env } from 'cloudflare:workers';
+import { drizzle } from 'drizzle-orm/d1';
+import { sqliteTable, integer, text } from 'drizzle-orm/sqlite-core';
+import { eq, or, and, desc, inArray, ne, sql } from 'drizzle-orm';
 import { genSaltSync, hashSync } from 'bcrypt-ts';
 
-const usersTable = pgTable('User', {
-  id: serial('id').primaryKey(),
-  email: varchar('email', { length: 64 }),
-  username: varchar('username', { length: 32 }),
-  password: varchar('password', { length: 64 }),
-  emailVerified: boolean('emailVerified').default(false),
+type AppEnv = {
+  DB: D1Database;
+  AVATARS: R2Bucket;
+};
+
+export const usersTable = sqliteTable('User', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  email: text('email'),
+  username: text('username'),
+  password: text('password'),
+  emailVerified: integer('emailVerified', { mode: 'boolean' }).default(false),
   bio: text('bio'),
-  displayName: varchar('displayName', { length: 64 }),
+  displayName: text('displayName'),
   profileImageUrl: text('profileImageUrl'),
 });
 
-const verificationCodesTable = pgTable('VerificationCode', {
-  id: serial('id').primaryKey(),
-  email: varchar('email', { length: 64 }),
-  code: varchar('code', { length: 6 }),
-  used: boolean('used').default(false),
-  expiresAt: timestamp('expiresAt'),
+export const verificationCodesTable = sqliteTable('VerificationCode', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  email: text('email'),
+  code: text('code'),
+  used: integer('used', { mode: 'boolean' }).default(false),
+  expiresAt: integer('expiresAt', { mode: 'timestamp_ms' }),
 });
 
-const friendRequestsTable = pgTable('FriendRequest', {
-  id: serial('id').primaryKey(),
+export const friendRequestsTable = sqliteTable('FriendRequest', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
   fromUserId: integer('fromUserId').notNull(),
   toUserId: integer('toUserId').notNull(),
-  status: varchar('status', { length: 20 }).default('pending'),
-  createdAt: timestamp('createdAt').defaultNow(),
-  updatedAt: timestamp('updatedAt').defaultNow(),
+  status: text('status').default('pending'),
+  createdAt: integer('createdAt', { mode: 'timestamp_ms' }),
+  updatedAt: integer('updatedAt', { mode: 'timestamp_ms' }),
 });
 
-const broMessagesTable = pgTable('BroMessage', {
-  id: serial('id').primaryKey(),
+export const broMessagesTable = sqliteTable('BroMessage', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
   fromUserId: integer('fromUserId').notNull(),
   toUserId: integer('toUserId').notNull(),
-  createdAt: timestamp('createdAt').defaultNow(),
+  createdAt: integer('createdAt', { mode: 'timestamp_ms' }),
 });
 
 /**
- * Lightweight avatar URL projection that avoids transferring multi-MB base64
- * blobs inside list/feed JSON responses.
+ * Lightweight avatar URL projection that avoids transferring image payloads
+ * inside list/feed JSON responses.
  */
-const avatarUrlExpr = sql<string | null>`CASE WHEN ${usersTable.profileImageUrl} IS NOT NULL AND ${usersTable.profileImageUrl} <> '' THEN '/api/avatar/' || ${usersTable.id}::text ELSE NULL END`;
+const avatarUrlExpr = sql<string | null>`CASE WHEN ${usersTable.profileImageUrl} IS NOT NULL AND ${usersTable.profileImageUrl} <> '' THEN '/api/avatar/' || CAST(${usersTable.id} AS TEXT) ELSE NULL END`;
 
 let schemaReady: Promise<void> | null = null;
 
-/**
- * Database Connection Manager
- *
- * Configured for Neon PostgreSQL + Vercel Serverless with pooling,
- * `prepare: false` (for PgBouncer transaction poolers), and retry logic.
- */
-let client: postgres.Sql | null = null;
-let db: ReturnType<typeof drizzle> | null = null;
-let lastHealthCheck = 0;
-const healthCheckInterval = 5 * 60 * 1000; // 5 minutes
-
-function getClient() {
-  if (!client || !db) {
-    if (!process.env.POSTGRES_URL) {
-      throw new Error('POSTGRES_URL environment variable is not set');
-    }
-
-    client = postgres(process.env.POSTGRES_URL, {
-      ssl: 'require',
-      prepare: false,
-      max: 5,
-      idle_timeout: 20,
-      connect_timeout: 10,
-      connection: {
-        application_name: 'bro-app',
-      },
-      onnotice: () => {},
-      onparameter: () => {},
-    });
-
-    db = drizzle(client);
-    lastHealthCheck = Date.now();
+function getD1(): D1Database {
+  const db = (env as unknown as AppEnv).DB;
+  if (!db) {
+    throw new Error('Cloudflare D1 binding "DB" is not configured');
   }
-
-  // Periodic health check
-  const now = Date.now();
-  if (now - lastHealthCheck > healthCheckInterval) {
-    // Async health check without blocking
-    (async () => {
-      try {
-        await client`SELECT 1`;
-        lastHealthCheck = now;
-      } catch (error) {
-        console.error('Database health check failed, will reconnect on next request:', error);
-        // Force reconnection on next request
-        client = null;
-        db = null;
-      }
-    })();
-  }
-
-  return { client: client!, db: db! };
+  return db;
 }
 
-// Retry wrapper for database operations
-async function withRetry<T>(operation: () => Promise<T>, maxRetries = 3): Promise<T> {
-  let lastError: Error;
-  
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      return await operation();
-    } catch (error) {
-      lastError = error as Error;
-      
-      if (attempt === maxRetries) {
-        throw lastError;
-      }
+function getDb() {
+  return drizzle(getD1());
+}
 
-      // Check if it's a connection-related error
-      const isConnectionError = error instanceof Error && (
-        error.message.includes('connection') ||
-        error.message.includes('timeout') ||
-        error.message.includes('ECONNREFUSED') ||
-        error.message.includes('ENOTFOUND')
-      );
-
-      if (isConnectionError) {
-        console.log(`Database connection error on attempt ${attempt}, retrying...`);
-        // Force reconnection on connection errors
-        client = null;
-        db = null;
-      }
-
-      // Wait before retry with exponential backoff
-      const delay = 1000 * Math.pow(2, attempt - 1);
-      await new Promise(resolve => setTimeout(resolve, delay));
-    }
+export async function ensureSchemaReady(): Promise<void> {
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      const d1 = getD1();
+      await d1.batch([
+        d1.prepare(`CREATE TABLE IF NOT EXISTS "User" (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          email TEXT,
+          username TEXT,
+          password TEXT,
+          emailVerified INTEGER NOT NULL DEFAULT 0,
+          bio TEXT,
+          displayName TEXT,
+          profileImageUrl TEXT
+        )`),
+        d1.prepare(`CREATE TABLE IF NOT EXISTS "VerificationCode" (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          email TEXT,
+          code TEXT,
+          used INTEGER NOT NULL DEFAULT 0,
+          expiresAt INTEGER
+        )`),
+        d1.prepare(`CREATE TABLE IF NOT EXISTS "FriendRequest" (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          fromUserId INTEGER NOT NULL,
+          toUserId INTEGER NOT NULL,
+          status TEXT DEFAULT 'pending',
+          createdAt INTEGER,
+          updatedAt INTEGER
+        )`),
+        d1.prepare(`CREATE TABLE IF NOT EXISTS "BroMessage" (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          fromUserId INTEGER NOT NULL,
+          toUserId INTEGER NOT NULL,
+          createdAt INTEGER
+        )`),
+        d1.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_user_username ON "User"(username)`),
+        d1.prepare(`CREATE INDEX IF NOT EXISTS idx_user_email ON "User"(email)`),
+        d1.prepare(`CREATE INDEX IF NOT EXISTS idx_friend_request_from ON "FriendRequest"(fromUserId)`),
+        d1.prepare(`CREATE INDEX IF NOT EXISTS idx_friend_request_to ON "FriendRequest"(toUserId)`),
+        d1.prepare(`CREATE INDEX IF NOT EXISTS idx_bro_message_from ON "BroMessage"(fromUserId)`),
+        d1.prepare(`CREATE INDEX IF NOT EXISTS idx_bro_message_to ON "BroMessage"(toUserId)`),
+        d1.prepare(`CREATE INDEX IF NOT EXISTS idx_verification_email_code ON "VerificationCode"(email, code)`),
+      ]);
+    })().catch((err) => {
+      schemaReady = null;
+      throw err;
+    });
   }
-  
-  throw lastError!;
+  return schemaReady;
 }
 
 export async function getUser(emailOrUsername: string) {
-  return withRetry(async () => {
-    const { db } = getClient();
-    const users = await ensureTableExists();
-    return await db.select().from(users).where(
-      or(eq(users.email, emailOrUsername), eq(users.username, emailOrUsername))
-    );
-  });
+  await ensureSchemaReady();
+  const db = getDb();
+  return await db
+    .select()
+    .from(usersTable)
+    .where(or(eq(usersTable.email, emailOrUsername), eq(usersTable.username, emailOrUsername)));
 }
 
 export async function getUserById(id: number) {
-  const { db } = getClient();
-  const users = await ensureTableExists();
-  return await db.select().from(users).where(eq(users.id, id));
+  await ensureSchemaReady();
+  const db = getDb();
+  return await db.select().from(usersTable).where(eq(usersTable.id, id));
 }
 
 export async function getUserByEmail(email: string) {
-  const { db } = getClient();
-  const users = await ensureTableExists();
-  return await db.select().from(users).where(eq(users.email, email));
+  await ensureSchemaReady();
+  const db = getDb();
+  return await db.select().from(usersTable).where(eq(usersTable.email, email));
 }
 
 export async function getUserByUsername(username: string) {
-  const { db } = getClient();
-  const users = await ensureTableExists();
-  return await db.select().from(users).where(eq(users.username, username));
+  await ensureSchemaReady();
+  const db = getDb();
+  return await db.select().from(usersTable).where(eq(usersTable.username, username));
 }
 
 export async function getUserAvatarById(id: number) {
-  const { db } = getClient();
-  const users = await ensureTableExists();
+  await ensureSchemaReady();
+  const db = getDb();
   const rows = await db
-    .select({ profileImageUrl: users.profileImageUrl })
-    .from(users)
-    .where(eq(users.id, id))
+    .select({ profileImageUrl: usersTable.profileImageUrl })
+    .from(usersTable)
+    .where(eq(usersTable.id, id))
     .limit(1);
   return rows[0]?.profileImageUrl ?? null;
 }
 
 export async function searchVerifiedUsers(query: string, limit = 25) {
-  const { db } = getClient();
-  const users = await ensureTableExists();
-  const pattern = `%${query.trim()}%`;
+  await ensureSchemaReady();
+  const db = getDb();
+  const pattern = `%${query.trim().toLowerCase()}%`;
 
   return await db
     .select({
-      id: users.id,
-      username: users.username,
-      displayName: users.displayName,
-      bio: users.bio,
+      id: usersTable.id,
+      username: usersTable.username,
+      displayName: usersTable.displayName,
+      bio: usersTable.bio,
       profileImageUrl: avatarUrlExpr,
-      emailVerified: users.emailVerified,
+      emailVerified: usersTable.emailVerified,
     })
-    .from(users)
+    .from(usersTable)
     .where(
       and(
-        eq(users.emailVerified, true),
+        eq(usersTable.emailVerified, true),
         or(
-          ilike(users.username, pattern),
-          ilike(users.displayName, pattern),
-          ilike(users.email, pattern)
+          sql`LOWER(COALESCE(${usersTable.username}, '')) LIKE ${pattern}`,
+          sql`LOWER(COALESCE(${usersTable.displayName}, '')) LIKE ${pattern}`,
+          sql`LOWER(COALESCE(${usersTable.email}, '')) LIKE ${pattern}`
         )
       )
     )
-    .orderBy(desc(users.id))
+    .orderBy(desc(usersTable.id))
     .limit(limit);
 }
 
@@ -212,370 +188,395 @@ export async function getBroBookUsers(
   query = '',
   limit = 60
 ) {
-  const { db } = getClient();
-  const users = await ensureTableExists();
-  const trimmed = query.trim();
+  await ensureSchemaReady();
+  const db = getDb();
+  const trimmed = query.trim().toLowerCase();
 
   const baseCondition = and(
-    eq(users.emailVerified, true),
-    ne(users.id, currentUserId)
+    eq(usersTable.emailVerified, true),
+    ne(usersTable.id, currentUserId)
   );
 
+  const pattern = `%${trimmed}%`;
   const whereClause = trimmed
     ? and(
         baseCondition,
         or(
-          ilike(users.username, `%${trimmed}%`),
-          ilike(users.displayName, `%${trimmed}%`),
-          ilike(users.bio, `%${trimmed}%`),
-          ilike(users.email, `%${trimmed}%`)
+          sql`LOWER(COALESCE(${usersTable.username}, '')) LIKE ${pattern}`,
+          sql`LOWER(COALESCE(${usersTable.displayName}, '')) LIKE ${pattern}`,
+          sql`LOWER(COALESCE(${usersTable.bio}, '')) LIKE ${pattern}`,
+          sql`LOWER(COALESCE(${usersTable.email}, '')) LIKE ${pattern}`
         )
       )
     : baseCondition;
 
   return await db
     .select({
-      id: users.id,
-      username: users.username,
-      displayName: users.displayName,
-      bio: users.bio,
+      id: usersTable.id,
+      username: usersTable.username,
+      displayName: usersTable.displayName,
+      bio: usersTable.bio,
       profileImageUrl: avatarUrlExpr,
     })
-    .from(users)
+    .from(usersTable)
     .where(whereClause)
-    .orderBy(desc(users.id))
+    .orderBy(desc(usersTable.id))
     .limit(limit);
 }
 
-export async function updateUserProfile(id: number, updates: { username?: string; email?: string; bio?: string; displayName?: string; profileImageUrl?: string }) {
-  const { db } = getClient();
-  const users = await ensureTableExists();
-  return await db
-    .update(users)
-    .set(updates)
-    .where(eq(users.id, id));
+export async function updateUserProfile(
+  id: number,
+  updates: {
+    username?: string;
+    email?: string;
+    bio?: string;
+    displayName?: string;
+    profileImageUrl?: string;
+  }
+) {
+  await ensureSchemaReady();
+  const db = getDb();
+  return await db.update(usersTable).set(updates).where(eq(usersTable.id, id));
 }
 
 export async function updateUserEmail(id: number, newEmail: string) {
-  const { db } = getClient();
-  const users = await ensureTableExists();
+  await ensureSchemaReady();
+  const db = getDb();
   return await db
-    .update(users)
-    .set({ 
+    .update(usersTable)
+    .set({
       email: newEmail,
-      emailVerified: false // Reset verification for new email
+      emailVerified: false,
     })
-    .where(eq(users.id, id));
+    .where(eq(usersTable.id, id));
 }
 
 export async function createUser(email: string, username: string, password: string) {
-  const { db } = getClient();
-  const users = await ensureTableExists();
-  let salt = genSaltSync(10);
-  let hash = hashSync(password, salt);
+  await ensureSchemaReady();
+  const db = getDb();
+  const salt = genSaltSync(10);
+  const hash = hashSync(password, salt);
 
-  return await db.insert(users).values({ 
-    email, 
+  return await db.insert(usersTable).values({
+    email,
     username,
     password: hash,
-    emailVerified: false 
+    emailVerified: false,
   });
 }
 
 export async function updateUserVerification(email: string, verified: boolean) {
-  const { db } = getClient();
-  const users = await ensureTableExists();
+  await ensureSchemaReady();
+  const db = getDb();
   return await db
-    .update(users)
+    .update(usersTable)
     .set({ emailVerified: verified })
-    .where(eq(users.email, email));
+    .where(eq(usersTable.email, email));
 }
 
 export async function createVerificationCode(email: string, code: string) {
-  const { db } = getClient();
-  const verificationCodes = await ensureVerificationTableExists();
-  return await db.insert(verificationCodes).values({ 
-    email, 
+  await ensureSchemaReady();
+  const db = getDb();
+  return await db.insert(verificationCodesTable).values({
+    email,
     code,
-    expiresAt: new Date(Date.now() + 10 * 60 * 1000) // 10 minutes
+    used: false,
+    expiresAt: new Date(Date.now() + 10 * 60 * 1000),
   });
 }
 
 export async function getVerificationCode(email: string, code: string) {
-  const { db } = getClient();
-  const verificationCodes = await ensureVerificationTableExists();
+  await ensureSchemaReady();
+  const db = getDb();
   return await db
     .select()
-    .from(verificationCodes)
-    .where(and(
-      eq(verificationCodes.email, email),
-      eq(verificationCodes.code, code),
-      eq(verificationCodes.used, false)
-    ));
+    .from(verificationCodesTable)
+    .where(
+      and(
+        eq(verificationCodesTable.email, email),
+        eq(verificationCodesTable.code, code),
+        eq(verificationCodesTable.used, false)
+      )
+    );
 }
 
 export async function markVerificationCodeAsUsed(email: string, code: string) {
-  const { db } = getClient();
-  const verificationCodes = await ensureVerificationTableExists();
+  await ensureSchemaReady();
+  const db = getDb();
   return await db
-    .update(verificationCodes)
+    .update(verificationCodesTable)
     .set({ used: true })
-    .where(and(
-      eq(verificationCodes.email, email),
-      eq(verificationCodes.code, code)
-    ));
+    .where(
+      and(
+        eq(verificationCodesTable.email, email),
+        eq(verificationCodesTable.code, code)
+      )
+    );
 }
 
 // Friend Requests functions
 export async function createFriendRequest(fromUserId: number, toUserId: number) {
-  const { db } = getClient();
-  const friendRequests = await ensureFriendRequestsTableExists();
-  return await db.insert(friendRequests).values({ 
-    fromUserId, 
+  await ensureSchemaReady();
+  const db = getDb();
+  const now = new Date();
+  return await db.insert(friendRequestsTable).values({
+    fromUserId,
     toUserId,
     status: 'pending',
-    createdAt: new Date()
+    createdAt: now,
+    updatedAt: now,
   });
 }
 
-// New function: Get all friend requests for friendship status checking
 export async function getAllFriendRequestsForStatus(userId: number) {
-  const { db } = getClient();
-  const friendRequests = await ensureFriendRequestsTableExists();
-  const users = await ensureTableExists();
-  
-  // Get incoming friend requests (all statuses)
+  await ensureSchemaReady();
+  const db = getDb();
+
   const incoming = await db
     .select({
-      id: friendRequests.id,
-      fromUserId: friendRequests.fromUserId,
-      toUserId: friendRequests.toUserId,
-      status: friendRequests.status,
-      createdAt: friendRequests.createdAt,
-      updatedAt: friendRequests.updatedAt,
+      id: friendRequestsTable.id,
+      fromUserId: friendRequestsTable.fromUserId,
+      toUserId: friendRequestsTable.toUserId,
+      status: friendRequestsTable.status,
+      createdAt: friendRequestsTable.createdAt,
+      updatedAt: friendRequestsTable.updatedAt,
       fromUser: {
-        id: users.id,
-        username: users.username,
-        email: users.email,
-        emailVerified: users.emailVerified,
-        bio: users.bio,
-        displayName: users.displayName,
-        profileImageUrl: avatarUrlExpr
-      }
+        id: usersTable.id,
+        username: usersTable.username,
+        email: usersTable.email,
+        emailVerified: usersTable.emailVerified,
+        bio: usersTable.bio,
+        displayName: usersTable.displayName,
+        profileImageUrl: avatarUrlExpr,
+      },
     })
-    .from(friendRequests)
-    .innerJoin(users, eq(friendRequests.fromUserId, users.id))
-    .where(eq(friendRequests.toUserId, userId))
-    .orderBy(desc(friendRequests.createdAt));
+    .from(friendRequestsTable)
+    .innerJoin(usersTable, eq(friendRequestsTable.fromUserId, usersTable.id))
+    .where(eq(friendRequestsTable.toUserId, userId))
+    .orderBy(desc(friendRequestsTable.createdAt));
 
-  // Get outgoing friend requests (all statuses)
   const outgoing = await db
     .select({
-      id: friendRequests.id,
-      fromUserId: friendRequests.fromUserId,
-      toUserId: friendRequests.toUserId,
-      status: friendRequests.status,
-      createdAt: friendRequests.createdAt,
-      updatedAt: friendRequests.updatedAt,
+      id: friendRequestsTable.id,
+      fromUserId: friendRequestsTable.fromUserId,
+      toUserId: friendRequestsTable.toUserId,
+      status: friendRequestsTable.status,
+      createdAt: friendRequestsTable.createdAt,
+      updatedAt: friendRequestsTable.updatedAt,
       toUser: {
-        id: users.id,
-        username: users.username,
-        email: users.email,
-        emailVerified: users.emailVerified,
-        bio: users.bio,
-        displayName: users.displayName,
-        profileImageUrl: avatarUrlExpr
-      }
+        id: usersTable.id,
+        username: usersTable.username,
+        email: usersTable.email,
+        emailVerified: usersTable.emailVerified,
+        bio: usersTable.bio,
+        displayName: usersTable.displayName,
+        profileImageUrl: avatarUrlExpr,
+      },
     })
-    .from(friendRequests)
-    .innerJoin(users, eq(friendRequests.toUserId, users.id))
-    .where(eq(friendRequests.fromUserId, userId))
-    .orderBy(desc(friendRequests.createdAt));
+    .from(friendRequestsTable)
+    .innerJoin(usersTable, eq(friendRequestsTable.toUserId, usersTable.id))
+    .where(eq(friendRequestsTable.fromUserId, userId))
+    .orderBy(desc(friendRequestsTable.createdAt));
 
   return { incoming, outgoing };
 }
 
 export async function getFriendRequests(userId: number) {
-  const { db } = getClient();
-  const friendRequests = await ensureFriendRequestsTableExists();
-  const users = await ensureTableExists();
-  
-  // Get incoming friend requests (pending only)
+  await ensureSchemaReady();
+  const db = getDb();
+
   const incoming = await db
     .select({
-      id: friendRequests.id,
-      fromUserId: friendRequests.fromUserId,
-      toUserId: friendRequests.toUserId,
-      status: friendRequests.status,
-      createdAt: friendRequests.createdAt,
-      updatedAt: friendRequests.updatedAt,
+      id: friendRequestsTable.id,
+      fromUserId: friendRequestsTable.fromUserId,
+      toUserId: friendRequestsTable.toUserId,
+      status: friendRequestsTable.status,
+      createdAt: friendRequestsTable.createdAt,
+      updatedAt: friendRequestsTable.updatedAt,
       fromUser: {
-        id: users.id,
-        username: users.username,
-        email: users.email,
-        emailVerified: users.emailVerified,
-        bio: users.bio,
-        displayName: users.displayName,
-        profileImageUrl: avatarUrlExpr
-      }
+        id: usersTable.id,
+        username: usersTable.username,
+        email: usersTable.email,
+        emailVerified: usersTable.emailVerified,
+        bio: usersTable.bio,
+        displayName: usersTable.displayName,
+        profileImageUrl: avatarUrlExpr,
+      },
     })
-    .from(friendRequests)
-    .innerJoin(users, eq(friendRequests.fromUserId, users.id))
-    .where(and(
-      eq(friendRequests.toUserId, userId),
-      eq(friendRequests.status, 'pending')
-    ))
-    .orderBy(desc(friendRequests.createdAt));
+    .from(friendRequestsTable)
+    .innerJoin(usersTable, eq(friendRequestsTable.fromUserId, usersTable.id))
+    .where(
+      and(
+        eq(friendRequestsTable.toUserId, userId),
+        eq(friendRequestsTable.status, 'pending')
+      )
+    )
+    .orderBy(desc(friendRequestsTable.createdAt));
 
-  // Get outgoing friend requests (pending only)
   const outgoing = await db
     .select({
-      id: friendRequests.id,
-      fromUserId: friendRequests.fromUserId,
-      toUserId: friendRequests.toUserId,
-      status: friendRequests.status,
-      createdAt: friendRequests.createdAt,
-      updatedAt: friendRequests.updatedAt,
+      id: friendRequestsTable.id,
+      fromUserId: friendRequestsTable.fromUserId,
+      toUserId: friendRequestsTable.toUserId,
+      status: friendRequestsTable.status,
+      createdAt: friendRequestsTable.createdAt,
+      updatedAt: friendRequestsTable.updatedAt,
       toUser: {
-        id: users.id,
-        username: users.username,
-        email: users.email,
-        emailVerified: users.emailVerified,
-        bio: users.bio,
-        displayName: users.displayName,
-        profileImageUrl: avatarUrlExpr
-      }
+        id: usersTable.id,
+        username: usersTable.username,
+        email: usersTable.email,
+        emailVerified: usersTable.emailVerified,
+        bio: usersTable.bio,
+        displayName: usersTable.displayName,
+        profileImageUrl: avatarUrlExpr,
+      },
     })
-    .from(friendRequests)
-    .innerJoin(users, eq(friendRequests.toUserId, users.id))
-    .where(and(
-      eq(friendRequests.fromUserId, userId),
-      eq(friendRequests.status, 'pending')
-    ))
-    .orderBy(desc(friendRequests.createdAt));
+    .from(friendRequestsTable)
+    .innerJoin(usersTable, eq(friendRequestsTable.toUserId, usersTable.id))
+    .where(
+      and(
+        eq(friendRequestsTable.fromUserId, userId),
+        eq(friendRequestsTable.status, 'pending')
+      )
+    )
+    .orderBy(desc(friendRequestsTable.createdAt));
 
   return { incoming, outgoing };
 }
 
-export async function updateFriendRequestStatus(requestId: number, status: 'accepted' | 'declined') {
-  const { db } = getClient();
-  const friendRequests = await ensureFriendRequestsTableExists();
+export async function updateFriendRequestStatus(
+  requestId: number,
+  status: 'accepted' | 'declined'
+) {
+  await ensureSchemaReady();
+  const db = getDb();
   return await db
-    .update(friendRequests)
-    .set({ 
+    .update(friendRequestsTable)
+    .set({
       status,
-      updatedAt: new Date()
+      updatedAt: new Date(),
     })
-    .where(eq(friendRequests.id, requestId));
+    .where(eq(friendRequestsTable.id, requestId));
 }
 
 export async function deleteFriendRequest(requestId: number) {
-  const { db } = getClient();
-  const friendRequests = await ensureFriendRequestsTableExists();
+  await ensureSchemaReady();
+  const db = getDb();
   return await db
-    .delete(friendRequests)
-    .where(eq(friendRequests.id, requestId));
+    .delete(friendRequestsTable)
+    .where(eq(friendRequestsTable.id, requestId));
 }
 
 export async function areFriends(userIdA: number, userIdB: number) {
-  const { db } = getClient();
-  const friendRequests = await ensureFriendRequestsTableExists();
+  await ensureSchemaReady();
+  const db = getDb();
 
   const rows = await db
-    .select({ id: friendRequests.id })
-    .from(friendRequests)
-    .where(and(
-      eq(friendRequests.status, 'accepted'),
-      or(
-        and(
-          eq(friendRequests.fromUserId, userIdA),
-          eq(friendRequests.toUserId, userIdB)
-        ),
-        and(
-          eq(friendRequests.fromUserId, userIdB),
-          eq(friendRequests.toUserId, userIdA)
+    .select({ id: friendRequestsTable.id })
+    .from(friendRequestsTable)
+    .where(
+      and(
+        eq(friendRequestsTable.status, 'accepted'),
+        or(
+          and(
+            eq(friendRequestsTable.fromUserId, userIdA),
+            eq(friendRequestsTable.toUserId, userIdB)
+          ),
+          and(
+            eq(friendRequestsTable.fromUserId, userIdB),
+            eq(friendRequestsTable.toUserId, userIdA)
+          )
         )
       )
-    ));
+    );
 
   return rows.length > 0;
 }
 
 export async function getLastBroBetweenUsers(userIdA: number, userIdB: number) {
-  const { db } = getClient();
-  const broMessages = await ensureBroMessagesTableExists();
+  await ensureSchemaReady();
+  const db = getDb();
 
   const rows = await db
-    .select({ createdAt: broMessages.createdAt })
-    .from(broMessages)
-    .where(or(
-      and(
-        eq(broMessages.fromUserId, userIdA),
-        eq(broMessages.toUserId, userIdB)
-      ),
-      and(
-        eq(broMessages.fromUserId, userIdB),
-        eq(broMessages.toUserId, userIdA)
+    .select({ createdAt: broMessagesTable.createdAt })
+    .from(broMessagesTable)
+    .where(
+      or(
+        and(
+          eq(broMessagesTable.fromUserId, userIdA),
+          eq(broMessagesTable.toUserId, userIdB)
+        ),
+        and(
+          eq(broMessagesTable.fromUserId, userIdB),
+          eq(broMessagesTable.toUserId, userIdA)
+        )
       )
-    ))
-    .orderBy(desc(broMessages.createdAt))
+    )
+    .orderBy(desc(broMessagesTable.createdAt))
     .limit(1);
 
   return rows[0]?.createdAt ?? null;
 }
 
 export async function getFriends(userId: number) {
-  const { db } = getClient();
-  const friendRequests = await ensureFriendRequestsTableExists();
-  const users = await ensureTableExists();
-  
-  // Get accepted friends (both directions)
+  await ensureSchemaReady();
+  const db = getDb();
+
   const friends = await db
     .select({
-      id: users.id,
-      username: users.username,
-      email: users.email,
-      emailVerified: users.emailVerified,
-      bio: users.bio,
-      displayName: users.displayName,
+      id: usersTable.id,
+      username: usersTable.username,
+      email: usersTable.email,
+      emailVerified: usersTable.emailVerified,
+      bio: usersTable.bio,
+      displayName: usersTable.displayName,
       profileImageUrl: avatarUrlExpr,
-      friendshipDate: friendRequests.updatedAt
+      friendshipDate: friendRequestsTable.updatedAt,
     })
-    .from(friendRequests)
-    .innerJoin(users, or(
-      eq(friendRequests.fromUserId, users.id),
-      eq(friendRequests.toUserId, users.id)
-    ))
-    .where(and(
-      eq(friendRequests.status, 'accepted'),
+    .from(friendRequestsTable)
+    .innerJoin(
+      usersTable,
       or(
-        eq(friendRequests.fromUserId, userId),
-        eq(friendRequests.toUserId, userId)
+        eq(friendRequestsTable.fromUserId, usersTable.id),
+        eq(friendRequestsTable.toUserId, usersTable.id)
       )
-    ))
-    .orderBy(desc(friendRequests.updatedAt));
+    )
+    .where(
+      and(
+        eq(friendRequestsTable.status, 'accepted'),
+        or(
+          eq(friendRequestsTable.fromUserId, userId),
+          eq(friendRequestsTable.toUserId, userId)
+        )
+      )
+    )
+    .orderBy(desc(friendRequestsTable.updatedAt));
 
-  // Filter out the current user and deduplicate
   const uniqueFriends = friends
-    .filter(friend => friend.id !== userId)
-    .filter((friend, index, self) => 
-      index === self.findIndex(f => f.id === friend.id)
+    .filter((friend) => friend.id !== userId)
+    .filter(
+      (friend, index, self) =>
+        index === self.findIndex((f) => f.id === friend.id)
     );
 
   if (uniqueFriends.length === 0) {
     return [];
   }
 
-  const broMessages = await ensureBroMessagesTableExists();
   const recentBros = await db
     .select({
-      fromUserId: broMessages.fromUserId,
-      toUserId: broMessages.toUserId,
-      createdAt: broMessages.createdAt,
+      fromUserId: broMessagesTable.fromUserId,
+      toUserId: broMessagesTable.toUserId,
+      createdAt: broMessagesTable.createdAt,
     })
-    .from(broMessages)
-    .where(or(eq(broMessages.fromUserId, userId), eq(broMessages.toUserId, userId)))
-    .orderBy(desc(broMessages.createdAt));
+    .from(broMessagesTable)
+    .where(
+      or(
+        eq(broMessagesTable.fromUserId, userId),
+        eq(broMessagesTable.toUserId, userId)
+      )
+    )
+    .orderBy(desc(broMessagesTable.createdAt));
 
   const lastBroByFriend = new Map<number, Date>();
   for (const bro of recentBros) {
@@ -593,124 +594,120 @@ export async function getFriends(userId: number) {
 
 // Bro Messages functions
 export async function createBroMessage(fromUserId: number, toUserId: number) {
-  const { db } = getClient();
-  const broMessages = await ensureBroMessagesTableExists();
-  return await db.insert(broMessages).values({ 
-    fromUserId, 
+  await ensureSchemaReady();
+  const db = getDb();
+  return await db.insert(broMessagesTable).values({
+    fromUserId,
     toUserId,
-    createdAt: new Date()
+    createdAt: new Date(),
   });
 }
 
 export async function getBroMessages(userId: number) {
-  const { db } = getClient();
-  const broMessages = await ensureBroMessagesTableExists();
-  const users = await ensureTableExists();
-  
-  // Get all Bro messages for the user (sent and received)
+  await ensureSchemaReady();
+  const db = getDb();
+
   const messages = await db
     .select({
-      id: broMessages.id,
-      fromUserId: broMessages.fromUserId,
-      toUserId: broMessages.toUserId,
-      createdAt: broMessages.createdAt,
+      id: broMessagesTable.id,
+      fromUserId: broMessagesTable.fromUserId,
+      toUserId: broMessagesTable.toUserId,
+      createdAt: broMessagesTable.createdAt,
       fromUser: {
-        id: users.id,
-        username: users.username,
-        email: users.email,
-        emailVerified: users.emailVerified,
-        bio: users.bio,
-        displayName: users.displayName,
-        profileImageUrl: avatarUrlExpr
+        id: usersTable.id,
+        username: usersTable.username,
+        email: usersTable.email,
+        emailVerified: usersTable.emailVerified,
+        bio: usersTable.bio,
+        displayName: usersTable.displayName,
+        profileImageUrl: avatarUrlExpr,
       },
       toUser: {
-        id: users.id,
-        username: users.username,
-        email: users.email,
-        emailVerified: users.emailVerified,
-        bio: users.bio,
-        displayName: users.displayName,
-        profileImageUrl: avatarUrlExpr
-      }
+        id: usersTable.id,
+        username: usersTable.username,
+        email: usersTable.email,
+        emailVerified: usersTable.emailVerified,
+        bio: usersTable.bio,
+        displayName: usersTable.displayName,
+        profileImageUrl: avatarUrlExpr,
+      },
     })
-    .from(broMessages)
-    .innerJoin(users, eq(broMessages.fromUserId, users.id))
-    .where(or(
-      eq(broMessages.fromUserId, userId),
-      eq(broMessages.toUserId, userId)
-    ))
-    .orderBy(desc(broMessages.createdAt));
+    .from(broMessagesTable)
+    .innerJoin(usersTable, eq(broMessagesTable.fromUserId, usersTable.id))
+    .where(
+      or(
+        eq(broMessagesTable.fromUserId, userId),
+        eq(broMessagesTable.toUserId, userId)
+      )
+    )
+    .orderBy(desc(broMessagesTable.createdAt));
 
   return messages;
 }
 
-// New function: Get only received Bro messages for activity feed
 export async function getReceivedBroMessages(userId: number) {
-  const { db } = getClient();
-  const broMessages = await ensureBroMessagesTableExists();
-  const users = await ensureTableExists();
-  
-  // Get only Bro messages RECEIVED by the user
+  await ensureSchemaReady();
+  const db = getDb();
+
   const messages = await db
     .select({
-      id: broMessages.id,
-      fromUserId: broMessages.fromUserId,
-      toUserId: broMessages.toUserId,
-      createdAt: broMessages.createdAt,
+      id: broMessagesTable.id,
+      fromUserId: broMessagesTable.fromUserId,
+      toUserId: broMessagesTable.toUserId,
+      createdAt: broMessagesTable.createdAt,
       fromUser: {
-        id: users.id,
-        username: users.username,
-        email: users.email,
-        emailVerified: users.emailVerified,
-        bio: users.bio,
-        displayName: users.displayName,
-        profileImageUrl: avatarUrlExpr
-      }
+        id: usersTable.id,
+        username: usersTable.username,
+        email: usersTable.email,
+        emailVerified: usersTable.emailVerified,
+        bio: usersTable.bio,
+        displayName: usersTable.displayName,
+        profileImageUrl: avatarUrlExpr,
+      },
     })
-    .from(broMessages)
-    .innerJoin(users, eq(broMessages.fromUserId, users.id))
-    .where(eq(broMessages.toUserId, userId))
-    .orderBy(desc(broMessages.createdAt))
+    .from(broMessagesTable)
+    .innerJoin(usersTable, eq(broMessagesTable.fromUserId, usersTable.id))
+    .where(eq(broMessagesTable.toUserId, userId))
+    .orderBy(desc(broMessagesTable.createdAt))
     .limit(50);
 
   return messages;
 }
 
-// New function: Get accepted friend relationships for activity feed
 export async function getAcceptedFriendRelationships(userId: number) {
-  const { db } = getClient();
-  const friendRequests = await ensureFriendRequestsTableExists();
-  const users = await ensureTableExists();
-  
-  // Get accepted friend relationships with both user details
+  await ensureSchemaReady();
+  const db = getDb();
+
   const relationships = await db
     .select({
-      id: friendRequests.id,
-      fromUserId: friendRequests.fromUserId,
-      toUserId: friendRequests.toUserId,
-      status: friendRequests.status,
-      createdAt: friendRequests.createdAt,
-      updatedAt: friendRequests.updatedAt,
+      id: friendRequestsTable.id,
+      fromUserId: friendRequestsTable.fromUserId,
+      toUserId: friendRequestsTable.toUserId,
+      status: friendRequestsTable.status,
+      createdAt: friendRequestsTable.createdAt,
+      updatedAt: friendRequestsTable.updatedAt,
       fromUser: {
-        id: users.id,
-        username: users.username,
-        email: users.email,
-        emailVerified: users.emailVerified,
-        bio: users.bio,
-        displayName: users.displayName,
-        profileImageUrl: avatarUrlExpr
-      }
+        id: usersTable.id,
+        username: usersTable.username,
+        email: usersTable.email,
+        emailVerified: usersTable.emailVerified,
+        bio: usersTable.bio,
+        displayName: usersTable.displayName,
+        profileImageUrl: avatarUrlExpr,
+      },
     })
-    .from(friendRequests)
-    .innerJoin(users, eq(friendRequests.fromUserId, users.id))
-    .where(and(
-      eq(friendRequests.status, 'accepted'),
-      or(
-        eq(friendRequests.fromUserId, userId),
-        eq(friendRequests.toUserId, userId)
+    .from(friendRequestsTable)
+    .innerJoin(usersTable, eq(friendRequestsTable.fromUserId, usersTable.id))
+    .where(
+      and(
+        eq(friendRequestsTable.status, 'accepted'),
+        or(
+          eq(friendRequestsTable.fromUserId, userId),
+          eq(friendRequestsTable.toUserId, userId)
+        )
       )
-    ))
-    .orderBy(desc(friendRequests.updatedAt))
+    )
+    .orderBy(desc(friendRequestsTable.updatedAt))
     .limit(50);
 
   if (relationships.length === 0) {
@@ -727,16 +724,16 @@ export async function getAcceptedFriendRelationships(userId: number) {
 
   const otherUsers = await db
     .select({
-      id: users.id,
-      username: users.username,
-      email: users.email,
-      emailVerified: users.emailVerified,
-      bio: users.bio,
-      displayName: users.displayName,
+      id: usersTable.id,
+      username: usersTable.username,
+      email: usersTable.email,
+      emailVerified: usersTable.emailVerified,
+      bio: usersTable.bio,
+      displayName: usersTable.displayName,
       profileImageUrl: avatarUrlExpr,
     })
-    .from(users)
-    .where(inArray(users.id, otherUserIds));
+    .from(usersTable)
+    .where(inArray(usersTable.id, otherUserIds));
 
   const otherUserMap = new Map(otherUsers.map((u) => [u.id, u]));
 
@@ -758,119 +755,42 @@ export async function getAcceptedFriendRelationships(userId: number) {
 }
 
 export async function getAllActivity(userId: number) {
-  const [friendRequests, receivedBroMessages, acceptedRelationships] = await Promise.all([
-    getFriendRequests(userId),
-    getReceivedBroMessages(userId),
-    getAcceptedFriendRelationships(userId)
-  ]);
+  const [friendRequests, receivedBroMessages, acceptedRelationships] =
+    await Promise.all([
+      getFriendRequests(userId),
+      getReceivedBroMessages(userId),
+      getAcceptedFriendRelationships(userId),
+    ]);
 
-  // Combine and sort all activity chronologically
   const allActivity = [
-    // Incoming friend requests (pending)
-    ...friendRequests.incoming.map(req => ({
+    ...friendRequests.incoming.map((req) => ({
       type: 'friend_request_incoming' as const,
       id: req.id,
       timestamp: req.createdAt || new Date(),
-      data: req
+      data: req,
     })),
-    
-    // Outgoing friend requests (pending)
-    ...friendRequests.outgoing.map(req => ({
+    ...friendRequests.outgoing.map((req) => ({
       type: 'friend_request_outgoing' as const,
       id: req.id,
       timestamp: req.createdAt || new Date(),
-      data: req
+      data: req,
     })),
-    
-    // Accepted friend relationships
-    ...acceptedRelationships.map(rel => ({
+    ...acceptedRelationships.map((rel) => ({
       type: 'friend_request_accepted' as const,
       id: rel.id,
       timestamp: rel.updatedAt || rel.createdAt || new Date(),
       data: rel,
-      // Determine if current user was the sender or receiver
-      isCurrentUserSender: rel.fromUserId === userId
+      isCurrentUserSender: rel.fromUserId === userId,
     })),
-    
-    // Received Bro messages
-    ...receivedBroMessages.map(msg => ({
+    ...receivedBroMessages.map((msg) => ({
       type: 'bro_message' as const,
       id: msg.id,
       timestamp: msg.createdAt || new Date(),
-      data: msg
-    }))
-  ].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      data: msg,
+    })),
+  ].sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+  );
 
   return allActivity;
-}
-
-function ensureSchemaReady(): Promise<void> {
-  if (!schemaReady) {
-    schemaReady = (async () => {
-      const { client } = getClient();
-      await client.unsafe(`
-        CREATE TABLE IF NOT EXISTS "User" (
-          id SERIAL PRIMARY KEY,
-          email VARCHAR(64),
-          username VARCHAR(32) UNIQUE,
-          password VARCHAR(64),
-          "emailVerified" BOOLEAN DEFAULT FALSE,
-          bio TEXT,
-          "displayName" VARCHAR(64),
-          "profileImageUrl" TEXT
-        );
-        CREATE TABLE IF NOT EXISTS "VerificationCode" (
-          id SERIAL PRIMARY KEY,
-          email VARCHAR(64),
-          code VARCHAR(6),
-          used BOOLEAN DEFAULT FALSE,
-          "expiresAt" TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS "FriendRequest" (
-          id SERIAL PRIMARY KEY,
-          "fromUserId" INTEGER NOT NULL,
-          "toUserId" INTEGER NOT NULL,
-          status VARCHAR(20) DEFAULT 'pending',
-          "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-          "updatedAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS "BroMessage" (
-          id SERIAL PRIMARY KEY,
-          "fromUserId" INTEGER NOT NULL,
-          "toUserId" INTEGER NOT NULL,
-          "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE INDEX IF NOT EXISTS idx_user_email ON "User" (email);
-        CREATE INDEX IF NOT EXISTS idx_user_verified_id ON "User" ("emailVerified", id DESC);
-        CREATE INDEX IF NOT EXISTS idx_friend_req_from_status ON "FriendRequest" ("fromUserId", status);
-        CREATE INDEX IF NOT EXISTS idx_friend_req_to_status ON "FriendRequest" ("toUserId", status);
-        CREATE INDEX IF NOT EXISTS idx_bro_to_created ON "BroMessage" ("toUserId", "createdAt" DESC);
-        CREATE INDEX IF NOT EXISTS idx_bro_from_created ON "BroMessage" ("fromUserId", "createdAt" DESC);
-      `);
-    })().catch((err) => {
-      schemaReady = null;
-      throw err;
-    });
-  }
-  return schemaReady;
-}
-
-async function ensureTableExists(): Promise<typeof usersTable> {
-  await ensureSchemaReady();
-  return usersTable;
-}
-
-async function ensureVerificationTableExists(): Promise<typeof verificationCodesTable> {
-  await ensureSchemaReady();
-  return verificationCodesTable;
-}
-
-async function ensureFriendRequestsTableExists(): Promise<typeof friendRequestsTable> {
-  await ensureSchemaReady();
-  return friendRequestsTable;
-}
-
-async function ensureBroMessagesTableExists(): Promise<typeof broMessagesTable> {
-  await ensureSchemaReady();
-  return broMessagesTable;
 }

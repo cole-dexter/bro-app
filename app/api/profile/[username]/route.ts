@@ -3,10 +3,10 @@ import { getUserByUsername } from 'app/db';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { username: string } }
+  context: { params: Promise<{ username: string }> | { username: string } }
 ) {
   try {
-    const { username } = params;
+    const { username } = await context.params;
 
     if (!username) {
       return NextResponse.json(
@@ -34,7 +34,7 @@ export async function GET(
       emailVerified: user.emailVerified,
       bio: user.bio,
       displayName: user.displayName,
-      profileImageUrl: user.profileImageUrl
+      profileImageUrl: user.profileImageUrl ? `/api/avatar/${user.id}` : null
     };
 
     return NextResponse.json({

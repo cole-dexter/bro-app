@@ -8,42 +8,52 @@
     "url": "https://github.com/cole-dexter/bro-app.git"
   },
   "keywords": [
-    "nextjs",
+    "vinext",
+    "cloudflare-workers",
+    "d1",
+    "r2",
     "react",
     "typescript",
     "tailwindcss",
     "drizzle-orm",
-    "postgresql",
     "social-media"
   ],
   "scripts": {
-    "dev": "next dev --turbo",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
+    "dev": "vite dev --port 3001",
+    "build": "vite build",
+    "start": "vite preview",
+    "deploy": "vinext-cloudflare deploy",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
-    "@types/node": "^20.10.5",
-    "@types/react": "^18.2.45",
-    "@types/react-dom": "^18.2.18",
-    "@vercel/analytics": "^1.5.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vinext/cloudflare": "latest",
     "bcrypt-ts": "^5.0.0",
-    "drizzle-orm": "^0.29.2",
+    "drizzle-orm": "^0.38.4",
     "geist": "^1.2.0",
-    "next": "^14.0.4",
-    "next-auth": "5.0.0-beta.4",
     "nodemailer": "^6.9.7",
-    "postgres": "^3.4.3",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react": "latest",
+    "react-dom": "latest",
+    "react-server-dom-webpack": "latest",
+    "vinext": "latest"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.0-rc.0",
     "@types/nodemailer": "^6.4.14",
+    "@vitejs/plugin-react": "latest",
+    "@vitejs/plugin-rsc": "latest",
     "autoprefixer": "^10.4.16",
+    "cf": "latest",
     "eslint": "8.56.0",
-    "eslint-config-next": "^14.0.4",
     "postcss": "^8.4.32",
     "tailwindcss": "^3.4.0",
-    "typescript": "^5.3.3"
-  }
+    "typescript": "^5.7.3",
+    "vite": "8.3.0"
+  },
+  "type": "module"
 }

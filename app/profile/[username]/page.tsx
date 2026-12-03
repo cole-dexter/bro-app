@@ -11,13 +11,15 @@ import ThemeToggle from '../../components/theme-toggle';
 export const dynamic = 'force-dynamic';
 
 interface PublicProfilePageProps {
-  params: {
+  params: Promise<{
+    username: string;
+  }> | {
     username: string;
   };
 }
 
 export default async function PublicProfilePage({ params }: PublicProfilePageProps) {
-  const { username } = params;
+  const { username } = await params;
 
   let profile = null;
   try {
@@ -31,7 +33,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
     notFound();
   }
 
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const userInfoCookie = cookieStore.get('user-info');
   let currentUserId: string | null = null;
   let currentUser: { username?: string; email?: string; profileImageUrl?: string } | null =
@@ -82,7 +84,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
         <div className="surface rounded-[1.75rem] p-6 text-center fade-up sm:p-8">
           <div className="mb-5 flex justify-center">
             <ProfileImage
-              src={profile.profileImageUrl}
+              src={profile.profileImageUrl ? `/api/avatar/${profile.id}` : null}
               alt={profile.username || profile.email || 'User'}
               size="xl"
               fallbackText={profile.username || profile.email || 'BR'}

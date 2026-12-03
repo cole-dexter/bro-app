@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
     const sessionToken = Buffer.from(`${user.id}:${Date.now()}`).toString('base64');
     
     // Set authentication cookie
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     cookieStore.set('auth-session', sessionToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',

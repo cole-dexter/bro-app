@@ -6,7 +6,7 @@ import BrandLogo from './components/brand-logo';
 import ThemeToggle from './components/theme-toggle';
 
 export default async function Page() {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const authSession = cookieStore.get('auth-session');
   const userInfo = cookieStore.get('user-info');
 

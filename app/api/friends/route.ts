@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const userInfoCookie = cookieStore.get('user-info');
 
     if (!userInfoCookie) {

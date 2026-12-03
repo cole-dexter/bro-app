@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const userInfoCookie = cookieStore.get('user-info');
     
     if (!userInfoCookie) {
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
         emailVerified: profile.emailVerified,
         bio: profile.bio || '',
         displayName: profile.displayName || '',
-        profileImageUrl: profile.profileImageUrl || ''
+        profileImageUrl: profile.profileImageUrl ? `/api/avatar/${profile.id}` : ''
       }
     });
 
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const userInfoCookie = cookieStore.get('user-info');
     
     if (!userInfoCookie) {

@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Outfit, Manrope } from 'next/font/google';
 import './globals.css';
-import { Analytics } from '@vercel/analytics/next';
 
 const display = Outfit({
   subsets: ['latin'],
@@ -15,7 +14,7 @@ const body = Manrope({
   display: 'swap',
 });
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://bro-app-seven.vercel.app';
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://bro.codexnet.co';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -88,7 +87,6 @@ export default function RootLayout({
       </head>
       <body className={body.className}>
         {children}
-        <Analytics />
       </body>
     </html>
   );

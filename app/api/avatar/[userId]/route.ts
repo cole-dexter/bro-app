@@ -1,13 +1,19 @@
+import { env } from 'cloudflare:workers';
 import { NextRequest, NextResponse } from 'next/server';
 import { getUserAvatarById } from 'app/db';
 
 export const dynamic = 'force-dynamic';
 
+type AvatarEnv = {
+  AVATARS?: R2Bucket;
+};
+
 export async function GET(
   _request: NextRequest,
-  { params }: { params: { userId: string } }
+  context: { params: Promise<{ userId: string }> | { userId: string } }
 ) {
-  const userId = parseInt(params.userId, 10);
+  const { userId: rawUserId } = await context.params;
+  const userId = parseInt(rawUserId, 10);
   if (Number.isNaN(userId) || userId <= 0) {
     return new NextResponse(null, { status: 400 });
   }
@@ -16,6 +22,27 @@ export async function GET(
     const profileImageUrl = await getUserAvatarById(userId);
     if (!profileImageUrl) {
       return new NextResponse(null, { status: 404 });
+    }
+
+    if (profileImageUrl.startsWith('r2:')) {
+      const r2Key = profileImageUrl.slice(3);
+      const bucket = (env as unknown as AvatarEnv).AVATARS;
+      if (!bucket) {
+        console.error('Avatar endpoint error: AVATARS R2 binding is not configured');
+        return new NextResponse(null, { status: 500 });
+      }
+      const object = await bucket.get(r2Key);
+      if (!object) {
+        return new NextResponse(null, { status: 404 });
+      }
+      const headers = new Headers();
+      object.writeHttpMetadata(headers);
+      if (!headers.has('Content-Type')) {
+        headers.set('Content-Type', 'image/jpeg');
+      }
+      headers.set('ETag', object.httpEtag);
+      headers.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
+      return new NextResponse(object.body, { status: 200, headers });
     }
 
     if (profileImageUrl.startsWith('data:')) {

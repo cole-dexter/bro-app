@@ -4,7 +4,7 @@ import { getUserById, createBroMessage, areFriends } from 'app/db';
 
 export async function POST(request: NextRequest) {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const userInfoCookie = cookieStore.get('user-info');
 
     if (!userInfoCookie) {

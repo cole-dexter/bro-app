@@ -1,0 +1,25 @@
+import { bindings, defineConfig, defineWorker } from "cf/config";
+
+export default defineConfig({
+  worker: defineWorker({
+    name: "bro-app",
+    entrypoint: "vinext/server/fetch-handler",
+    compatibilityDate: "2026-12-03",
+    compatibilityFlags: ["nodejs_compat"],
+    assets: {
+      htmlHandling: "none",
+      notFoundHandling: "none",
+      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
+    },
+    env: {
+      ASSETS: bindings.assets(),
+      DB: bindings.d1({
+        id: "9627a4e3-4f9d-4d4c-8b75-ec989140927a",
+        name: "bro-app-db",
+      }),
+      AVATARS: bindings.r2({
+        name: "bro-app-avatars",
+      }),
+    },
+  }),
+});

@@ -1,12 +1,25 @@
+import { env } from 'cloudflare:workers';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { updateUserProfile } from 'app/db';
 
+type AvatarEnv = {
+  AVATARS?: R2Bucket;
+};
+
+const EXT_BY_MIME: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+};
+
 export async function POST(request: NextRequest) {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const userInfoCookie = cookieStore.get('user-info');
-    
+
     if (!userInfoCookie) {
       return NextResponse.json(
         { error: 'Authentication required' },
@@ -34,16 +47,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate file type
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-    if (!allowedTypes.includes(file.type)) {
+    const ext = EXT_BY_MIME[file.type];
+    if (!ext) {
       return NextResponse.json(
         { error: 'Invalid file type. Please upload a JPG, PNG, GIF, or WebP image.' },
         { status: 400 }
       );
     }
 
-    // Validate file size (max 5MB for practical storage and performance)
     const maxSize = 5 * 1024 * 1024; // 5MB
     if (file.size > maxSize) {
       return NextResponse.json(
@@ -52,33 +63,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Convert file to base64 for storage
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const base64 = buffer.toString('base64');
-    const dataUrl = `data:${file.type};base64,${base64}`;
+    const bucket = (env as unknown as AvatarEnv).AVATARS;
+    if (!bucket) {
+      return NextResponse.json(
+        { error: 'Avatar storage is not configured' },
+        { status: 500 }
+      );
+    }
 
-    // No need to check data URL length since TEXT columns can handle unlimited data
-    // Update user profile with new image data URL
-    await updateUserProfile(userInfo.id, { profileImageUrl: dataUrl });
+    const bytes = await file.arrayBuffer();
+    const r2Key = `avatars/user-${userInfo.id}.${ext}`;
+    await bucket.put(r2Key, bytes, {
+      httpMetadata: { contentType: file.type },
+    });
+
+    await updateUserProfile(userInfo.id, { profileImageUrl: `r2:${r2Key}` });
 
     return NextResponse.json({
       success: true,
       message: 'Profile image uploaded successfully',
-      profileImageUrl: dataUrl
+      profileImageUrl: `/api/avatar/${userInfo.id}?v=${Date.now()}`,
     });
-
   } catch (error) {
     console.error('Upload profile image file error:', error);
-    
-    // Check if it's a database column size error
-    if (error instanceof Error && error.message.includes('value too long')) {
-      return NextResponse.json(
-        { error: 'Image file is too large. Please try a smaller image file (under 2MB).' },
-        { status: 400 }
-      );
-    }
-    
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
