@@ -173,21 +173,58 @@ html.dark {
   }
 
   .glass-row {
-    background: rgba(255, 255, 255, 0.42);
-    border: 1px solid rgba(255, 255, 255, 0.62);
+    background: rgba(255, 255, 255, 0.46);
+    border: 1px solid rgba(255, 255, 255, 0.68);
     box-shadow:
-      0 4px 16px rgba(17, 18, 21, 0.04),
-      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      0 4px 16px rgba(17, 18, 21, 0.045),
+      inset 0 1px 0 rgba(255, 255, 255, 0.88);
     backdrop-filter: blur(14px) saturate(150%);
     -webkit-backdrop-filter: blur(14px) saturate(150%);
   }
 
   html.dark .glass-row {
     background: rgba(255, 255, 255, 0.055);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.13);
     box-shadow:
-      0 6px 20px rgba(0, 0, 0, 0.22),
+      0 6px 20px rgba(0, 0, 0, 0.35),
       inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  .glass-row-accent {
+    background: rgba(245, 184, 0, 0.16);
+    border: 1px solid rgba(245, 184, 0, 0.38);
+    box-shadow:
+      0 6px 20px rgba(245, 184, 0, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+  }
+
+  html.dark .glass-row-accent {
+    background: rgba(245, 184, 0, 0.12);
+    border: 1px solid rgba(245, 184, 0, 0.32);
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 rgba(255, 224, 130, 0.22);
+  }
+
+  .glass-icon-btn {
+    @apply inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-all duration-150 select-none;
+    border-color: var(--mist);
+    background: var(--lq-control);
+    color: var(--ink-soft);
+    box-shadow: inset 0 1px 0 var(--lq-rim-hi);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .glass-icon-btn:hover:not(:disabled) {
+    border-color: var(--mist-strong);
+    color: var(--ink);
+  }
+
+  .glass-icon-btn:active:not(:disabled) {
+    transform: scale(0.94);
   }
 
   .btn-primary {
@@ -292,8 +329,9 @@ html.dark {
     background: #912018;
   }
 
+  /* 16px (text-base) on mobile prevents iOS Safari auto-zoom on focus */
   .field-input {
-    @apply w-full rounded-2xl border px-4 py-3 text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-all duration-150 outline-none;
+    @apply w-full rounded-2xl border px-4 py-3 text-base text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-all duration-150 outline-none sm:text-sm;
     border-color: var(--mist-strong);
     background: var(--lq-control);
     box-shadow: inset 0 1px 2px rgba(17, 18, 21, 0.04);

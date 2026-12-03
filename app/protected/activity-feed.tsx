@@ -189,7 +189,7 @@ export default function ActivityFeed({
         return (
           <div
             key={itemKey}
-            className="flex flex-col gap-3 rounded-2xl border border-[var(--mist)] bg-[var(--paper)]/60 p-4 sm:flex-row sm:items-center sm:justify-between"
+            className="glass-row flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-center gap-3">
               <ProfileImage
@@ -220,7 +220,7 @@ export default function ActivityFeed({
                 type="button"
                 onClick={() => handleFriendRequest(item.id, 'accept')}
                 disabled={actingOn === item.id}
-                className="btn-primary rounded-xl px-4 py-2 text-sm"
+                className="btn-primary min-h-[42px] flex-1 rounded-xl px-4 py-2 text-sm sm:flex-none"
               >
                 Accept
               </button>
@@ -228,7 +228,7 @@ export default function ActivityFeed({
                 type="button"
                 onClick={() => handleFriendRequest(item.id, 'decline')}
                 disabled={actingOn === item.id}
-                className="btn-ghost px-3.5 py-2 text-sm"
+                className="btn-ghost min-h-[42px] flex-1 px-3.5 py-2 text-sm sm:flex-none"
               >
                 Decline
               </button>
@@ -240,7 +240,7 @@ export default function ActivityFeed({
         return (
           <div
             key={itemKey}
-            className="flex flex-col gap-3 rounded-2xl border border-[var(--mist)] bg-[var(--paper)]/60 p-4 sm:flex-row sm:items-center sm:justify-between"
+            className="glass-row flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-center gap-3">
               <ProfileImage
@@ -270,7 +270,7 @@ export default function ActivityFeed({
               type="button"
               onClick={() => handleFriendRequest(item.id, 'cancel')}
               disabled={actingOn === item.id}
-              className="btn-ghost self-start px-3.5 py-2 text-sm sm:self-auto"
+              className="btn-ghost min-h-[40px] self-start px-3.5 py-2 text-sm sm:self-auto"
             >
               Cancel
             </button>
@@ -282,9 +282,9 @@ export default function ActivityFeed({
         return (
           <div
             key={itemKey}
-            className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--mist)] bg-[var(--paper)]/40 p-4"
+            className="glass-row flex items-center justify-between gap-3 rounded-2xl p-4"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <ProfileImage
                 src={other.profileImageUrl}
                 alt={other.username || other.email}
@@ -293,8 +293,8 @@ export default function ActivityFeed({
                 username={other.username}
                 navigateToProfile={true}
               />
-              <div>
-                <p className="text-sm font-medium text-[var(--ink)] sm:text-base">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-[var(--ink)] sm:text-base">
                   You and{' '}
                   <Link
                     href={`/profile/${other.username}`}
@@ -315,7 +315,7 @@ export default function ActivityFeed({
                 handleBroBack(itemKey, String(other.id), other.username || other.email)
               }
               disabled={actingOn === itemKey}
-              className="btn-secondary shrink-0 rounded-xl px-3.5 py-1.5 text-xs sm:text-sm"
+              className="btn-secondary min-h-[40px] shrink-0 rounded-xl px-3.5 py-1.5 text-xs sm:text-sm"
             >
               {broBackSentKey === itemKey ? 'Sent!' : 'Say Bro'}
             </button>
@@ -333,7 +333,7 @@ export default function ActivityFeed({
         return (
           <div
             key={itemKey}
-            className={`flex items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent-soft)]/50 p-4 transition-all ${
+            className={`glass-row-accent flex items-center justify-between gap-3 rounded-2xl p-4 transition-all ${
               isPopping ? 'bro-sent' : isFreshIncoming ? 'bro-received-glow' : ''
             }`}
           >
@@ -369,7 +369,7 @@ export default function ActivityFeed({
                   handleBroBack(itemKey, String(sender.id), sender.username || sender.email)
                 }
                 disabled={actingOn === itemKey}
-                className="btn-accent rounded-xl px-4 py-2 text-sm"
+                className="btn-accent min-h-[42px] rounded-xl px-4 py-2 text-sm"
               >
                 {actingOn === itemKey ? 'Sending...' : isPopping ? 'Sent!' : 'Bro back'}
               </button>
@@ -395,12 +395,12 @@ export default function ActivityFeed({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <p className="sr-only">User {currentUserId}</p>
 
       {/* Header + filter tabs */}
-      <div className="flex flex-col gap-3 border-b border-[var(--mist)] pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-1.5">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--mist)] pb-3.5">
+        <div className="flex items-center gap-1 overflow-x-auto">
           {(
             [
               { id: 'all', label: 'All', count: activity.length },
@@ -414,7 +414,7 @@ export default function ActivityFeed({
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
+                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors sm:px-3.5 sm:py-2 sm:text-sm ${
                   active
                     ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
                     : 'text-[var(--ink-soft)] hover:bg-[var(--paper-subtle)] hover:text-[var(--ink)]'
@@ -441,7 +441,8 @@ export default function ActivityFeed({
           type="button"
           onClick={() => fetchActivity(true)}
           disabled={isRefreshing}
-          className="btn-ghost self-start px-3 py-1.5 text-xs font-semibold sm:self-auto"
+          aria-label="Refresh activity"
+          className="glass-icon-btn shrink-0 sm:w-auto sm:gap-1.5 sm:px-3"
         >
           <svg
             className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -456,7 +457,9 @@ export default function ActivityFeed({
             <path d="M21 12a9 9 0 1 1-2.64-6.36" />
             <polyline points="21 3 21 9 15 9" />
           </svg>
-          {isRefreshing ? 'Refreshing...' : 'Refresh'}
+          <span className="hidden text-xs font-semibold sm:inline">
+            {isRefreshing ? 'Refreshing...' : 'Refresh'}
+          </span>
         </button>
       </div>
 

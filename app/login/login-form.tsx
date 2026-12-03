@@ -5,6 +5,7 @@ import { Form } from '../form';
 import { SubmitButton } from '../submit-button';
 import BrandLogo from '../components/brand-logo';
 import GlassSurface from '../components/glass-surface';
+import ThemeToggle from '../components/theme-toggle';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -53,7 +54,10 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="app-shell items-center justify-center px-6 py-12">
+    <div className="app-shell items-center justify-center px-4 py-10 sm:px-6 sm:py-12">
+      <div className="fixed right-4 top-4 z-30">
+        <ThemeToggle />
+      </div>
       <div className="w-full max-w-md fade-up">
         <div className="mb-8 text-center">
           <Link href="/" className="inline-block">

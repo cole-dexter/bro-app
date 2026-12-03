@@ -167,7 +167,7 @@ export default function AppNav({
             {renderNavTrigger(
               'home',
               '/protected',
-              `flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all ${
+              `flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
                 isTabActive('home')
                   ? 'bg-[var(--accent-soft)] text-[var(--ink)]'
                   : 'text-[var(--ink-soft)]'
@@ -193,7 +193,7 @@ export default function AppNav({
             {renderNavTrigger(
               'send-bro',
               '/protected?tab=send-bro',
-              `flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all ${
+              `flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
                 isTabActive('send-bro')
                   ? 'bg-[var(--accent)] text-[var(--accent-ink)] shadow-sm'
                   : 'text-[var(--ink-soft)]'
@@ -218,7 +218,7 @@ export default function AppNav({
             {renderNavTrigger(
               'bro-book',
               '/protected?tab=bro-book',
-              `flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all ${
+              `flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
                 isTabActive('bro-book')
                   ? 'bg-[var(--accent-soft)] text-[var(--ink)]'
                   : 'text-[var(--ink-soft)]'
@@ -246,7 +246,7 @@ export default function AppNav({
             {renderNavTrigger(
               'profile',
               '/protected?tab=profile',
-              `flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all ${
+              `flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
                 isTabActive('profile')
                   ? 'bg-[var(--accent-soft)] text-[var(--ink)]'
                   : 'text-[var(--ink-soft)]'

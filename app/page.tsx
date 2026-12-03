@@ -27,15 +27,18 @@ export default async function Page() {
             <Link href="/" className="flex items-center gap-2.5">
               <BrandLogo className="h-8 w-auto sm:h-9" width={108} height={36} priority />
             </Link>
-            <div className="flex items-center gap-2">
-              <SoundToggle />
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <SoundToggle className="hidden sm:inline-flex" />
               <ThemeToggle />
-              <Link href="/login" className="btn-ghost text-sm font-semibold">
+              <Link
+                href="/login"
+                className="btn-ghost px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm"
+              >
                 Log in
               </Link>
               <Link
                 href="/register"
-                className="btn-primary px-4 py-2 text-sm sm:px-5 sm:py-2.5"
+                className="btn-primary px-3.5 py-2 text-xs sm:px-5 sm:py-2.5 sm:text-sm"
               >
                 Sign up
               </Link>

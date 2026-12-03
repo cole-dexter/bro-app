@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import ProfileImage from '../components/profile-image';
 import BroBurst from '../components/bro-burst';
+import GlassSurface from '../components/glass-surface';
 import { triggerBroSentFx } from '../lib/bro-fx';
 import type { WorkspaceTab } from '../components/app-nav';
 
@@ -198,65 +199,70 @@ export default function SendBroForm({
               return (
                 <div
                   key={friend.id}
-                  className={`surface flex items-center justify-between gap-4 rounded-2xl p-4 transition-all sm:p-5 ${
-                    isPopping ? 'bro-sent bg-[var(--accent-soft)]/35' : ''
-                  }`}
+                  className={isPopping ? 'bro-sent rounded-[20px]' : undefined}
                 >
-                  <div className="flex min-w-0 items-center gap-3.5">
-                    <ProfileImage
-                      src={friend.profileImageUrl}
-                      alt={friend.username || friend.email}
-                      size="lg"
-                      fallbackText={friend.username || friend.email}
-                      username={friend.username}
-                      navigateToProfile={true}
-                    />
-                    <div className="min-w-0">
-                      <Link
-                        href={`/profile/${friend.username}`}
-                        className="block truncate font-bold text-[var(--ink)] underline-offset-2 hover:underline"
-                      >
-                        {friend.displayName || friend.username || 'No username'}
-                      </Link>
-                      <p className="truncate text-xs text-[var(--ink-soft)] sm:text-sm">
-                        @{friend.username} · Last Bro {formatRelativeTime(friend.lastBroAt)}
-                      </p>
+                  <GlassSurface
+                    variant="card"
+                    contentClassName={`flex items-center justify-between gap-3.5 p-4 transition-colors sm:p-5 ${
+                      isPopping ? 'bg-[var(--accent-soft)]/35' : ''
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <ProfileImage
+                        src={friend.profileImageUrl}
+                        alt={friend.username || friend.email}
+                        size="lg"
+                        fallbackText={friend.username || friend.email}
+                        username={friend.username}
+                        navigateToProfile={true}
+                      />
+                      <div className="min-w-0">
+                        <Link
+                          href={`/profile/${friend.username}`}
+                          className="block truncate font-bold text-[var(--ink)] underline-offset-2 hover:underline"
+                        >
+                          {friend.displayName || friend.username || 'No username'}
+                        </Link>
+                        <p className="truncate text-xs text-[var(--ink-soft)] sm:text-sm">
+                          @{friend.username} · Last Bro {formatRelativeTime(friend.lastBroAt)}
+                        </p>
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="relative shrink-0">
-                    <BroBurst active={isPopping} />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleSendBro(friend.id, friend.username || friend.email)
-                      }
-                      disabled={sendingTo === friend.id}
-                      className="btn-accent rounded-xl px-6 py-2.5 text-sm sm:px-7"
-                    >
-                      {isPopping ? 'Sent!' : sendingTo === friend.id ? 'Sending...' : 'Bro'}
-                    </button>
-                  </div>
+                    <div className="relative shrink-0">
+                      <BroBurst active={isPopping} />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSendBro(friend.id, friend.username || friend.email)
+                        }
+                        disabled={sendingTo === friend.id}
+                        className="btn-accent min-h-[44px] rounded-xl px-5 py-2.5 text-sm sm:px-7"
+                      >
+                        {isPopping ? 'Sent!' : sendingTo === friend.id ? 'Sending...' : 'Bro'}
+                      </button>
+                    </div>
+                  </GlassSurface>
                 </div>
               );
             })}
           </div>
         ) : (
-          <div className="surface rounded-[1.5rem] px-6 py-12 text-center">
+          <GlassSurface variant="panel" contentClassName="px-6 py-12 text-center">
             <p className="font-semibold text-[var(--ink)]">
               No friends match &ldquo;{query}&rdquo;
             </p>
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="btn-ghost mt-3 text-sm"
+              className="btn-ghost mt-3 min-h-[44px] text-sm"
             >
               Clear filter
             </button>
-          </div>
+          </GlassSurface>
         )
       ) : (
-        <div className="surface rounded-[1.5rem] px-6 py-14 text-center">
+        <GlassSurface variant="panel" contentClassName="px-6 py-12 text-center sm:py-14">
           <h3 className="text-xl font-bold text-[var(--ink)]">No friends yet</h3>
           <p className="mx-auto mt-2 max-w-sm text-sm text-[var(--ink-soft)]">
             Add a friend first, then you can send them a Bro anytime.
@@ -265,16 +271,16 @@ export default function SendBroForm({
             <button
               type="button"
               onClick={() => onSwitchTab('bro-book')}
-              className="btn-primary mt-6 inline-flex"
+              className="btn-primary mt-6 inline-flex min-h-[44px]"
             >
               Open Bro Book
             </button>
           ) : (
-            <Link href="/protected?tab=bro-book" className="btn-primary mt-6 inline-flex">
+            <Link href="/protected?tab=bro-book" className="btn-primary mt-6 inline-flex min-h-[44px]">
               Open Bro Book
             </Link>
           )}
-        </div>
+        </GlassSurface>
       )}
 
       <p className="sr-only">Current user {currentUserId}</p>

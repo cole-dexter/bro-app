@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import ProfileImage from '../components/profile-image';
 import ImageUpload from '../components/image-upload';
+import GlassSurface from '../components/glass-surface';
 
 interface Profile {
   id: string;
@@ -283,7 +284,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
       )}
 
       {/* Identity card */}
-      <section className="surface rounded-[1.5rem] p-6 sm:p-7">
+      <GlassSurface variant="panel" contentClassName="p-5 sm:p-7">
         <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
             <ProfileImage
@@ -305,18 +306,18 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => setShowImageForm((v) => !v)}
-              className="btn-secondary rounded-xl px-4 py-2 text-sm"
+              className="btn-secondary min-h-[44px] rounded-xl px-4 py-2 text-sm"
             >
               {showImageForm ? 'Close photo' : 'Change photo'}
             </button>
             {profile.username && (
               <Link
                 href={`/profile/${profile.username}`}
-                className="btn-ghost px-3.5 py-2 text-sm"
+                className="btn-ghost min-h-[44px] px-3.5 py-2 text-sm"
               >
                 View public
               </Link>
@@ -330,7 +331,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
               <button
                 type="button"
                 onClick={() => setImageUploadMethod('file')}
-                className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                className={`min-h-[40px] flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
                   imageUploadMethod === 'file'
                     ? 'bg-[var(--paper-strong)] text-[var(--ink)] shadow-sm'
                     : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
@@ -341,7 +342,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
               <button
                 type="button"
                 onClick={() => setImageUploadMethod('url')}
-                className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                className={`min-h-[40px] flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
                   imageUploadMethod === 'url'
                     ? 'bg-[var(--paper-strong)] text-[var(--ink)] shadow-sm'
                     : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
@@ -393,7 +394,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
                     type="button"
                     onClick={handleUpdateProfileImage}
                     disabled={isSaving || !newProfileImageUrl.trim()}
-                    className="btn-primary rounded-xl px-5 py-2.5 text-sm"
+                    className="btn-primary min-h-[44px] rounded-xl px-5 py-2.5 text-sm"
                   >
                     {isSaving ? 'Saving...' : 'Save photo'}
                   </button>
@@ -403,7 +404,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
                       setShowImageForm(false);
                       setNewProfileImageUrl('');
                     }}
-                    className="btn-ghost text-sm"
+                    className="btn-ghost min-h-[44px] text-sm"
                   >
                     Cancel
                   </button>
@@ -412,10 +413,10 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
             )}
           </div>
         )}
-      </section>
+      </GlassSurface>
 
       {/* Public details */}
-      <section className="surface rounded-[1.5rem] p-6 sm:p-7">
+      <GlassSurface variant="panel" contentClassName="p-5 sm:p-7">
         <h2 className="text-lg font-bold text-[var(--ink)]">Public details</h2>
         <p className="mt-1 text-sm text-[var(--ink-soft)]">
           Shown on your profile page and friend lists.
@@ -463,16 +464,16 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
               type="button"
               onClick={handleUpdateProfile}
               disabled={isSaving}
-              className="btn-primary w-full sm:w-auto"
+              className="btn-primary min-h-[44px] w-full sm:w-auto"
             >
               {isSaving ? 'Saving...' : 'Save changes'}
             </button>
           </div>
         </div>
-      </section>
+      </GlassSurface>
 
       {/* Account & security */}
-      <section className="surface rounded-[1.5rem] p-6 sm:p-7">
+      <GlassSurface variant="panel" contentClassName="p-5 sm:p-7">
         <h2 className="text-lg font-bold text-[var(--ink)]">Account</h2>
         <p className="mt-1 text-sm text-[var(--ink-soft)]">
           Manage your handle and email verification.
@@ -501,7 +502,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
             </div>
 
             {showUsernameForm && (
-              <div className="mt-3 rounded-2xl border border-[var(--mist)] bg-[var(--paper)] p-4">
+              <div className="glass-row mt-3 rounded-2xl p-4">
                 <label
                   htmlFor="new-username"
                   className="mb-1.5 block text-xs font-semibold text-[var(--ink-soft)]"
@@ -564,7 +565,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
             </div>
 
             {showEmailForm && (
-              <div className="mt-3 rounded-2xl border border-[var(--mist)] bg-[var(--paper)] p-4">
+              <div className="glass-row mt-3 rounded-2xl p-4">
                 <label
                   htmlFor="new-email"
                   className="mb-1.5 block text-xs font-semibold text-[var(--ink-soft)]"
@@ -584,7 +585,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
                     type="button"
                     onClick={handleChangeEmail}
                     disabled={isSaving || !newEmail.trim()}
-                    className="btn-primary rounded-xl px-5 py-2.5 text-sm"
+                    className="btn-primary min-h-[44px] rounded-xl px-5 py-2.5 text-sm"
                   >
                     Save
                   </button>
@@ -608,7 +609,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
             )}
           </div>
         </div>
-      </section>
+      </GlassSurface>
     </div>
   );
 }

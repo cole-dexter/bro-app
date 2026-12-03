@@ -33,7 +33,7 @@ export default function SoundToggle({ className = '' }: { className?: string }) 
       onClick={toggle}
       aria-label={mounted ? label : 'Toggle Bro sound effects'}
       title={mounted ? label : 'Toggle Bro sound effects'}
-      className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--mist)] bg-[var(--paper-strong)] text-[var(--ink-soft)] transition-colors hover:border-[var(--mist-strong)] hover:text-[var(--ink)] ${className}`}
+      className={`glass-icon-btn ${className}`}
     >
       {!mounted || enabled ? (
         <svg
