@@ -410,6 +410,72 @@ html.dark {
     inset: 0;
   }
 
+  /* Hybridized painterly-realistic WebP plate with subtle living-camera drift */
+  .scenic-plate {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    opacity: 0;
+    transition: opacity 0.45s ease, filter 0.45s ease;
+    animation: scenic-plate-drift 36s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+    filter: brightness(1.04) saturate(1.06);
+  }
+
+  .scenic-plate-ready {
+    opacity: 1;
+  }
+
+  /* Dark mode deepens bright daytime scenes into rich twilight/OLED-friendly tones */
+  html.dark .scenic-plate {
+    filter: brightness(0.68) contrast(1.08) saturate(1.1);
+  }
+
+  html.dark .scenic-aurora-night .scenic-plate,
+  html.dark .scenic-floating-lanterns .scenic-plate,
+  html.dark .scenic-cyber-rain .scenic-plate,
+  html.dark .scenic-cosmic-nebula .scenic-plate {
+    filter: brightness(0.86) contrast(1.06) saturate(1.08);
+  }
+
+  /* Soft readability scrim so Liquid Glass cards and typography always stay crisp */
+  .scenic-plate-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 252, 244, 0.34) 0%,
+      rgba(255, 250, 240, 0.16) 45%,
+      rgba(255, 248, 236, 0.08) 100%
+    );
+    transition: background 0.4s ease;
+  }
+
+  /* Night plates get a slightly brighter luminous veil in Light mode for dark text readability */
+  .scenic-aurora-night .scenic-plate-scrim,
+  .scenic-floating-lanterns .scenic-plate-scrim,
+  .scenic-cyber-rain .scenic-plate-scrim,
+  .scenic-cosmic-nebula .scenic-plate-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(248, 245, 238, 0.54) 0%,
+      rgba(248, 245, 238, 0.32) 55%,
+      rgba(248, 245, 238, 0.18) 100%
+    );
+  }
+
+  html.dark .scenic-plate-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.42) 0%,
+      rgba(0, 0, 0, 0.24) 50%,
+      rgba(0, 0, 0, 0.34) 100%
+    );
+  }
+
   .scenic-dark-only {
     opacity: 0;
     transition: opacity 0.4s ease;
@@ -2219,6 +2285,18 @@ html.dark {
   }
 }
 
+@keyframes scenic-plate-drift {
+  0% {
+    transform: scale(1.03) translate3d(0%, 0%, 0);
+  }
+  50% {
+    transform: scale(1.075) translate3d(-1.1%, -0.7%, 0);
+  }
+  100% {
+    transform: scale(1.045) translate3d(0.9%, 0.5%, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -2232,6 +2310,7 @@ html.dark {
   .bro-spark-particle,
   .bro-incoming,
   .bro-received-glow,
+  .scenic-plate,
   .scenic-orb,
   .scenic-sunbeam,
   .scenic-cloud,
