@@ -15,7 +15,7 @@ function applyTheme(pref: ThemePref) {
 
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', isDark ? '#0f1013' : '#faf8f4');
+    meta.setAttribute('content', isDark ? '#000000' : '#f6f2e8');
   }
 }
 

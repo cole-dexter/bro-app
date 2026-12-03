@@ -50,47 +50,47 @@
 
 html.dark {
   color-scheme: dark;
-  --ink: #f5f3ee;
-  --ink-soft: #b2b6c2;
-  --ink-muted: #7c818f;
-  --paper: #0b0c10;
-  --paper-subtle: rgba(255, 255, 255, 0.07);
-  --paper-strong: rgba(24, 26, 34, 0.68);
+  --ink: #f7f6f2;
+  --ink-soft: #a4a8b3;
+  --ink-muted: #707582;
+  --paper: #000000;
+  --paper-subtle: rgba(255, 255, 255, 0.06);
+  --paper-strong: rgba(10, 10, 12, 0.78);
   --mist: rgba(255, 255, 255, 0.12);
   --mist-strong: rgba(255, 255, 255, 0.22);
   --accent: #f5b800;
   --accent-strong: #ffd24d;
-  --accent-ink: #111215;
-  --accent-soft: rgba(245, 184, 0, 0.18);
-  --btn-primary-bg: rgba(245, 243, 238, 0.94);
-  --btn-primary-hover: #ffffff;
-  --btn-primary-text: #111215;
-  --nav-active-bg: rgba(245, 243, 238, 0.94);
-  --nav-active-text: #111215;
-  --avatar-ring: rgba(255, 255, 255, 0.24);
+  --accent-ink: #000000;
+  --accent-soft: rgba(245, 184, 0, 0.17);
+  --btn-primary-bg: #ffffff;
+  --btn-primary-hover: #eae8e3;
+  --btn-primary-text: #000000;
+  --nav-active-bg: #ffffff;
+  --nav-active-text: #000000;
+  --avatar-ring: rgba(255, 255, 255, 0.22);
   --success: #4ade80;
-  --success-soft: rgba(74, 222, 128, 0.16);
+  --success-soft: rgba(74, 222, 128, 0.15);
   --danger: #f87171;
-  --danger-soft: rgba(248, 113, 113, 0.16);
-  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.32);
-  --shadow: 0 18px 46px rgba(0, 0, 0, 0.44);
-  --shadow-lg: 0 26px 68px rgba(0, 0, 0, 0.56);
+  --danger-soft: rgba(248, 113, 113, 0.15);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.5);
+  --shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+  --shadow-lg: 0 26px 68px rgba(0, 0, 0, 0.85);
 
-  /* @liqui-design/glass color tokens — warm obsidian liquid glass */
-  --lq-text: rgba(245, 243, 238, 0.92);
-  --lq-text-dim: rgba(245, 243, 238, 0.6);
-  --lq-tint: rgba(28, 30, 38, 0.62);
-  --lq-tint-deep: rgba(16, 18, 24, 0.44);
-  --lq-rim-hi: rgba(255, 255, 255, 0.44);
-  --lq-rim-lo: rgba(255, 255, 255, 0.12);
-  --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.56), 0 4px 16px rgba(0, 0, 0, 0.36);
-  --lq-highlight: rgba(255, 255, 255, 0.18);
-  --lq-control: rgba(255, 255, 255, 0.12);
-  --lq-control-rim: rgba(255, 255, 255, 0.22);
+  /* @liqui-design/glass color tokens — true OLED smoked liquid glass */
+  --lq-text: rgba(247, 246, 242, 0.94);
+  --lq-text-dim: rgba(247, 246, 242, 0.6);
+  --lq-tint: rgba(12, 12, 14, 0.72);
+  --lq-tint-deep: rgba(0, 0, 0, 0.58);
+  --lq-rim-hi: rgba(255, 255, 255, 0.38);
+  --lq-rim-lo: rgba(255, 255, 255, 0.1);
+  --lq-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 4px 16px rgba(0, 0, 0, 0.6);
+  --lq-highlight: rgba(255, 255, 255, 0.15);
+  --lq-control: rgba(255, 255, 255, 0.08);
+  --lq-control-rim: rgba(255, 255, 255, 0.2);
   --lq-accent: #f5b800;
   --lq-danger: #f87171;
   --lq-danger-text: #fca5a5;
-  --lq-scrim: rgba(0, 0, 0, 0.52);
+  --lq-scrim: rgba(0, 0, 0, 0.72);
 }
 
 @layer base {
@@ -145,11 +145,9 @@ html.dark {
 
   html.dark .liquid-backdrop {
     background:
-      radial-gradient(620px 480px at 14% 10%, rgba(245, 184, 0, 0.2), transparent 60%),
-      radial-gradient(540px 460px at 88% 20%, rgba(196, 126, 24, 0.16), transparent 58%),
-      radial-gradient(640px 520px at 76% 84%, rgba(62, 86, 108, 0.22), transparent 62%),
-      radial-gradient(520px 420px at 16% 86%, rgba(128, 92, 34, 0.16), transparent 58%),
-      linear-gradient(155deg, #0b0c10 0%, #111319 52%, #0c0e13 100%);
+      radial-gradient(460px 360px at 14% 8%, rgba(245, 184, 0, 0.12), transparent 62%),
+      radial-gradient(420px 340px at 88% 86%, rgba(245, 184, 0, 0.08), transparent 62%),
+      #000000;
   }
 
   .app-shell {
