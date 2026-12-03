@@ -62,8 +62,15 @@ function SceneThumbnail({ id }: { id: SceneId }) {
           preserveAspectRatio="none"
         >
           <path
-            d="M0,40 L30,22 L54,36 L86,18 L116,38 L142,24 L160,34 L160,60 L0,60 Z"
+            d="M0,36 L30,18 L54,32 L86,14 L116,34 L142,20 L160,30 L160,48 L0,48 Z"
             className="fill-[#4d6d75]/75 dark:fill-[#070d10]"
+          />
+          <rect
+            x="0"
+            y="48"
+            width="160"
+            height="12"
+            className="fill-[#34d399]/25 dark:fill-[#14b8a6]/20"
           />
         </svg>
       </div>
@@ -74,6 +81,7 @@ function SceneThumbnail({ id }: { id: SceneId }) {
     return (
       <div className="relative h-20 w-full overflow-hidden rounded-xl bg-gradient-to-b from-[#fce6be] via-[#bfe0e4] to-[#6aa7b8] dark:from-[#000000] dark:via-[#04111b] dark:to-[#092336]">
         <div className="absolute left-1/2 top-3 h-5 w-5 -translate-x-1/2 rounded-full bg-[#fff6dc] shadow-[0_0_16px_5px_rgba(255,214,102,0.6)] dark:bg-[#e2f1ff] dark:shadow-[0_0_16px_4px_rgba(125,211,252,0.45)]" />
+        <div className="absolute right-3 top-6 h-1.5 w-1.5 rounded-full bg-[#ffe082] shadow-[0_0_8px_2px_rgba(245,184,0,0.85)]" />
         <svg
           className="absolute inset-x-0 bottom-0 h-11 w-full"
           viewBox="0 0 160 60"
@@ -107,6 +115,62 @@ function SceneThumbnail({ id }: { id: SceneId }) {
             d="M0,38 C42,24 92,46 160,30 L160,60 L0,60 Z"
             className="fill-[#7d4c4a]/75 dark:fill-[#0d0705]"
           />
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'sakura-breeze') {
+    return (
+      <div className="relative h-20 w-full overflow-hidden rounded-xl bg-gradient-to-b from-[#fce8ef] via-[#f9d5e2] to-[#e7bfd2] dark:from-[#000000] dark:via-[#120816] dark:to-[#210f24]">
+        <div className="absolute left-5 top-3 h-5 w-5 rounded-full bg-white/90 shadow-[0_0_14px_4px_rgba(249,168,212,0.55)] dark:bg-[#fce7f3]" />
+        <span className="absolute right-6 top-4 h-1.5 w-2.5 rotate-12 rounded-full bg-[#f472b6]/80 dark:bg-[#f9a8d4]" />
+        <span className="absolute left-1/2 top-8 h-1.5 w-2 -rotate-12 rounded-full bg-[#f472b6]/70 dark:bg-[#f472b6]" />
+        <span className="absolute right-10 top-10 h-1.5 w-2.5 rotate-45 rounded-full bg-[#fb7185]/65 dark:bg-[#fbcfe8]" />
+        <svg
+          className="absolute inset-x-0 bottom-0 h-11 w-full"
+          viewBox="0 0 160 60"
+          preserveAspectRatio="none"
+        >
+          <path
+            d="M36,54 C58,38 70,22 76,14 L84,14 C90,22 102,38 124,54 Z"
+            className="fill-[#9d7590]/65 dark:fill-[#2b1730]"
+          />
+          <path
+            d="M76,14 L84,14 L92,24 L80,21 L68,24 Z"
+            className="fill-white/85 dark:fill-[#f5d0fe]/60"
+          />
+          <path
+            d="M0,46 C45,36 105,52 160,40 L160,60 L0,60 Z"
+            className="fill-[#7c5370]/70 dark:fill-[#120814]"
+          />
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'cyber-rain') {
+    return (
+      <div className="relative h-20 w-full overflow-hidden rounded-xl bg-gradient-to-b from-[#cbd5e1] via-[#94a3b8] to-[#64748b] dark:from-[#000000] dark:via-[#070b14] dark:to-[#0f172a]">
+        <div className="absolute left-4 top-6 h-8 w-16 rounded-full bg-[#38bdf8]/35 blur-md dark:bg-[#22d3ee]/30" />
+        <div className="absolute right-3 top-5 h-8 w-16 rounded-full bg-[#f5b800]/30 blur-md dark:bg-[#f5b800]/28" />
+        <span className="absolute left-6 top-2 h-6 w-[1px] rotate-[12deg] bg-white/55 dark:bg-[#7dd3fc]/55" />
+        <span className="absolute left-1/2 top-1 h-7 w-[1px] rotate-[12deg] bg-white/45 dark:bg-[#fde68a]/45" />
+        <span className="absolute right-8 top-3 h-5 w-[1px] rotate-[12deg] bg-white/55 dark:bg-[#7dd3fc]/55" />
+        <svg
+          className="absolute inset-x-0 bottom-0 h-11 w-full"
+          viewBox="0 0 160 60"
+          preserveAspectRatio="none"
+        >
+          <path
+            d="M0,60 L0,34 L18,34 L18,22 L38,22 L38,38 L54,38 L54,16 L76,16 L76,34 L94,34 L94,20 L114,20 L114,36 L132,36 L132,26 L160,26 L160,60 Z"
+            className="fill-[#334155]/85 dark:fill-[#050810]"
+          />
+          <rect x="24" y="28" width="3" height="4" className="fill-[#fde047]" />
+          <rect x="62" y="22" width="3" height="4" className="fill-[#38bdf8]" />
+          <rect x="68" y="30" width="3" height="4" className="fill-[#f5b800]" />
+          <rect x="102" y="26" width="3" height="4" className="fill-[#38bdf8]" />
+          <rect x="140" y="32" width="3" height="4" className="fill-[#f5b800]" />
         </svg>
       </div>
     );
