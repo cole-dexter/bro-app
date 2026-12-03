@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import ProfileImage from '../components/profile-image';
+import BroBurst from '../components/bro-burst';
+import { triggerBroSentFx } from '../lib/bro-fx';
 
 type Relationship = 'friend' | 'incoming_pending' | 'outgoing_pending' | 'none';
 type BookTab = 'discover' | 'all' | 'friends' | 'pending';
@@ -134,7 +136,9 @@ export default function SearchFriendsForm({
   };
 
   const handleQuickBro = async (person: BroBookPerson) => {
-    setActingId(person.id);
+    triggerBroSentFx();
+    setJustSentBroId(person.id);
+    showToast(`Bro sent to @${person.username}`, 'success');
 
     try {
       const response = await fetch('/api/send-bro', {
@@ -146,18 +150,16 @@ export default function SearchFriendsForm({
       const data = await response.json();
 
       if (response.ok) {
-        setJustSentBroId(person.id);
-        showToast(`Bro sent to @${person.username}`, 'success');
         setTimeout(() => {
           setJustSentBroId((curr) => (curr === person.id ? null : curr));
-        }, 900);
+        }, 800);
       } else {
+        setJustSentBroId(null);
         showToast(data.error || 'Failed to send Bro.', 'error');
       }
     } catch {
+      setJustSentBroId(null);
       showToast('An error occurred while sending Bro.', 'error');
-    } finally {
-      setActingId(null);
     }
   };
 
@@ -374,21 +376,14 @@ export default function SearchFriendsForm({
                     ) : (
                       <>
                         <div className="relative">
-                          {isPopping && (
-                            <span
-                              aria-hidden
-                              className="sparkle-pop pointer-events-none absolute -top-5 left-2 text-xs font-bold text-[var(--accent-strong)]"
-                            >
-                              +1 Bro
-                            </span>
-                          )}
+                          <BroBurst active={isPopping} />
                           <button
                             type="button"
                             onClick={() => handleQuickBro(person)}
                             disabled={isBusy}
                             className="btn-accent min-h-[40px] rounded-xl px-5 py-1.5 text-sm"
                           >
-                            {isBusy ? 'Sending...' : isPopping ? 'Sent!' : 'Bro'}
+                            {isPopping ? 'Sent!' : isBusy ? 'Sending...' : 'Bro'}
                           </button>
                         </div>
                         <button

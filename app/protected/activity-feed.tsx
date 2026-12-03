@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import ProfileImage from '../components/profile-image';
+import BroBurst from '../components/bro-burst';
+import { triggerBroSentFx } from '../lib/bro-fx';
 import type { WorkspaceTab } from '../components/app-nav';
 
 interface ActivityItem {
@@ -20,6 +22,7 @@ interface ActivityItem {
 interface ActivityFeedProps {
   currentUserId: string;
   initialActivity?: ActivityItem[];
+  highlightedBroId?: string | null;
   onSwitchTab?: (tab: WorkspaceTab) => void;
 }
 
@@ -39,6 +42,7 @@ function formatTimestamp(timestamp: string) {
 export default function ActivityFeed({
   currentUserId,
   initialActivity,
+  highlightedBroId,
   onSwitchTab,
 }: ActivityFeedProps) {
   const [activity, setActivity] = useState<ActivityItem[]>(initialActivity ?? []);
@@ -74,7 +78,10 @@ export default function ActivityFeed({
   }, []);
 
   useEffect(() => {
-    if (initialActivity === undefined) {
+    if (initialActivity !== undefined) {
+      setActivity(initialActivity);
+      setIsLoading(false);
+    } else {
       fetchActivity();
     }
   }, [fetchActivity, initialActivity]);
@@ -127,7 +134,8 @@ export default function ActivityFeed({
   };
 
   const handleBroBack = async (itemKey: string, toUserId: string, username: string) => {
-    // Optimistic instant feedback
+    // Optimistic instant audio + visual + haptic feedback
+    triggerBroSentFx();
     setBroBackSentKey(itemKey);
     showToast(`Bro sent back to @${username}`, 'success');
 
@@ -317,12 +325,16 @@ export default function ActivityFeed({
 
       case 'bro_message': {
         const isPopping = broBackSentKey === itemKey;
+        const isFreshIncoming =
+          highlightedBroId !== null &&
+          highlightedBroId !== undefined &&
+          String(item.id) === String(highlightedBroId);
         const sender = item.data.fromUser;
         return (
           <div
             key={itemKey}
             className={`flex items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent-soft)]/50 p-4 transition-all ${
-              isPopping ? 'bro-sent' : ''
+              isPopping ? 'bro-sent' : isFreshIncoming ? 'bro-received-glow' : ''
             }`}
           >
             <div className="flex min-w-0 items-center gap-3">
@@ -350,14 +362,7 @@ export default function ActivityFeed({
               </div>
             </div>
             <div className="relative shrink-0">
-              {isPopping && (
-                <span
-                  aria-hidden
-                  className="sparkle-pop pointer-events-none absolute -top-5 right-1 text-xs font-bold text-[var(--accent-strong)]"
-                >
-                  +1 Bro
-                </span>
-              )}
+              <BroBurst active={isPopping} />
               <button
                 type="button"
                 onClick={() =>

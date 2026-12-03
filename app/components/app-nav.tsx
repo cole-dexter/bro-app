@@ -6,6 +6,7 @@ import ProfileImage from './profile-image';
 import SignOutButton from '../protected/signout-button';
 import BrandLogo from './brand-logo';
 import ThemeToggle from './theme-toggle';
+import SoundToggle from './sound-toggle';
 
 export type WorkspaceTab = 'home' | 'send-bro' | 'bro-book' | 'profile';
 
@@ -112,7 +113,8 @@ export default function AppNav({
             </nav>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <SoundToggle />
             <ThemeToggle />
             {showUser && (
               <>

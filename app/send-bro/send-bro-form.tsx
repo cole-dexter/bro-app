@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import ProfileImage from '../components/profile-image';
+import BroBurst from '../components/bro-burst';
+import { triggerBroSentFx } from '../lib/bro-fx';
 import type { WorkspaceTab } from '../components/app-nav';
 
 interface Friend {
@@ -76,7 +78,8 @@ export default function SendBroForm({
     const previousLastBro = friends.find((f) => f.id === friendId)?.lastBroAt ?? null;
     const optimisticIso = new Date().toISOString();
 
-    // Optimistic instant feedback on tap
+    // Optimistic instant audio + visual + haptic feedback on tap
+    triggerBroSentFx();
     setSendingTo(friendId);
     setJustSentTo(friendId);
     setMessage(`Bro sent to @${friendName}`);
@@ -222,14 +225,7 @@ export default function SendBroForm({
                   </div>
 
                   <div className="relative shrink-0">
-                    {isPopping && (
-                      <span
-                        aria-hidden
-                        className="sparkle-pop pointer-events-none absolute -top-5 right-2 text-xs font-bold text-[var(--accent-strong)]"
-                      >
-                        +1 Bro
-                      </span>
-                    )}
+                    <BroBurst active={isPopping} />
                     <button
                       type="button"
                       onClick={() =>
@@ -238,11 +234,7 @@ export default function SendBroForm({
                       disabled={sendingTo === friend.id}
                       className="btn-accent rounded-xl px-6 py-2.5 text-sm sm:px-7"
                     >
-                      {sendingTo === friend.id
-                        ? 'Sending...'
-                        : isPopping
-                          ? 'Sent!'
-                          : 'Bro'}
+                      {isPopping ? 'Sent!' : sendingTo === friend.id ? 'Sending...' : 'Bro'}
                     </button>
                   </div>
                 </div>

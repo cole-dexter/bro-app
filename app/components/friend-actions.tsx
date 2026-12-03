@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import BroBurst from './bro-burst';
+import { triggerBroSentFx } from '../lib/bro-fx';
 
 interface FriendActionsProps {
   targetUserId: string;
@@ -76,8 +78,10 @@ export default function FriendActions({
   }, [checkFriendStatus, currentUserId]);
 
   const handleSendBro = async () => {
-    setIsLoading(true);
-    setMessage('');
+    triggerBroSentFx();
+    setJustSentBro(true);
+    setMessage(`Bro sent to @${targetUsername}`);
+    setMessageType('success');
 
     try {
       const response = await fetch('/api/send-bro', {
@@ -89,20 +93,17 @@ export default function FriendActions({
       const data = await response.json();
 
       if (response.ok) {
-        setJustSentBro(true);
-        setMessage(`Bro sent to @${targetUsername}`);
-        setMessageType('success');
-        setTimeout(() => setJustSentBro(false), 900);
+        setTimeout(() => setJustSentBro(false), 850);
         setTimeout(() => setMessage(''), 3000);
       } else {
+        setJustSentBro(false);
         setMessage(data.error || 'Failed to send Bro.');
         setMessageType('error');
       }
     } catch {
+      setJustSentBro(false);
       setMessage('An error occurred. Please try again.');
       setMessageType('error');
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -196,14 +197,17 @@ export default function FriendActions({
           </div>
         ) : (
           <div className="flex flex-wrap justify-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleSendBro}
-              disabled={isLoading}
-              className="btn-accent px-7 py-2.5 text-sm"
-            >
-              {isLoading ? 'Sending...' : justSentBro ? 'Sent!' : 'Send Bro'}
-            </button>
+            <div className="relative">
+              <BroBurst active={justSentBro} />
+              <button
+                type="button"
+                onClick={handleSendBro}
+                disabled={isLoading}
+                className="btn-accent px-7 py-2.5 text-sm"
+              >
+                {justSentBro ? 'Sent!' : isLoading ? 'Sending...' : 'Send Bro'}
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => setConfirmRemove(true)}

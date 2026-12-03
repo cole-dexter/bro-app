@@ -253,7 +253,19 @@ html.dark {
   }
 
   .sparkle-pop {
-    animation: sparkle-pop 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: sparkle-pop 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .bro-spark-particle {
+    animation: bro-spark-burst 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .bro-incoming {
+    animation: bro-incoming 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .bro-received-glow {
+    animation: bro-received-glow 1.4s ease-out;
   }
 }
 
@@ -282,9 +294,10 @@ html.dark {
   0% {
     transform: scale(1);
   }
-  35% {
-    transform: scale(1.025);
+  30% {
+    transform: scale(1.028);
     border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(245, 184, 0, 0.24);
   }
   100% {
     transform: scale(1);
@@ -294,15 +307,56 @@ html.dark {
 @keyframes sparkle-pop {
   0% {
     opacity: 0;
-    transform: scale(0.5) translateY(6px);
+    transform: scale(0.55) translateY(6px);
   }
-  40% {
+  35% {
     opacity: 1;
-    transform: scale(1.1) translateY(-4px);
+    transform: scale(1.08) translateY(-6px);
   }
   100% {
     opacity: 0;
-    transform: scale(0.95) translateY(-16px);
+    transform: scale(0.92) translateY(-22px);
+  }
+}
+
+@keyframes bro-spark-burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3) rotate(0deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--burst-x, 0px), var(--burst-y, -24px)) scale(1.1) rotate(45deg);
+  }
+}
+
+@keyframes bro-incoming {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.95);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bro-received-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(245, 184, 0, 0.5);
+  }
+  45% {
+    box-shadow: 0 0 0 6px rgba(245, 184, 0, 0.22);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 184, 0, 0);
   }
 }
 
@@ -315,7 +369,10 @@ html.dark {
   .fade-up,
   .fade-up-delay,
   .bro-sent,
-  .sparkle-pop {
+  .sparkle-pop,
+  .bro-spark-particle,
+  .bro-incoming,
+  .bro-received-glow {
     animation: none !important;
   }
 }

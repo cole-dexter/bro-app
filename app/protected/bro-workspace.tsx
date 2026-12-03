@@ -1,17 +1,28 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import AppNav, { type WorkspaceTab } from '../components/app-nav';
+import ProfileImage from '../components/profile-image';
+import BroBurst from '../components/bro-burst';
 import ActivityFeed from './activity-feed';
 import SendBroForm from '../send-bro/send-bro-form';
 import SearchFriendsForm from '../search-friends/search-friends-form';
 import ProfileForm from '../profile/profile-form';
+import { triggerBroReceivedFx, triggerBroSentFx } from '../lib/bro-fx';
 
 interface WorkspaceUser {
   id: string;
   username: string;
   displayName: string;
   email: string;
+  profileImageUrl: string | null;
+}
+
+interface IncomingBroAlert {
+  broId: string;
+  fromUserId: string;
+  username: string;
+  displayName: string;
   profileImageUrl: string | null;
 }
 
@@ -30,6 +41,18 @@ function parseTabFromUrl(): WorkspaceTab {
   return VALID_TABS.includes(param as WorkspaceTab) ? (param as WorkspaceTab) : 'home';
 }
 
+function getLatestBroId(items: any[] | undefined): number {
+  if (!items || items.length === 0) return 0;
+  let maxId = 0;
+  for (const item of items) {
+    if (item.type === 'bro_message') {
+      const numericId = Number(item.id) || 0;
+      if (numericId > maxId) maxId = numericId;
+    }
+  }
+  return maxId;
+}
+
 export default function BroWorkspace({
   user,
   initialTab,
@@ -37,7 +60,12 @@ export default function BroWorkspace({
   initialFriends,
 }: BroWorkspaceProps) {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialTab);
-  // Keep visited tabs mounted so switching back and forth is 0ms instant without refetch skeletons
+  const [liveActivity, setLiveActivity] = useState<any[] | undefined>(initialActivity);
+  const [incomingBro, setIncomingBro] = useState<IncomingBroAlert | null>(null);
+  const [highlightedBroId, setHighlightedBroId] = useState<string | null>(null);
+  const [toastReplied, setToastReplied] = useState(false);
+  const lastSeenBroIdRef = useRef<number>(getLatestBroId(initialActivity));
+
   const [mountedTabs, setMountedTabs] = useState<Record<WorkspaceTab, boolean>>({
     home: true,
     'send-bro': true,
@@ -66,6 +94,83 @@ export default function BroWorkspace({
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // Lightweight live poll for incoming Bros when the tab is visible
+  useEffect(() => {
+    let dismissTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const pollForNewBros = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/activity');
+        if (!res.ok) return;
+        const data = await res.json();
+        const items: any[] = data.activity || [];
+        const newestBro = items.find((item) => item.type === 'bro_message');
+
+        if (newestBro) {
+          const newestId = Number(newestBro.id) || 0;
+          if (newestId > lastSeenBroIdRef.current) {
+            lastSeenBroIdRef.current = newestId;
+            setLiveActivity(items);
+            setHighlightedBroId(String(newestBro.id));
+            setToastReplied(false);
+            setIncomingBro({
+              broId: String(newestBro.id),
+              fromUserId: String(newestBro.data.fromUser.id),
+              username: newestBro.data.fromUser.username || newestBro.data.fromUser.email,
+              displayName:
+                newestBro.data.fromUser.displayName ||
+                newestBro.data.fromUser.username ||
+                'A friend',
+              profileImageUrl: newestBro.data.fromUser.profileImageUrl || null,
+            });
+            triggerBroReceivedFx();
+
+            if (dismissTimer) clearTimeout(dismissTimer);
+            dismissTimer = setTimeout(() => {
+              setIncomingBro((curr) =>
+                curr?.broId === String(newestBro.id) ? null : curr
+              );
+            }, 6500);
+          }
+        }
+      } catch {
+        // silent background poll
+      }
+    };
+
+    const interval = setInterval(pollForNewBros, 12000);
+    return () => {
+      clearInterval(interval);
+      if (dismissTimer) clearTimeout(dismissTimer);
+    };
+  }, []);
+
+  const handleToastBroBack = async () => {
+    if (!incomingBro) return;
+    triggerBroSentFx();
+    setToastReplied(true);
+
+    const targetId = incomingBro.fromUserId;
+    try {
+      await fetch('/api/send-bro', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ toUserId: targetId }),
+      });
+    } catch {
+      // ignore
+    }
+
+    setTimeout(() => {
+      setIncomingBro(null);
+      setToastReplied(false);
+    }, 900);
+  };
 
   const displayLabel = user.displayName || user.username || 'friend';
 
@@ -111,6 +216,51 @@ export default function BroWorkspace({
         onSelectTab={selectTab}
       />
 
+      {/* Live Incoming Bro Toast */}
+      {incomingBro && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bro-incoming fixed left-4 right-4 top-16 z-50 mx-auto max-w-md sm:left-auto sm:right-6 sm:top-20"
+        >
+          <div className="surface flex items-center justify-between gap-3 rounded-2xl border-2 border-[var(--accent)] p-3.5 shadow-[var(--shadow-lg)]">
+            <div className="flex min-w-0 items-center gap-3">
+              <ProfileImage
+                src={incomingBro.profileImageUrl}
+                alt={incomingBro.username}
+                size="md"
+                fallbackText={incomingBro.displayName}
+              />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-[var(--ink)]">
+                  @{incomingBro.username} bro&apos;d you!
+                </p>
+                <p className="text-xs text-[var(--ink-soft)]">Just now</p>
+              </div>
+            </div>
+
+            <div className="relative flex shrink-0 items-center gap-1.5">
+              <BroBurst active={toastReplied} />
+              <button
+                type="button"
+                onClick={handleToastBroBack}
+                className="btn-accent rounded-xl px-3.5 py-2 text-xs font-bold"
+              >
+                {toastReplied ? 'Sent!' : 'Bro back'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIncomingBro(null)}
+                aria-label="Dismiss notification"
+                className="btn-ghost px-2 py-1.5 text-xs"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <main
         className={`mx-auto w-full flex-1 px-4 pb-24 pt-7 transition-all sm:px-6 sm:pb-12 sm:pt-10 ${current.maxWidth}`}
       >
@@ -155,7 +305,8 @@ export default function BroWorkspace({
           <section className="surface rounded-[1.5rem] p-4 sm:p-7">
             <ActivityFeed
               currentUserId={user.id}
-              initialActivity={initialActivity}
+              initialActivity={liveActivity}
+              highlightedBroId={highlightedBroId}
               onSwitchTab={selectTab}
             />
           </section>

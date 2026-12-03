@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import BroBurst from './bro-burst';
+import { triggerBroReceivedFx, triggerBroSentFx } from '../lib/bro-fx';
 
 interface DemoFriend {
   id: string;
@@ -49,6 +51,7 @@ export default function BroDemo() {
   const [totalSent, setTotalSent] = useState(0);
 
   const handleTapBro = (friend: DemoFriend) => {
+    triggerBroSentFx();
     setJustSentId(friend.id);
     setTotalSent((c) => c + 1);
     setFriends((prev) =>
@@ -61,11 +64,12 @@ export default function BroDemo() {
 
     setTimeout(() => {
       setJustSentId((curr) => (curr === friend.id ? null : curr));
-    }, 550);
+    }, 650);
 
     setTimeout(() => {
+      triggerBroReceivedFx();
       setReplyBanner(`${friend.handle} bro'd you back`);
-    }, 750);
+    }, 780);
   };
 
   return (
@@ -82,7 +86,10 @@ export default function BroDemo() {
           )}
         </div>
         {replyBanner ? (
-          <span className="fade-up text-xs font-semibold text-[var(--accent-strong)]">
+          <span
+            key={replyBanner + totalSent}
+            className="bro-incoming text-xs font-semibold text-[var(--accent-strong)]"
+          >
             {replyBanner}
           </span>
         ) : (
@@ -122,14 +129,7 @@ export default function BroDemo() {
               </div>
 
               <div className="relative shrink-0">
-                {isPopping && (
-                  <span
-                    aria-hidden
-                    className="sparkle-pop pointer-events-none absolute -top-5 right-1 text-xs font-bold text-[var(--accent-strong)]"
-                  >
-                    +1 Bro
-                  </span>
-                )}
+                <BroBurst active={isPopping} />
                 <button
                   type="button"
                   onClick={() => handleTapBro(friend)}
