@@ -87,6 +87,7 @@ function SceneThumbnail({ id }: { id: SceneId }) {
           viewBox="0 0 160 60"
           preserveAspectRatio="none"
         >
+          <path d="M36,24 L42,12 L44,24 Z" className="fill-white/80 dark:fill-[#bae6fd]/60" />
           <path
             d="M0,26 C28,16 56,36 84,26 C112,16 136,34 160,24 L160,60 L0,60 Z"
             className="fill-[#4c8fa6]/65 dark:fill-[#0e324a]/80"
@@ -107,10 +108,11 @@ function SceneThumbnail({ id }: { id: SceneId }) {
         <span className="absolute left-1/2 top-7 h-2.5 w-2 rounded-[3px] bg-[#ffbe42] shadow-[0_0_8px_2px_rgba(245,184,0,0.65)]" />
         <span className="absolute right-6 top-3 h-3.5 w-2.5 rounded-[4px] bg-[#ffe08a] shadow-[0_0_12px_3px_rgba(245,184,0,0.75)]" />
         <svg
-          className="absolute inset-x-0 bottom-0 h-9 w-full"
+          className="absolute inset-x-0 bottom-0 h-10 w-full"
           viewBox="0 0 160 60"
           preserveAspectRatio="none"
         >
+          <path d="M114,34 L126,24 L138,34 Z" className="fill-[#6e3e3d]/85 dark:fill-[#140a08]" />
           <path
             d="M0,38 C42,24 92,46 160,30 L160,60 L0,60 Z"
             className="fill-[#7d4c4a]/75 dark:fill-[#0d0705]"
@@ -172,6 +174,41 @@ function SceneThumbnail({ id }: { id: SceneId }) {
           <rect x="102" y="26" width="3" height="4" className="fill-[#38bdf8]" />
           <rect x="140" y="32" width="3" height="4" className="fill-[#f5b800]" />
         </svg>
+      </div>
+    );
+  }
+
+  if (id === 'desert-dunes') {
+    return (
+      <div className="relative h-20 w-full overflow-hidden rounded-xl bg-gradient-to-b from-[#fde6c4] via-[#f4b87c] to-[#d97b4c] dark:from-[#000000] dark:via-[#160b06] dark:to-[#2b1509]">
+        <div className="absolute left-6 top-2.5 h-6 w-6 rounded-full bg-[#fff5db] shadow-[0_0_18px_5px_rgba(249,115,22,0.5)] dark:bg-[#fde68a] dark:shadow-[0_0_14px_4px_rgba(245,184,0,0.45)]" />
+        <svg
+          className="absolute inset-x-0 bottom-0 h-11 w-full"
+          viewBox="0 0 160 60"
+          preserveAspectRatio="none"
+        >
+          <path
+            d="M0,36 C38,18 68,26 105,36 C128,24 146,28 160,32 L160,60 L0,60 Z"
+            className="fill-[#c76c3e]/75 dark:fill-[#2c1509]"
+          />
+          <path
+            d="M0,45 C42,30 82,48 128,36 C144,32 152,38 160,42 L160,60 L0,60 Z"
+            className="fill-[#9a4a24]/85 dark:fill-[#140904]"
+          />
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'cosmic-nebula') {
+    return (
+      <div className="relative h-20 w-full overflow-hidden rounded-xl bg-gradient-to-br from-[#e0e7ff] via-[#f3e8ff] to-[#fef3c7] dark:from-[#000000] dark:via-[#0b0417] dark:to-[#040c18]">
+        <div className="absolute -left-2 top-3 h-12 w-24 rotate-12 rounded-full bg-gradient-to-r from-[#8b5cf6]/45 via-[#ec4899]/35 to-[#f5b800]/35 blur-md dark:from-[#7c3aed]/55 dark:via-[#ec4899]/40 dark:to-[#06b6d4]/40" />
+        <div className="absolute right-4 top-4 h-7 w-7 rounded-full bg-gradient-to-br from-[#fde68a] via-[#c084fc] to-[#312e81] shadow-[0_0_14px_3px_rgba(192,132,252,0.5)]">
+          <div className="absolute -left-2.5 top-1/2 h-2.5 w-12 -translate-y-1/2 -rotate-[22deg] rounded-full border border-[#fde68a]/75" />
+        </div>
+        <span className="absolute left-5 top-4 h-1 w-1 rounded-full bg-white shadow-[0_0_6px_2px_rgba(255,255,255,0.8)]" />
+        <span className="absolute left-12 bottom-4 h-1 w-1 rounded-full bg-[#fde68a]" />
       </div>
     );
   }
@@ -278,7 +315,7 @@ export default function ScenePicker() {
         </div>
       </div>
 
-      {/* Scenic background grid */}
+      {/* Scenic background grid (9 options = crisp 3x3 on desktop) */}
       <div>
         <div className="mb-2.5 flex items-baseline justify-between gap-2">
           <label className="text-sm font-semibold text-[var(--ink)]">

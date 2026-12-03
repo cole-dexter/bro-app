@@ -5,6 +5,8 @@ export type SceneId =
   | 'floating-lanterns'
   | 'sakura-breeze'
   | 'cyber-rain'
+  | 'desert-dunes'
+  | 'cosmic-nebula'
   | 'minimal';
 
 export interface SceneOption {
@@ -21,7 +23,7 @@ export const SCENES: SceneOption[] = [
   {
     id: 'golden-horizon',
     name: 'Golden Horizon',
-    tagline: 'Sunbeams, ridges & drifting mist',
+    tagline: 'Sunbeams, pines & drifting mist',
   },
   {
     id: 'aurora-night',
@@ -31,22 +33,32 @@ export const SCENES: SceneOption[] = [
   {
     id: 'ocean-swell',
     name: 'Coastal Swell',
-    tagline: 'Rolling waves & lighthouse beam',
+    tagline: 'Sailboat, waves & lighthouse',
   },
   {
     id: 'floating-lanterns',
     name: 'Lantern Dusk',
-    tagline: 'Rising lanterns & glowing embers',
+    tagline: 'Pagoda, lanterns & embers',
   },
   {
     id: 'sakura-breeze',
     name: 'Sakura Breeze',
-    tagline: 'Drifting petals & moonlit peaks',
+    tagline: 'Blossom boughs, torii & petals',
   },
   {
     id: 'cyber-rain',
     name: 'Neon Rain',
-    tagline: 'City skyline & gentle rainfall',
+    tagline: 'Skyline beacons, rail & rain',
+  },
+  {
+    id: 'desert-dunes',
+    name: 'Desert Mirage',
+    tagline: 'Sculpted dunes, palms & haze',
+  },
+  {
+    id: 'cosmic-nebula',
+    name: 'Deep Cosmos',
+    tagline: 'Ringed planet, nebula & comets',
   },
   {
     id: 'minimal',

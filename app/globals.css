@@ -1271,6 +1271,515 @@ html.dark {
     fill: rgba(56, 189, 248, 0.72);
     animation: scenic-twinkle 6.4s ease-in-out infinite;
   }
+
+  /* --- High-Detail Upgrades Across Existing Scenes --- */
+  .scenic-motes {
+    position: absolute;
+    inset: 0;
+  }
+
+  .scenic-dust-mote {
+    position: absolute;
+    width: 3.5px;
+    height: 3.5px;
+    border-radius: 9999px;
+    background: rgba(255, 244, 200, 0.85);
+    box-shadow: 0 0 8px 2px rgba(245, 184, 0, 0.55);
+    animation: scenic-dust-float ease-in-out infinite alternate;
+    will-change: transform, opacity;
+  }
+
+  .scenic-birds-distant {
+    top: 15%;
+    width: 96px;
+    height: 32px;
+    opacity: 0.7;
+    animation-duration: 48s;
+    animation-delay: -19s;
+  }
+
+  .scenic-ridge-rim {
+    stroke: rgba(255, 232, 165, 0.65);
+    stroke-width: 2.5;
+  }
+
+  html.dark .scenic-ridge-rim {
+    stroke: rgba(245, 184, 0, 0.34);
+  }
+
+  /* Bright 4-point star cross-flare (Aurora & Deep Cosmos) */
+  .scenic-star-flare {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    transform: translate(-50%, -50%);
+    animation: scenic-twinkle 4.2s ease-in-out infinite;
+  }
+
+  .scenic-star-flare::before,
+  .scenic-star-flare::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    border-radius: 9999px;
+    background: rgba(255, 252, 238, 0.92);
+    box-shadow: 0 0 10px rgba(255, 245, 210, 0.75);
+  }
+
+  .scenic-star-flare::before {
+    width: 100%;
+    height: 1.5px;
+  }
+
+  .scenic-star-flare::after {
+    width: 1.5px;
+    height: 100%;
+  }
+
+  .scenic-alpine-ice {
+    fill: rgba(224, 247, 250, 0.34);
+  }
+
+  html.dark .scenic-alpine-ice {
+    fill: rgba(125, 211, 252, 0.14);
+  }
+
+  .scenic-alpine-trees {
+    fill: rgba(30, 52, 60, 0.78);
+  }
+
+  html.dark .scenic-alpine-trees {
+    fill: #010406;
+  }
+
+  .scenic-lake-ripples {
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    bottom: 2%;
+    height: 7vh;
+    background: repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22) 0px,
+      rgba(255, 255, 255, 0.22) 1px,
+      transparent 1px,
+      transparent 7px
+    );
+    mask-image: radial-gradient(ellipse at 50% 50%, black 35%, transparent 80%);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 50%, black 35%, transparent 80%);
+    animation: scenic-mist-drift 10s ease-in-out infinite alternate;
+  }
+
+  /* Coastal Swell: Sailboat & Wave Foam Crests */
+  .scenic-sailboat {
+    position: absolute;
+    left: 18%;
+    bottom: min(19vh, 148px);
+    width: clamp(40px, 5vw, 60px);
+    height: clamp(35px, 4.4vw, 52px);
+    animation: scenic-boat-bob 6.5s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .scenic-sail-main {
+    fill: rgba(255, 252, 244, 0.88);
+  }
+  .scenic-sail-jib {
+    fill: rgba(255, 245, 224, 0.74);
+  }
+  .scenic-sail-hull {
+    fill: rgba(54, 82, 98, 0.85);
+  }
+
+  html.dark .scenic-sail-main {
+    fill: rgba(186, 230, 253, 0.52);
+  }
+  html.dark .scenic-sail-jib {
+    fill: rgba(125, 211, 252, 0.36);
+  }
+  html.dark .scenic-sail-hull {
+    fill: #071928;
+  }
+
+  .scenic-wave-foam {
+    stroke: rgba(255, 255, 255, 0.44);
+    stroke-width: 2.4;
+  }
+
+  html.dark .scenic-wave-foam {
+    stroke: rgba(186, 230, 253, 0.22);
+  }
+
+  /* Lantern Dusk: Pagoda & Pond Floating Lotus Lanterns */
+  .scenic-pagoda {
+    fill: rgba(86, 48, 48, 0.78);
+  }
+
+  html.dark .scenic-pagoda {
+    fill: #090403;
+  }
+
+  .scenic-pagoda-light {
+    fill: #ffcf4d;
+    filter: drop-shadow(0 0 6px rgba(245, 184, 0, 0.9));
+  }
+
+  .scenic-pond-lanterns {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 2.2vh;
+    height: 16px;
+  }
+
+  .scenic-pond-lantern {
+    position: absolute;
+    width: 14px;
+    height: 8px;
+    border-radius: 50% 50% 35% 35%;
+    background: radial-gradient(circle, #fff8dc 0%, #f5b800 72%, rgba(245, 158, 11, 0) 100%);
+    box-shadow: 0 0 14px 4px rgba(245, 184, 0, 0.55);
+    animation: scenic-pond-drift 9s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+  }
+
+  /* Sakura Breeze: Swaying Boughs, Torii Gate & Lake */
+  .scenic-bough {
+    position: absolute;
+    top: -4px;
+    width: clamp(190px, 28vw, 330px);
+    height: auto;
+    will-change: transform;
+  }
+
+  .scenic-bough-left {
+    left: -10px;
+    transform-origin: top left;
+    animation: scenic-bough-sway 8s ease-in-out infinite alternate;
+  }
+
+  .scenic-bough-right {
+    right: -10px;
+    transform-origin: top right;
+    animation: scenic-bough-sway-rev 9.5s ease-in-out infinite alternate;
+  }
+
+  .scenic-branch-stroke {
+    stroke: rgba(112, 72, 86, 0.55);
+  }
+  .scenic-blossom-fill {
+    fill: rgba(251, 182, 206, 0.78);
+  }
+  .scenic-blossom-fill-alt {
+    fill: rgba(255, 240, 245, 0.84);
+  }
+
+  html.dark .scenic-branch-stroke {
+    stroke: rgba(34, 14, 38, 0.9);
+  }
+  html.dark .scenic-blossom-fill {
+    fill: rgba(244, 114, 182, 0.42);
+  }
+  html.dark .scenic-blossom-fill-alt {
+    fill: rgba(251, 207, 232, 0.34);
+  }
+
+  .scenic-torii {
+    fill: rgba(164, 58, 76, 0.72);
+  }
+  .scenic-sakura-lake {
+    fill: rgba(176, 132, 162, 0.42);
+  }
+
+  html.dark .scenic-torii {
+    fill: rgba(124, 34, 58, 0.78);
+  }
+  html.dark .scenic-sakura-lake {
+    fill: #070209;
+  }
+
+  /* Neon Rain: Aviation Beacons, Neon Strips, Monorail & Wet Sheen */
+  .scenic-beacon {
+    fill: #ef4444;
+    filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.9));
+    animation: scenic-beacon-blink 2.2s ease-in-out infinite;
+  }
+
+  .scenic-neon-strip-cyan {
+    fill: rgba(34, 211, 238, 0.72);
+    filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.8));
+  }
+
+  .scenic-neon-strip-gold {
+    fill: rgba(245, 184, 0, 0.78);
+    filter: drop-shadow(0 0 8px rgba(245, 184, 0, 0.85));
+  }
+
+  .scenic-monorail-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: min(17vh, 142px);
+    height: 3px;
+    overflow: hidden;
+  }
+
+  .scenic-monorail-train {
+    position: absolute;
+    left: -18%;
+    top: 0;
+    width: 110px;
+    height: 3px;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, transparent 0%, #38bdf8 45%, #fde047 100%);
+    box-shadow: 0 0 12px 2px rgba(56, 189, 248, 0.65);
+    animation: scenic-monorail-pass 11s linear infinite;
+    will-change: transform;
+  }
+
+  .scenic-wet-sheen {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 7vh;
+    background: linear-gradient(
+      90deg,
+      rgba(34, 211, 238, 0.14) 0%,
+      rgba(245, 184, 0, 0.16) 45%,
+      rgba(56, 189, 248, 0.14) 85%,
+      transparent 100%
+    );
+    filter: blur(10px);
+    animation: scenic-orb-breathe 6s ease-in-out infinite;
+  }
+
+  /* --- 7. DESERT MIRAGE --- */
+  .scenic-sky-desert {
+    background:
+      radial-gradient(620px 440px at 22% 22%, rgba(255, 224, 150, 0.62), transparent 64%),
+      linear-gradient(180deg, #fdf0d5 0%, #f8cfa0 46%, #e89d65 78%, #cc7245 100%);
+  }
+
+  html.dark .scenic-sky-desert {
+    background:
+      radial-gradient(500px 380px at 22% 20%, rgba(245, 184, 0, 0.2), transparent 64%),
+      linear-gradient(180deg, #000000 0%, #0b0503 48%, #1e0e06 82%, #2c1509 100%);
+  }
+
+  .scenic-orb-desert {
+    top: 12%;
+    left: 14%;
+    width: clamp(92px, 13vw, 152px);
+    height: clamp(92px, 13vw, 152px);
+    background: radial-gradient(circle, #fffaf0 0%, #ffd580 56%, rgba(249, 115, 22, 0) 100%);
+    box-shadow: 0 0 70px 22px rgba(249, 115, 22, 0.34);
+    animation: scenic-orb-breathe 8.5s ease-in-out infinite;
+  }
+
+  html.dark .scenic-orb-desert {
+    background: radial-gradient(circle, #fff8dc 0%, #f5b800 56%, rgba(245, 184, 0, 0) 100%);
+    box-shadow: 0 0 58px 16px rgba(245, 184, 0, 0.28);
+  }
+
+  .scenic-birds-desert {
+    top: 20%;
+    color: rgba(124, 62, 32, 0.48);
+    animation-duration: 42s;
+  }
+
+  .scenic-sand-haze {
+    position: absolute;
+    left: -15%;
+    bottom: 14%;
+    width: 130%;
+    height: 12vh;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 224, 178, 0.36) 35%,
+      rgba(245, 184, 0, 0.2) 70%,
+      transparent 100%
+    );
+    filter: blur(22px);
+    animation: scenic-mist-drift 22s ease-in-out infinite alternate;
+  }
+
+  html.dark .scenic-sand-haze {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(245, 158, 11, 0.1) 40%,
+      transparent 85%
+    );
+  }
+
+  .scenic-dune-far {
+    fill: rgba(204, 116, 68, 0.5);
+  }
+  .scenic-dune-mid {
+    fill: rgba(172, 86, 44, 0.65);
+  }
+  .scenic-dune-rim {
+    stroke: rgba(255, 228, 172, 0.62);
+    stroke-width: 2.5;
+  }
+  .scenic-dune-near {
+    fill: rgba(132, 60, 28, 0.78);
+  }
+  .scenic-palms {
+    color: rgba(112, 48, 22, 0.75);
+  }
+
+  html.dark .scenic-dune-far {
+    fill: rgba(48, 22, 10, 0.82);
+  }
+  html.dark .scenic-dune-mid {
+    fill: rgba(28, 13, 6, 0.9);
+  }
+  html.dark .scenic-dune-rim {
+    stroke: rgba(245, 184, 0, 0.32);
+  }
+  html.dark .scenic-dune-near {
+    fill: #0d0603;
+  }
+  html.dark .scenic-palms {
+    color: #090402;
+  }
+
+  /* --- 8. DEEP COSMOS --- */
+  .scenic-sky-cosmos {
+    background:
+      radial-gradient(640px 460px at 22% 24%, rgba(167, 139, 250, 0.28), transparent 64%),
+      radial-gradient(560px 420px at 80% 78%, rgba(245, 184, 0, 0.22), transparent 64%),
+      linear-gradient(160deg, #eef0fb 0%, #e7e1f7 48%, #f5ebdf 100%);
+  }
+
+  html.dark .scenic-sky-cosmos {
+    background:
+      radial-gradient(600px 440px at 20% 24%, rgba(124, 58, 237, 0.16), transparent 66%),
+      radial-gradient(540px 400px at 82% 76%, rgba(6, 182, 212, 0.12), transparent 66%),
+      #000000;
+  }
+
+  .scenic-nebula {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(64px);
+    will-change: transform, opacity;
+  }
+
+  .scenic-nebula-1 {
+    top: 8%;
+    left: -6%;
+    width: 62vw;
+    height: 44vh;
+    background: radial-gradient(
+      ellipse,
+      rgba(139, 92, 246, 0.32) 0%,
+      rgba(236, 72, 153, 0.2) 52%,
+      transparent 76%
+    );
+    animation: scenic-nebula-drift 22s ease-in-out infinite alternate;
+  }
+
+  .scenic-nebula-2 {
+    bottom: 6%;
+    right: -8%;
+    width: 58vw;
+    height: 42vh;
+    background: radial-gradient(
+      ellipse,
+      rgba(34, 211, 238, 0.26) 0%,
+      rgba(245, 184, 0, 0.22) 50%,
+      transparent 76%
+    );
+    animation: scenic-nebula-drift 26s ease-in-out -8s infinite alternate-reverse;
+  }
+
+  .scenic-nebula-3 {
+    top: 38%;
+    left: 28%;
+    width: 44vw;
+    height: 30vh;
+    background: radial-gradient(
+      ellipse,
+      rgba(245, 184, 0, 0.2) 0%,
+      rgba(192, 132, 252, 0.16) 55%,
+      transparent 78%
+    );
+    animation: scenic-nebula-drift 19s ease-in-out -4s infinite alternate;
+  }
+
+  .scenic-shooting-star-3 {
+    top: 46%;
+    left: 82%;
+    animation-duration: 15s;
+    animation-delay: 4.5s;
+  }
+
+  .scenic-planet-wrap {
+    position: absolute;
+    top: 14%;
+    right: 10%;
+    width: clamp(110px, 16vw, 180px);
+    height: clamp(110px, 16vw, 180px);
+    animation: scenic-planet-float 14s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  .scenic-planet-body {
+    position: absolute;
+    inset: 18%;
+    border-radius: 9999px;
+    background: radial-gradient(
+      circle at 30% 28%,
+      #fef3c7 0%,
+      #c084fc 46%,
+      #4c1d95 82%,
+      #1e1b4b 100%
+    );
+    box-shadow:
+      inset -12px -12px 24px rgba(10, 6, 28, 0.55),
+      0 0 42px 8px rgba(192, 132, 252, 0.3);
+    z-index: 2;
+  }
+
+  html.dark .scenic-planet-body {
+    background: radial-gradient(
+      circle at 30% 28%,
+      #fde68a 0%,
+      #a855f7 44%,
+      #2e1065 80%,
+      #05020d 100%
+    );
+    box-shadow:
+      inset -14px -14px 28px rgba(0, 0, 0, 0.78),
+      0 0 48px 10px rgba(168, 85, 247, 0.34);
+  }
+
+  .scenic-planet-ring {
+    position: absolute;
+    left: -18%;
+    right: -18%;
+    top: 38%;
+    height: 24%;
+    border-radius: 50%;
+    border: 3px solid rgba(253, 224, 71, 0.52);
+    box-shadow: 0 0 12px rgba(245, 184, 0, 0.35);
+    transform: rotate(-20deg);
+  }
+
+  .scenic-planet-ring-back {
+    z-index: 1;
+    clip-path: inset(0 0 50% 0);
+  }
+
+  .scenic-planet-ring-front {
+    z-index: 3;
+    clip-path: inset(50% 0 0 0);
+  }
 }
 
 @keyframes bro-pulse {
@@ -1606,6 +2115,110 @@ html.dark {
   }
 }
 
+@keyframes scenic-dust-float {
+  0% {
+    transform: translate3d(-12px, 10px, 0) scale(0.8);
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(18px, -20px, 0) scale(1.15);
+    opacity: 0.35;
+  }
+}
+
+@keyframes scenic-boat-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-2.5deg);
+  }
+  50% {
+    transform: translate3d(6px, -7px, 0) rotate(2.5deg);
+  }
+}
+
+@keyframes scenic-pond-drift {
+  0% {
+    transform: translate3d(-14px, 0, 0);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(16px, 0, 0);
+    opacity: 0.96;
+  }
+}
+
+@keyframes scenic-bough-sway {
+  0% {
+    transform: rotate(-1.6deg);
+  }
+  100% {
+    transform: rotate(2.2deg);
+  }
+}
+
+@keyframes scenic-bough-sway-rev {
+  0% {
+    transform: rotate(1.6deg);
+  }
+  100% {
+    transform: rotate(-2.2deg);
+  }
+}
+
+@keyframes scenic-beacon-blink {
+  0%,
+  45%,
+  100% {
+    opacity: 0.25;
+  }
+  55%,
+  75% {
+    opacity: 1;
+  }
+}
+
+@keyframes scenic-monorail-pass {
+  0%,
+  20% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  26% {
+    opacity: 0.95;
+  }
+  65% {
+    opacity: 0.9;
+  }
+  72%,
+  100% {
+    transform: translate3d(135vw, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes scenic-nebula-drift {
+  0% {
+    transform: translate3d(-3%, -2%, 0) scale(0.96);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(4%, 3%, 0) scale(1.08);
+    opacity: 0.98;
+  }
+}
+
+@keyframes scenic-planet-float {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-8px, 12px, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1623,13 +2236,17 @@ html.dark {
   .scenic-sunbeam,
   .scenic-cloud,
   .scenic-mist,
+  .scenic-dust-mote,
   .scenic-birds,
   .scenic-star,
+  .scenic-star-flare,
   .scenic-shooting-star,
   .scenic-aurora-band,
   .scenic-aurora-pillars,
   .scenic-snow-mote,
   .scenic-lake-reflection,
+  .scenic-lake-ripples,
+  .scenic-sailboat,
   .scenic-wave-track,
   .scenic-shimmer,
   .scenic-lighthouse-lamp,
@@ -1638,11 +2255,19 @@ html.dark {
   .scenic-lantern,
   .scenic-ember,
   .scenic-pond-glow,
+  .scenic-pond-lantern,
+  .scenic-bough,
   .scenic-petal,
   .scenic-neon-glow,
   .scenic-raindrop,
+  .scenic-beacon,
+  .scenic-monorail-train,
+  .scenic-wet-sheen,
   .scenic-win-gold,
-  .scenic-win-cyan {
+  .scenic-win-cyan,
+  .scenic-sand-haze,
+  .scenic-nebula,
+  .scenic-planet-wrap {
     animation: none !important;
   }
 }
