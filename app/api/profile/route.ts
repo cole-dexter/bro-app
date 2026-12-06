@@ -1,50 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { getUserById, updateUserProfile, updateUserEmail, getUserByUsername, getUserByEmail } from 'app/db';
+import { getVerifiedSession } from 'app/auth';
+import { updateUserProfile, updateUserEmail, getUserByUsername, getUserByEmail } from 'app/db';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const cookieStore = await cookies();
-    const userInfoCookie = cookieStore.get('user-info');
-    
-    if (!userInfoCookie) {
+    const userInfo = await getVerifiedSession();
+    if (!userInfo) {
       return NextResponse.json(
         { error: 'Authentication required' },
         { status: 401 }
       );
     }
 
-    let userInfo;
-    try {
-      userInfo = JSON.parse(userInfoCookie.value);
-    } catch {
-      return NextResponse.json(
-        { error: 'Invalid user session' },
-        { status: 401 }
-      );
-    }
-
-    // Get full user profile from database
-    const users = await getUserById(userInfo.id);
-    if (users.length === 0) {
-      return NextResponse.json(
-        { error: 'User not found' },
-        { status: 404 }
-      );
-    }
-
-    const profile = users[0];
     return NextResponse.json({
       profile: {
-        id: profile.id,
-        username: profile.username,
-        email: profile.email,
-        emailVerified: profile.emailVerified,
-        bio: profile.bio || '',
-        displayName: profile.displayName || '',
-        profileImageUrl: profile.profileImageUrl ? `/api/avatar/${profile.id}` : ''
+        id: userInfo.id,
+        username: userInfo.username,
+        email: userInfo.email,
+        emailVerified: userInfo.emailVerified,
+        bio: userInfo.bio,
+        displayName: userInfo.displayName,
+        profileImageUrl: userInfo.profileImageUrl || ''
       }
     });
 
@@ -59,22 +37,10 @@ export async function GET(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
-    const cookieStore = await cookies();
-    const userInfoCookie = cookieStore.get('user-info');
-    
-    if (!userInfoCookie) {
+    const userInfo = await getVerifiedSession();
+    if (!userInfo) {
       return NextResponse.json(
         { error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
-
-    let userInfo;
-    try {
-      userInfo = JSON.parse(userInfoCookie.value);
-    } catch {
-      return NextResponse.json(
-        { error: 'Invalid user session' },
         { status: 401 }
       );
     }
@@ -83,16 +49,16 @@ export async function PUT(request: NextRequest) {
 
     if (action === 'updateProfile') {
       // Update basic profile information
-      const { bio, displayName } = data;
+      const { bio, displayName } = data || {};
       
-      if (bio !== undefined && bio.length > 500) {
+      if (bio !== undefined && String(bio).length > 500) {
         return NextResponse.json(
           { error: 'Bio must be 500 characters or less' },
           { status: 400 }
         );
       }
 
-      if (displayName !== undefined && displayName.length > 64) {
+      if (displayName !== undefined && String(displayName).length > 64) {
         return NextResponse.json(
           { error: 'Display name must be 64 characters or less' },
           { status: 400 }
@@ -108,11 +74,18 @@ export async function PUT(request: NextRequest) {
 
     } else if (action === 'changeUsername') {
       // Change username
-      const { newUsername } = data;
+      const { newUsername } = data || {};
       
       if (!newUsername || newUsername.length < 3 || newUsername.length > 32) {
         return NextResponse.json(
           { error: 'Username must be between 3 and 32 characters' },
+          { status: 400 }
+        );
+      }
+
+      if (!/^[a-zA-Z0-9_-]+$/.test(newUsername)) {
+        return NextResponse.json(
+          { error: 'Username can only contain letters, numbers, underscores, and hyphens' },
           { status: 400 }
         );
       }
@@ -135,7 +108,7 @@ export async function PUT(request: NextRequest) {
 
     } else if (action === 'changeEmail') {
       // Change email (requires verification)
-      const { newEmail } = data;
+      const { newEmail } = data || {};
       
       if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
         return NextResponse.json(
@@ -163,7 +136,7 @@ export async function PUT(request: NextRequest) {
 
     } else if (action === 'updateProfileImage') {
       // Update profile image
-      const { profileImageUrl } = data;
+      const { profileImageUrl } = data || {};
       
       if (!profileImageUrl) {
         return NextResponse.json(
@@ -172,9 +145,15 @@ export async function PUT(request: NextRequest) {
         );
       }
 
-      // Validate URL format
+      // Validate URL format & safe protocol
       try {
-        new URL(profileImageUrl);
+        const parsed = new URL(profileImageUrl);
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+          return NextResponse.json(
+            { error: 'Image URL must use http or https' },
+            { status: 400 }
+          );
+        }
       } catch {
         return NextResponse.json(
           { error: 'Invalid image URL format' },

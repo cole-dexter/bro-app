@@ -1,27 +1,15 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+import { getVerifiedSession } from 'app/auth';
 import { getAllActivity } from 'app/db';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const cookieStore = await cookies();
-    const userInfoCookie = cookieStore.get('user-info');
-
-    if (!userInfoCookie) {
+    const userInfo = await getVerifiedSession();
+    if (!userInfo) {
       return NextResponse.json(
         { error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
-
-    let userInfo;
-    try {
-      userInfo = JSON.parse(userInfoCookie.value);
-    } catch {
-      return NextResponse.json(
-        { error: 'Invalid user session' },
         { status: 401 }
       );
     }

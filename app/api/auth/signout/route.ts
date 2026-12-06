@@ -1,20 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+import { NextResponse } from 'next/server';
+import { clearSessionCookies } from 'app/auth';
 
-export async function POST(request: NextRequest) {
+export async function POST() {
   try {
-    const cookieStore = await cookies();
-    
-    // Clear authentication cookies
-    cookieStore.delete('auth-session');
-    cookieStore.delete('user-info');
-    
-    // Return success response - client will handle the page refresh
-    return NextResponse.json({ 
+    await clearSessionCookies();
+
+    return NextResponse.json({
       success: true,
-      message: 'Logged out successfully'
+      message: 'Logged out successfully',
     });
-    
   } catch (error) {
     console.error('Logout error:', error);
     return NextResponse.json(

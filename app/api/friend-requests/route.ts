@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+import { getVerifiedSession } from 'app/auth';
 import {
   getUserById,
   createFriendRequest,
@@ -15,22 +15,10 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
   try {
-    const cookieStore = await cookies();
-    const userInfoCookie = cookieStore.get('user-info');
-
-    if (!userInfoCookie) {
+    const userInfo = await getVerifiedSession();
+    if (!userInfo) {
       return NextResponse.json(
         { error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
-
-    let userInfo;
-    try {
-      userInfo = JSON.parse(userInfoCookie.value);
-    } catch {
-      return NextResponse.json(
-        { error: 'Invalid user session' },
         { status: 401 }
       );
     }
@@ -117,7 +105,6 @@ export async function POST(request: NextRequest) {
         recipient: {
           id: recipient.id,
           username: recipient.username,
-          email: recipient.email,
         },
         result,
       });
@@ -224,22 +211,10 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
-    const cookieStore = await cookies();
-    const userInfoCookie = cookieStore.get('user-info');
-
-    if (!userInfoCookie) {
+    const userInfo = await getVerifiedSession();
+    if (!userInfo) {
       return NextResponse.json(
         { error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
-
-    let userInfo;
-    try {
-      userInfo = JSON.parse(userInfoCookie.value);
-    } catch {
-      return NextResponse.json(
-        { error: 'Invalid user session' },
         { status: 401 }
       );
     }

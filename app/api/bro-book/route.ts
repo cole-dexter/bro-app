@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+import { getVerifiedSession } from 'app/auth';
 import { getBroBookUsers, getAllFriendRequestsForStatus } from 'app/db';
 
 export const dynamic = 'force-dynamic';
@@ -12,27 +12,15 @@ export type BroBookRelationship =
 
 export async function GET(request: NextRequest) {
   try {
-    const cookieStore = await cookies();
-    const userInfoCookie = cookieStore.get('user-info');
-
-    if (!userInfoCookie) {
+    const userInfo = await getVerifiedSession();
+    if (!userInfo) {
       return NextResponse.json(
         { error: 'Authentication required' },
         { status: 401 }
       );
     }
 
-    let userInfo: { id: number | string };
-    try {
-      userInfo = JSON.parse(userInfoCookie.value);
-    } catch {
-      return NextResponse.json(
-        { error: 'Invalid user session' },
-        { status: 401 }
-      );
-    }
-
-    const currentUserId = Number(userInfo.id);
+    const currentUserId = userInfo.id;
     const { searchParams } = new URL(request.url);
     const query = searchParams.get('q')?.trim() || '';
 

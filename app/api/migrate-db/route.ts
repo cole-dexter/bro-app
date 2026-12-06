@@ -1,28 +1,34 @@
+import { env } from 'cloudflare:workers';
 import { NextRequest, NextResponse } from 'next/server';
 import { runMigrations } from 'app/db-migration';
 
+type MigrationEnv = {
+  AUTH_SECRET?: string;
+};
+
 export async function POST(request: NextRequest) {
   try {
-    // Check if it's a POST request
-    if (request.method !== 'POST') {
+    const cfEnv = env as unknown as MigrationEnv;
+    const expectedSecret = (cfEnv?.AUTH_SECRET ?? process.env.AUTH_SECRET)?.trim();
+    const authHeader = request.headers.get('authorization');
+
+    if (!expectedSecret || authHeader !== `Bearer ${expectedSecret}`) {
       return NextResponse.json(
-        { error: 'Method not allowed' },
-        { status: 405 }
+        { error: 'Unauthorized' },
+        { status: 401 }
       );
     }
 
-    // Run the migrations
     await runMigrations();
 
-    return NextResponse.json({ 
-      success: true, 
-      message: 'Database migration completed successfully' 
+    return NextResponse.json({
+      success: true,
+      message: 'Database migration completed successfully',
     });
-
   } catch (error) {
     console.error('Migration error:', error);
     return NextResponse.json(
-      { error: 'Migration failed', details: error instanceof Error ? error.message : 'Unknown error' },
+      { error: 'Migration failed' },
       { status: 500 }
     );
   }

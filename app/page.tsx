@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { getVerifiedSession } from 'app/auth';
 import BroDemo from './components/bro-demo';
 import BrandLogo from './components/brand-logo';
 import ThemeToggle from './components/theme-toggle';
@@ -8,11 +8,9 @@ import SoundToggle from './components/sound-toggle';
 import GlassSurface from './components/glass-surface';
 
 export default async function Page() {
-  const cookieStore = await cookies();
-  const authSession = cookieStore.get('auth-session');
-  const userInfo = cookieStore.get('user-info');
+  const session = await getVerifiedSession();
 
-  if (authSession && userInfo) {
+  if (session) {
     redirect('/protected');
   }
 

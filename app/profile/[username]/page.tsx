@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { cookies } from 'next/headers';
+import { getVerifiedSession } from 'app/auth';
 import { getUserByUsername } from 'app/db';
 import ProfileImage from '../../components/profile-image';
 import FriendActions from '../../components/friend-actions';
@@ -34,21 +34,9 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
     notFound();
   }
 
-  const cookieStore = await cookies();
-  const userInfoCookie = cookieStore.get('user-info');
-  let currentUserId: string | null = null;
-  let currentUser: { username?: string; email?: string; profileImageUrl?: string } | null =
-    null;
-
-  if (userInfoCookie) {
-    try {
-      const userInfo = JSON.parse(userInfoCookie.value);
-      currentUserId = String(userInfo.id);
-      currentUser = userInfo;
-    } catch {
-      // ignore invalid cookie
-    }
-  }
+  const session = await getVerifiedSession();
+  const currentUserId = session ? String(session.id) : null;
+  const currentUser = session;
 
   const isOwnProfile = currentUserId !== null && currentUserId === String(profile.id);
   const showFriendActions = currentUserId !== null && !isOwnProfile;

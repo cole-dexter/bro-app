@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { compare } from 'bcrypt-ts';
 import { getUser } from 'app/db';
-import { cookies } from 'next/headers';
+import { setSessionCookie } from 'app/auth';
 
 export async function POST(request: NextRequest) {
   try {
@@ -51,30 +51,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create a simple session token (in production, use proper JWT)
-    const sessionToken = Buffer.from(`${user.id}:${Date.now()}`).toString('base64');
-    
-    // Set authentication cookie
-    const cookieStore = await cookies();
-    cookieStore.set('auth-session', sessionToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    });
-
-    // Set user info cookie (non-sensitive data only)
-    cookieStore.set('user-info', JSON.stringify({
-      id: user.id,
-      email: user.email,
-      username: user.username,
-      emailVerified: user.emailVerified
-    }), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    });
+    // Issue cryptographically signed, httpOnly session cookie and clear legacy cookies
+    await setSessionCookie(user.id);
 
     return NextResponse.json({ 
       success: true,

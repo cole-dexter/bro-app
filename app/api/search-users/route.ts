@@ -1,10 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getVerifiedSession } from 'app/auth';
 import { searchVerifiedUsers } from 'app/db';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
+    const session = await getVerifiedSession();
+    if (!session) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const query = searchParams.get('q')?.trim();
 

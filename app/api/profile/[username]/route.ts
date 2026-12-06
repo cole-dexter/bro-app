@@ -26,11 +26,10 @@ export async function GET(
 
     const user = users[0];
 
-    // Return public profile information (exclude sensitive data)
+    // Return public profile information (exclude sensitive data such as email)
     const publicProfile = {
       id: user.id,
       username: user.username,
-      email: user.email,
       emailVerified: user.emailVerified,
       bio: user.bio,
       displayName: user.displayName,
