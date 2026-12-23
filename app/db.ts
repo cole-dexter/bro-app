@@ -94,6 +94,10 @@ export async function ensureSchemaReady(): Promise<void> {
           createdAt INTEGER,
           updatedAt INTEGER
         )`),
+        d1.prepare(`CREATE TABLE IF NOT EXISTS PushDevice (
+          endpoint TEXT PRIMARY KEY, userId INTEGER NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL
+        )`),
+        d1.prepare(`CREATE INDEX IF NOT EXISTS idx_push_user ON PushDevice(userId)`),
         d1.prepare(`CREATE TABLE IF NOT EXISTS "BroMessage" (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           fromUserId INTEGER NOT NULL,
@@ -563,44 +567,38 @@ export async function getFriends(userId: number) {
     return [];
   }
 
-  const recentBros = await db
-    .select({
-      fromUserId: broMessagesTable.fromUserId,
-      toUserId: broMessagesTable.toUserId,
-      createdAt: broMessagesTable.createdAt,
-    })
-    .from(broMessagesTable)
-    .where(
-      or(
-        eq(broMessagesTable.fromUserId, userId),
-        eq(broMessagesTable.toUserId, userId)
-      )
-    )
-    .orderBy(desc(broMessagesTable.createdAt));
+  // Aggregate in D1 so a long message history never travels to the Worker.
+  const { results } = await getD1().prepare(`
+    SELECT CASE WHEN fromUserId = ?1 THEN toUserId ELSE fromUserId END AS friendId,
+           COUNT(*) AS broCount, MAX(createdAt) AS lastBroAt
+    FROM BroMessage WHERE fromUserId = ?1 OR toUserId = ?1 GROUP BY friendId
+  `).bind(userId).all<{friendId: number; broCount: number; lastBroAt: number}>();
+  const stats = new Map(results.map(row => [row.friendId, row]));
 
-  const lastBroByFriend = new Map<number, Date>();
-  for (const bro of recentBros) {
-    const otherId = bro.fromUserId === userId ? bro.toUserId : bro.fromUserId;
-    if (!lastBroByFriend.has(otherId) && bro.createdAt) {
-      lastBroByFriend.set(otherId, bro.createdAt);
-    }
-  }
-
-  return uniqueFriends.map((friend) => ({
-    ...friend,
-    lastBroAt: lastBroByFriend.get(friend.id) ?? null,
-  }));
+  return uniqueFriends.map(friend => {
+    const stat = stats.get(friend.id);
+    return {
+      ...friend,
+      broCount: stat?.broCount ?? 0,
+      lastBroAt: stat?.lastBroAt ? new Date(stat.lastBroAt) : null,
+    };
+  }).sort((a, b) => b.broCount - a.broCount ||
+    (b.lastBroAt?.getTime() ?? 0) - (a.lastBroAt?.getTime() ?? 0));
 }
 
 // Bro Messages functions
 export async function createBroMessage(fromUserId: number, toUserId: number) {
   await ensureSchemaReady();
-  const db = getDb();
-  return await db.insert(broMessagesTable).values({
-    fromUserId,
-    toUserId,
-    createdAt: new Date(),
-  });
+  const d1 = getD1();
+  const now = Date.now();
+  const [previous, inserted] = await d1.batch<{ fromUserId: number }>([
+    d1.prepare(`SELECT fromUserId FROM BroMessage
+      WHERE ((fromUserId = ?1 AND toUserId = ?2) OR (fromUserId = ?2 AND toUserId = ?1))
+        AND createdAt >= ?3 ORDER BY id DESC LIMIT 1`).bind(fromUserId, toUserId, now - 60000),
+    d1.prepare('INSERT INTO BroMessage (fromUserId, toUserId, createdAt) VALUES (?, ?, ?)')
+      .bind(fromUserId, toUserId, now),
+  ]);
+  return { doubleBro: previous.results[0]?.fromUserId === toUserId, id: inserted.meta.last_row_id };
 }
 
 export async function getBroMessages(userId: number) {

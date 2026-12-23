@@ -37,7 +37,7 @@ function VerifyEmailContent() {
         body: JSON.stringify({ email: email.trim() }),
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         setMessage('New verification code sent. Check your inbox.');
@@ -70,7 +70,7 @@ function VerifyEmailContent() {
         body: JSON.stringify({ email: email.trim(), code: code.trim() }),
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         setMessage('Email verified! Redirecting you to sign in...');

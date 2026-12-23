@@ -1,13 +1,14 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import PushToggle from '../components/push-toggle';
 import AppNav, { type WorkspaceTab } from '../components/app-nav';
 import ProfileImage from '../components/profile-image';
-import BroBurst from '../components/bro-burst';
+import BroButton from '../components/bro-button';
 import GlassSurface from '../components/glass-surface';
-import ActivityFeed from './activity-feed';
-import SendBroForm from '../send-bro/send-bro-form';
-import { triggerBroReceivedFx, triggerBroSentFx } from '../lib/bro-fx';
+import ActivityFeed, { type ActivityItem } from './activity-feed';
+import SendBroForm, { type Friend } from '../send-bro/send-bro-form';
+import { triggerBroReceivedFx } from '../lib/bro-fx';
 
 const SearchFriendsForm = lazy(() => import('../search-friends/search-friends-form'));
 const ProfileForm = lazy(() => import('../profile/profile-form'));
@@ -29,10 +30,11 @@ interface IncomingBroAlert {
 }
 
 interface BroWorkspaceProps {
+  publicKey?: string;
   user: WorkspaceUser;
   initialTab: WorkspaceTab;
-  initialActivity?: any[];
-  initialFriends?: any[];
+  initialActivity: ActivityItem[];
+  initialFriends: Friend[];
 }
 
 const VALID_TABS: WorkspaceTab[] = ['home', 'send-bro', 'bro-book', 'profile'];
@@ -43,7 +45,7 @@ function parseTabFromUrl(): WorkspaceTab {
   return VALID_TABS.includes(param as WorkspaceTab) ? (param as WorkspaceTab) : 'home';
 }
 
-function getLatestBroId(items: any[] | undefined): number {
+function getLatestBroId(items: ActivityItem[] | undefined): number {
   if (!items || items.length === 0) return 0;
   let maxId = 0;
   for (const item of items) {
@@ -57,15 +59,20 @@ function getLatestBroId(items: any[] | undefined): number {
 
 export default function BroWorkspace({
   user,
+  publicKey,
   initialTab,
   initialActivity,
   initialFriends,
 }: BroWorkspaceProps) {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialTab);
-  const [liveActivity, setLiveActivity] = useState<any[] | undefined>(initialActivity);
+  const [liveActivity, setLiveActivity] = useState(initialActivity);
   const [incomingBro, setIncomingBro] = useState<IncomingBroAlert | null>(null);
   const [highlightedBroId, setHighlightedBroId] = useState<string | null>(null);
-  const [toastReplied, setToastReplied] = useState(false);
+  const [friends, setFriends] = useState(initialFriends);
+  const [repliedId, setRepliedId] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState(false);
+  const requestId = useRef(0);
+  const lastActivity = useRef(initialActivity);
   const lastSeenBroIdRef = useRef<number>(getLatestBroId(initialActivity));
 
   const [mountedTabs, setMountedTabs] = useState<Record<WorkspaceTab, boolean>>({
@@ -83,7 +90,7 @@ export default function BroWorkspace({
       if (window.location.pathname + window.location.search !== url) {
         window.history.pushState({ tab }, '', url);
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
   }, []);
 
@@ -97,82 +104,61 @@ export default function BroWorkspace({
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Lightweight live poll for incoming Bros when the tab is visible
-  useEffect(() => {
-    let dismissTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const pollForNewBros = async () => {
-      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
-        return;
-      }
-
-      try {
-        const res = await fetch('/api/activity');
-        if (!res.ok) return;
-        const data = await res.json();
-        const items: any[] = data.activity || [];
-        const newestBro = items.find((item) => item.type === 'bro_message');
-
-        if (newestBro) {
-          const newestId = Number(newestBro.id) || 0;
-          if (newestId > lastSeenBroIdRef.current) {
-            lastSeenBroIdRef.current = newestId;
-            setLiveActivity(items);
-            setHighlightedBroId(String(newestBro.id));
-            setToastReplied(false);
-            setIncomingBro({
-              broId: String(newestBro.id),
-              fromUserId: String(newestBro.data.fromUser.id),
-              username: newestBro.data.fromUser.username || newestBro.data.fromUser.email,
-              displayName:
-                newestBro.data.fromUser.displayName ||
-                newestBro.data.fromUser.username ||
-                'A friend',
-              profileImageUrl: newestBro.data.fromUser.profileImageUrl || null,
-            });
-            triggerBroReceivedFx();
-
-            if (dismissTimer) clearTimeout(dismissTimer);
-            dismissTimer = setTimeout(() => {
-              setIncomingBro((curr) =>
-                curr?.broId === String(newestBro.id) ? null : curr
-              );
-            }, 6500);
-          }
+  const refresh = useCallback(async (force = true) => {
+    const request = ++requestId.current;
+    try {
+      const response = await fetch('/api/activity', { cache: 'no-store' });
+      if (!response.ok) throw new Error();
+      const { activity } = await response.json<{ activity: ActivityItem[] }>();
+      if (request !== requestId.current) return;
+      if (force || JSON.stringify(activity) !== JSON.stringify(lastActivity.current)) {
+        const result = await fetch('/api/friends', { cache: 'no-store' });
+        if (!result.ok) throw new Error();
+        const data = await result.json<{ friends: Friend[] }>();
+        if (request !== requestId.current) return;
+        setFriends(data.friends);
+        setLiveActivity(activity);
+        lastActivity.current = activity;
+        const newest = activity.find(item => item.type === 'bro_message');
+        if (newest && Number(newest.id) > lastSeenBroIdRef.current) {
+          lastSeenBroIdRef.current = Number(newest.id);
+          setHighlightedBroId(String(newest.id));
+          const sender = newest.data.fromUser;
+          setIncomingBro({
+            broId: String(newest.id),
+            fromUserId: String(sender.id),
+            username: sender.username,
+            displayName: sender.displayName || sender.username,
+            profileImageUrl: sender.profileImageUrl,
+          });
+          triggerBroReceivedFx();
         }
-      } catch {
-        // silent background poll
       }
-    };
-
-    const interval = setInterval(pollForNewBros, 12000);
-    return () => {
-      clearInterval(interval);
-      if (dismissTimer) clearTimeout(dismissTimer);
-    };
+      setSyncError(false);
+    } catch {
+      if (request === requestId.current) setSyncError(true);
+    }
   }, []);
 
-  const handleToastBroBack = async () => {
+  useEffect(() => {
+    const poll = () => { if (!document.hidden) refresh(false); };
+    const resume = () => { if (!document.hidden) refresh(); };
+    const interval = setInterval(poll, 12000);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, [refresh]);
+
+  useEffect(() => {
     if (!incomingBro) return;
-    triggerBroSentFx();
-    setToastReplied(true);
+    const timer = setTimeout(() => setIncomingBro(null), repliedId === incomingBro.broId ? 1200 : 9000);
+    return () => clearTimeout(timer);
+  }, [incomingBro, repliedId]);
 
-    const targetId = incomingBro.fromUserId;
-    try {
-      await fetch('/api/send-bro', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ toUserId: targetId }),
-      });
-    } catch {
-      // ignore
-    }
-
-    setTimeout(() => {
-      setIncomingBro(null);
-      setToastReplied(false);
-    }, 900);
-  };
+  const revision = liveActivity.filter(item => item.type !== 'bro_message')
+    .map(item => item.type + item.id).join(',');
 
   const displayLabel = user.displayName || user.username || 'friend';
 
@@ -181,19 +167,19 @@ export default function BroWorkspace({
     { eyebrow: string; title: string; subtitle: string; maxWidth: string }
   > = {
     home: {
-      eyebrow: 'Home',
+      eyebrow: '',
       title: `Hey, ${displayLabel}`,
-      subtitle: 'Tap to Bro back, accept requests, and stay effortlessly in touch.',
-      maxWidth: 'max-w-4xl',
+      subtitle: '',
+      maxWidth: 'max-w-2xl',
     },
     'send-bro': {
-      eyebrow: 'Send Bro',
-      title: "Tap a friend. That's it.",
-      subtitle: 'One button. Instant connection. No message required.',
+      eyebrow: '',
+      title: 'Your Bros',
+      subtitle: '',
       maxWidth: 'max-w-3xl',
     },
     'bro-book': {
-      eyebrow: 'Bro Book',
+      eyebrow: 'Friends',
       title: 'Find your next Bro',
       subtitle: 'Browse everyone on Bro, filter by name or handle, and connect in one tap.',
       maxWidth: 'max-w-4xl',
@@ -221,16 +207,18 @@ export default function BroWorkspace({
       {/* Live Incoming Bro Liquid Glass Toast */}
       {incomingBro && (
         <div
+          key={incomingBro.broId}
           role="status"
           aria-live="polite"
           className="bro-incoming fixed left-4 right-4 top-20 z-50 mx-auto max-w-md sm:left-auto sm:right-6 sm:top-24"
         >
           <GlassSurface
             variant="toast"
-            contentClassName="flex items-center justify-between gap-3 p-3.5"
+            contentClassName="incoming-surface flex items-center justify-between gap-3 p-3.5"
           >
             <div className="flex min-w-0 items-center gap-3">
               <ProfileImage
+                className="arrival-avatar"
                 src={incomingBro.profileImageUrl}
                 alt={incomingBro.username}
                 size="md"
@@ -245,14 +233,11 @@ export default function BroWorkspace({
             </div>
 
             <div className="relative flex shrink-0 items-center gap-1.5">
-              <BroBurst active={toastReplied} />
-              <button
-                type="button"
-                onClick={handleToastBroBack}
-                className="btn-accent rounded-xl px-3.5 py-2 text-xs font-bold"
-              >
-                {toastReplied ? 'Sent!' : 'Bro back'}
-              </button>
+              <BroButton key={incomingBro.broId} id={incomingBro.fromUserId}
+                username={incomingBro.username} label="Bro back" onSent={() => {
+                  setRepliedId(incomingBro.broId);
+                  refresh();
+                }} />
               <button
                 type="button"
                 onClick={() => setIncomingBro(null)}
@@ -273,57 +258,26 @@ export default function BroWorkspace({
           key={`header-${activeTab}`}
           className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between fade-up"
         >
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent-strong)]">
-              {current.eyebrow}
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-4xl">
-              {current.title}
-            </h1>
-            <p className="mt-1 text-sm text-[var(--ink-soft)] sm:text-base">
-              {current.subtitle}
-            </p>
+          <div className="min-w-0">
+            {activeTab === 'send-bro' && <button className="btn-ghost mb-2 text-sm" onClick={() => selectTab('home')}>← Home</button>}
+            {current.eyebrow && <p className="text-xs font-bold uppercase tracking-widest text-[var(--accent-strong)]">{current.eyebrow}</p>}
+            <h1 className="break-words text-3xl font-bold tracking-tight sm:text-4xl">{current.title}</h1>
+            {current.subtitle && <p className="mt-1 text-sm text-[var(--ink-soft)]">{current.subtitle}</p>}
           </div>
-
-          {activeTab === 'home' && (
-            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
-              <button
-                type="button"
-                onClick={() => selectTab('send-bro')}
-                className="btn-accent min-h-[44px] px-5 py-2.5 text-sm sm:px-6 sm:py-3 sm:text-base"
-              >
-                Send a Bro
-              </button>
-              <button
-                type="button"
-                onClick={() => selectTab('bro-book')}
-                className="btn-secondary min-h-[44px] px-4 py-2.5 text-sm sm:px-5 sm:py-3 sm:text-base"
-              >
-                Bro Book
-              </button>
-            </div>
-          )}
         </section>
 
-        {/* Keep visited tabs mounted for 0ms instant switching */}
-        <div className={activeTab === 'home' ? 'block fade-up' : 'hidden'}>
-          <GlassSurface variant="panel" contentClassName="p-4 sm:p-7">
-            <ActivityFeed
-              currentUserId={user.id}
-              initialActivity={liveActivity}
-              highlightedBroId={highlightedBroId}
-              onSwitchTab={selectTab}
-            />
-          </GlassSurface>
-        </div>
-
-        {mountedTabs['send-bro'] && (
-          <div className={activeTab === 'send-bro' ? 'block fade-up' : 'hidden'}>
-            <SendBroForm
-              currentUserId={user.id}
-              initialFriends={initialFriends}
-              onSwitchTab={selectTab}
-            />
+        {syncError && <button className="btn-secondary mb-4 text-sm" onClick={() => refresh()}>Couldn’t refresh. Try again</button>}
+        {(activeTab === 'home' || activeTab === 'send-bro') && (
+          <SendBroForm friends={friends} expanded={activeTab === 'send-bro'}
+            username={user.username} onSwitchTab={selectTab} onSent={refresh} />
+        )}
+        {activeTab === 'home' && (friends.length > 0 || liveActivity.length > 0) && (
+          <div className="mt-5">
+            <GlassSurface variant="panel" contentClassName="p-4 sm:p-6">
+              <h2 className="mb-3 text-xl font-bold">Activity</h2>
+              <ActivityFeed currentUserId={user.id} activity={liveActivity}
+                highlightedBroId={highlightedBroId} onChange={refresh} />
+            </GlassSurface>
           </div>
         )}
 
@@ -341,6 +295,8 @@ export default function BroWorkspace({
               <SearchFriendsForm
                 currentUserId={user.id}
                 currentUsername={user.username}
+                onChange={refresh}
+                revision={revision}
               />
             </Suspense>
           </div>
@@ -356,6 +312,7 @@ export default function BroWorkspace({
                 </div>
               }
             >
+              {publicKey && <PushToggle publicKey={publicKey} />}
               <ProfileForm currentUserId={user.id} />
             </Suspense>
           </div>

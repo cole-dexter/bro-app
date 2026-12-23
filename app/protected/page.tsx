@@ -1,3 +1,4 @@
+import { pushKey } from 'app/lib/push';
 import { redirect } from 'next/navigation';
 import { getVerifiedSession } from 'app/auth';
 import { getAllActivity, getFriends } from 'app/db';
@@ -27,21 +28,10 @@ export default async function ProtectedPage({ searchParams }: ProtectedPageProps
     redirect('/login');
   }
 
-  let initialActivity: any[] = [];
-  let initialFriends: any[] = [];
-
-  try {
-    const [activity, friends] = await Promise.all([
-      getAllActivity(session.id),
-      getFriends(session.id),
-    ]);
-
-    // Serialize Date fields cleanly for Client Component hydration
-    initialActivity = JSON.parse(JSON.stringify(activity));
-    initialFriends = JSON.parse(JSON.stringify(friends));
-  } catch (error) {
-    console.error('Error loading workspace data:', error);
-  }
+  const [activity, friends] = await Promise.all([
+    getAllActivity(session.id),
+    getFriends(session.id),
+  ]);
 
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const requestedTab = resolvedSearchParams?.tab as WorkspaceTab | undefined;
@@ -50,9 +40,12 @@ export default async function ProtectedPage({ searchParams }: ProtectedPageProps
 
   return (
     <BroWorkspace
+      publicKey={pushKey()}
       initialTab={initialTab}
-      initialActivity={initialActivity}
-      initialFriends={initialFriends}
+      initialActivity={JSON.parse(JSON.stringify(activity))}
+      initialFriends={friends.map(({ id, username, displayName, profileImageUrl, broCount }) => ({
+        id, username: username || '', displayName, profileImageUrl, broCount,
+      }))}
       user={{
         id: String(session.id),
         username: session.username,

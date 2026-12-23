@@ -33,7 +33,7 @@ export default function LoginForm() {
         }),
       });
 
-      const result = await response.json();
+      const result = await response.json<{ error?: string; success?: boolean }>();
 
       if (result.error) {
         if (result.error === 'Please verify your email before signing in') {

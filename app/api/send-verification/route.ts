@@ -4,7 +4,7 @@ import { sendVerificationEmail, generateVerificationCode } from 'app/email';
 
 export async function POST(request: NextRequest) {
   try {
-    const { email } = await request.json();
+    const { email } = await request.json<{ email: string }>();
 
     if (!email) {
       return NextResponse.json(

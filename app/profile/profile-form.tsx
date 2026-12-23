@@ -45,7 +45,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
   const fetchProfile = async () => {
     try {
       const response = await fetch('/api/profile');
-      const data = await response.json();
+      const data = await response.json<{ profile: Profile; error?: string }>();
 
       if (response.ok) {
         setProfile(data.profile);
@@ -77,7 +77,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         setMessage('Profile updated.');
@@ -111,7 +111,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         setMessage('Username updated.');
@@ -147,7 +147,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         setMessage('Email updated. Please verify your new email address.');
@@ -183,7 +183,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         setMessage('Profile photo updated.');
@@ -216,7 +216,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
         body: formData,
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         setMessage('Profile photo uploaded.');

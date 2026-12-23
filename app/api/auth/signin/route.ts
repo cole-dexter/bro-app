@@ -5,7 +5,7 @@ import { setSessionCookie } from 'app/auth';
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, password } = await request.json();
+    const { email, password } = await request.json<{ email: string; password: string }>();
 
     const identifier = String(email).trim();
     if (!identifier || !password) {

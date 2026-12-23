@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import ProfileImage from '../components/profile-image';
-import BroBurst from '../components/bro-burst';
+import BroButton from '../components/bro-button';
 import GlassSurface from '../components/glass-surface';
-import { triggerBroSentFx } from '../lib/bro-fx';
 
 type Relationship = 'friend' | 'incoming_pending' | 'outgoing_pending' | 'none';
 type BookTab = 'discover' | 'all' | 'friends' | 'pending';
@@ -23,11 +22,15 @@ interface BroBookPerson {
 interface SearchFriendsFormProps {
   currentUserId: string;
   currentUsername?: string;
+  onChange?: () => void;
+  revision?: string;
 }
 
 export default function SearchFriendsForm({
   currentUserId,
   currentUsername,
+  onChange,
+  revision,
 }: SearchFriendsFormProps) {
   const [people, setPeople] = useState<BroBookPerson[]>([]);
   const [query, setQuery] = useState('');
@@ -35,7 +38,6 @@ export default function SearchFriendsForm({
   const [activeTab, setActiveTab] = useState<BookTab>('discover');
   const [isLoading, setIsLoading] = useState(true);
   const [actingId, setActingId] = useState<string | null>(null);
-  const [justSentBroId, setJustSentBroId] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [message, setMessage] = useState('');
@@ -48,14 +50,17 @@ export default function SearchFriendsForm({
     return () => clearTimeout(timer);
   }, [query]);
 
+  const latestSearch = useRef(0);
   const fetchBroBook = useCallback(async (search: string) => {
+    const request = ++latestSearch.current;
     try {
       const url = search
         ? `/api/bro-book?q=${encodeURIComponent(search)}`
         : '/api/bro-book';
       const response = await fetch(url);
-      const data = await response.json();
+      const data = await response.json<{ people?: BroBookPerson[]; error?: string }>();
 
+      if (request !== latestSearch.current) return;
       if (response.ok) {
         setPeople(data.people || []);
       } else {
@@ -63,16 +68,17 @@ export default function SearchFriendsForm({
         setMessageType('error');
       }
     } catch {
+      if (request !== latestSearch.current) return;
       setMessage('Could not load Bro Book. Please try again.');
       setMessageType('error');
     } finally {
-      setIsLoading(false);
+      if (request === latestSearch.current) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     fetchBroBook(debouncedQuery);
-  }, [debouncedQuery, fetchBroBook]);
+  }, [debouncedQuery, fetchBroBook, revision]);
 
   const showToast = (text: string, type: 'success' | 'error') => {
     setMessage(text);
@@ -113,7 +119,7 @@ export default function SearchFriendsForm({
         body: JSON.stringify({ action, toUserId: targetId }),
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         const handle = `@${person.username}`;
@@ -125,6 +131,7 @@ export default function SearchFriendsForm({
           unfriend: `Removed ${handle} from your Bros`,
         };
         showToast(labels[action], 'success');
+        onChange?.();
         await fetchBroBook(debouncedQuery);
       } else {
         showToast(data.error || 'Action failed. Please try again.', 'error');
@@ -133,34 +140,6 @@ export default function SearchFriendsForm({
       showToast('An error occurred. Please try again.', 'error');
     } finally {
       setActingId(null);
-    }
-  };
-
-  const handleQuickBro = async (person: BroBookPerson) => {
-    triggerBroSentFx();
-    setJustSentBroId(person.id);
-    showToast(`Bro sent to @${person.username}`, 'success');
-
-    try {
-      const response = await fetch('/api/send-bro', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ toUserId: person.id }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setTimeout(() => {
-          setJustSentBroId((curr) => (curr === person.id ? null : curr));
-        }, 800);
-      } else {
-        setJustSentBroId(null);
-        showToast(data.error || 'Failed to send Bro.', 'error');
-      }
-    } catch {
-      setJustSentBroId(null);
-      showToast('An error occurred while sending Bro.', 'error');
     }
   };
 
@@ -317,15 +296,12 @@ export default function SearchFriendsForm({
         <div className="grid gap-3.5 sm:grid-cols-2">
           {visiblePeople.map((person) => {
             const isBusy = actingId === person.id;
-            const isPopping = justSentBroId === person.id;
             const isConfirming = confirmRemoveId === person.id;
 
             return (
               <div
                 key={person.id}
-                className={`surface flex flex-col justify-between gap-4 rounded-2xl p-4 transition-all sm:p-5 ${
-                  isPopping ? 'bro-sent bg-[var(--accent-soft)]/35' : ''
-                }`}
+                className="surface flex flex-col justify-between gap-4 rounded-2xl p-4 transition-all sm:p-5"
               >
                 <div className="flex items-start gap-3.5">
                   <ProfileImage
@@ -376,17 +352,7 @@ export default function SearchFriendsForm({
                       </div>
                     ) : (
                       <>
-                        <div className="relative">
-                          <BroBurst active={isPopping} />
-                          <button
-                            type="button"
-                            onClick={() => handleQuickBro(person)}
-                            disabled={isBusy}
-                            className="btn-accent min-h-[40px] rounded-xl px-5 py-1.5 text-sm"
-                          >
-                            {isPopping ? 'Sent!' : isBusy ? 'Sending...' : 'Bro'}
-                          </button>
-                        </div>
+                        <BroButton id={person.id} username={person.username} disabled={isBusy} onSent={onChange} />
                         <button
                           type="button"
                           onClick={() => setConfirmRemoveId(person.id)}

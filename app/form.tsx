@@ -34,7 +34,7 @@ export function Form({
             required
             minLength={3}
             maxLength={32}
-            pattern="[a-zA-Z0-9_-]+"
+            pattern="[a-zA-Z0-9_\-]+"
             title="Username can only contain letters, numbers, underscores, and hyphens"
             className="field-input"
           />

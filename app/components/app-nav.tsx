@@ -22,8 +22,7 @@ interface AppNavProps {
 
 const desktopLinks: { tab: WorkspaceTab; href: string; label: string }[] = [
   { tab: 'home', href: '/protected', label: 'Home' },
-  { tab: 'send-bro', href: '/protected?tab=send-bro', label: 'Send Bro' },
-  { tab: 'bro-book', href: '/protected?tab=bro-book', label: 'Bro Book' },
+  { tab: 'bro-book', href: '/protected?tab=bro-book', label: 'Friends' },
 ];
 
 export default function AppNav({
@@ -38,7 +37,7 @@ export default function AppNav({
   const label = username || email || 'you';
 
   const isTabActive = (tab: WorkspaceTab) => {
-    if (activeTab) return activeTab === tab;
+    if (activeTab) return (activeTab === 'send-bro' ? 'home' : activeTab) === tab;
     if (tab === 'home') return pathname === '/protected';
     if (tab === 'send-bro') return pathname === '/send-bro';
     if (tab === 'bro-book') return pathname === '/search-friends';
@@ -162,14 +161,14 @@ export default function AppNav({
           <GlassSurface
             variant="bar"
             radius={28}
-            contentClassName="grid grid-cols-4 gap-1 p-1.5"
+            contentClassName="reading-surface grid grid-cols-3 gap-1 p-1.5"
           >
             {renderNavTrigger(
               'home',
               '/protected',
               `flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
                 isTabActive('home')
-                  ? 'bg-[var(--accent-soft)] text-[var(--ink)]'
+                  ? 'bg-[#ffda65] text-[#211900]'
                   : 'text-[var(--ink-soft)]'
               }`,
               <>
@@ -191,36 +190,11 @@ export default function AppNav({
             )}
 
             {renderNavTrigger(
-              'send-bro',
-              '/protected?tab=send-bro',
-              `flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
-                isTabActive('send-bro')
-                  ? 'bg-[var(--accent)] text-[var(--accent-ink)] shadow-sm'
-                  : 'text-[var(--ink-soft)]'
-              }`,
-              <>
-                <svg
-                  className="h-5 w-5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={isTabActive('send-bro') ? '2.4' : '2'}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
-                <span>Send Bro</span>
-              </>
-            )}
-
-            {renderNavTrigger(
               'bro-book',
               '/protected?tab=bro-book',
               `flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
                 isTabActive('bro-book')
-                  ? 'bg-[var(--accent-soft)] text-[var(--ink)]'
+                  ? 'bg-[#ffda65] text-[#211900]'
                   : 'text-[var(--ink-soft)]'
               }`,
               <>
@@ -239,7 +213,7 @@ export default function AppNav({
                   <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
                   <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                 </svg>
-                <span>Bro Book</span>
+                <span>Friends</span>
               </>
             )}
 
@@ -248,7 +222,7 @@ export default function AppNav({
               '/protected?tab=profile',
               `flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
                 isTabActive('profile')
-                  ? 'bg-[var(--accent-soft)] text-[var(--ink)]'
+                  ? 'bg-[#ffda65] text-[#211900]'
                   : 'text-[var(--ink-soft)]'
               }`,
               <>

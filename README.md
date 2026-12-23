@@ -38,71 +38,38 @@
 
 ## Tech Stack
 
-- **Framework:** [Next.js 14](https://nextjs.org/) (App Router, Server Actions, API Routes)
-- **Language:** [TypeScript](https://www.typescriptlang.org/)
-- **Styling:** [Tailwind CSS](https://tailwindcss.com/) + custom CSS design tokens
-- **Database:** [PostgreSQL](https://www.postgresql.org/) with [Drizzle ORM](https://orm.drizzle.team/)
-- **Email:** [Nodemailer](https://nodemailer.com/) (SMTP)
-- **Password Hashing:** `bcrypt-ts`
+Bro runs on Cloudflare Workers using Vinext, Vite, React, Tailwind CSS and Liqui Glass. D1 stores the relational data through Drizzle, R2 stores avatars, and Nodemailer delivers verification emails.
 
 ## Getting Started
 
-### Prerequisites
+Use Node.js 24 and npm. The Vite plugin runs local D1 and R2 emulators.
 
-- Node.js 18+
-- A PostgreSQL database (e.g., [Neon](https://neon.tech/), Supabase, or local Postgres)
-- An SMTP account for verification & friend request emails (e.g., Gmail App Password, Resend SMTP, SendGrid, or Mailgun)
+```sh
+npm ci
+cp .env.example .dev.vars
+# Fill in the local settings before starting Vite.
+npm run dev
+```
 
-### Local Setup
+Set a random `AUTH_SECRET` of at least 16 characters and set `NEXT_PUBLIC_APP_URL` to `http://localhost:3001`. Configure the SMTP values for email verification. Open [Bro](http://localhost:3001). Run `npm run build` and then `npx tsc --noEmit` to check the build and generated Worker types.
 
-1. **Clone the repository**
+Home shows up to four friends ranked by total Bros exchanged, then most recent exchange. **See all** opens the full searchable list with optional counts. Replies within a minute of an incoming Bro trigger a Double Bro celebration.
 
-   ```bash
-   git clone https://github.com/cole-dexter/bro-app.git
-   cd bro-app
-   ```
+### Optional browser notifications
 
-2. **Install dependencies**
+Run `npx @pushforge/builder vapid` once. Store the public key as `VAPID_PUBLIC_KEY`, the single-line private JWK as `VAPID_PRIVATE_JWK`, and a contact URI such as `mailto:admin@example.com` as `VAPID_CONTACT`. Keep the private JWK in Worker secrets or your ignored local settings.
 
-   ```bash
-   npm install
-   ```
-
-3. **Configure environment variables**
-
-   ```bash
-   cp .env.example .env.local
-   ```
-
-   Fill in your database, auth secret, and SMTP credentials in `.env.local`:
-
-   | Variable | Description |
-   | --- | --- |
-   | `POSTGRES_URL` | PostgreSQL connection string |
-   | `AUTH_SECRET` | Random secret (`openssl rand -base64 32`) |
-   | `NEXT_PUBLIC_APP_URL` | Base URL of your deployment (e.g., `http://localhost:3000`) |
-   | `SMTP_HOST` | SMTP server host (e.g., `smtp.gmail.com`) |
-   | `SMTP_PORT` | SMTP port (`587` or `465`) |
-   | `SMTP_USER` | SMTP username |
-   | `SMTP_PASS` | SMTP password / app password |
-   | `SMTP_FROM` | Sender address for outgoing emails |
-
-4. **Run the development server**
-
-   ```bash
-   npm run dev
-   ```
-
-   Open [http://localhost:3000](http://localhost:3000) in your browser. Database tables are automatically created on first use.
+Set `BRO_WEB_PUSH=1` in the shell running dev, build and deploy to declare the optional secrets. Users can opt in under **Profile** on supported browsers with HTTPS or localhost. The app supports Google, Mozilla and Apple push endpoints. Notification actions depend on browser support. Signing out unsubscribes the browser.
 
 ## Database Schema
 
-Bro uses four PostgreSQL tables managed automatically via `app/db.ts`:
+Bro uses D1 tables managed automatically via `app/db.ts`:
 
 - **`User`** — `id`, `email`, `username` (unique, 3–32 chars), `password` (bcrypt hash), `emailVerified`, `displayName`, `bio`, `profileImageUrl`
 - **`VerificationCode`** — `id`, `email`, `code` (6-digit), `used`, `expiresAt`
 - **`FriendRequest`** — `id`, `fromUserId`, `toUserId`, `status` (`pending` | `accepted` | `declined`), `createdAt`, `updatedAt`
 - **`BroMessage`** — `id`, `fromUserId`, `toUserId`, `createdAt`
+- **`PushDevice`** — per-browser notification subscriptions linked to a user
 
 ## API Overview
 
@@ -120,15 +87,12 @@ Bro uses four PostgreSQL tables managed automatically via `app/db.ts`:
 | `/api/friend-requests` | `GET`, `POST` | List requests or `send`, `accept`, `decline`, `cancel`, `unfriend` |
 | `/api/friends` | `GET` | List accepted friends and last Bro timestamps |
 | `/api/send-bro` | `POST` | Send a Bro to an accepted friend |
+| `/api/push` | `GET`, `POST` | Check the signed-in account or register and remove a browser subscription |
 | `/api/activity` | `GET` | Fetch combined Bros and friend request activity |
 
 ## Deployment
 
-Deploy easily on [Vercel](https://vercel.com/):
-
-1. Import the repository into Vercel.
-2. Connect a PostgreSQL database (such as Neon) and add the environment variables from `.env.example`.
-3. Deploy.
+Update the D1 and R2 bindings in `cloudflare.config.ts` for your Cloudflare account. Configure Worker secrets from `.env.example` and run `npm run deploy` with Cloudflare credentials.
 
 ## Contributing
 

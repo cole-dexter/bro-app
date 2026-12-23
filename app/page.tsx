@@ -47,8 +47,8 @@ export default async function Page() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="mx-auto max-w-5xl px-4 pb-16 pt-12 text-center sm:px-6 sm:pb-24 sm:pt-20">
-          <h1 className="fade-up mx-auto max-w-3xl text-4xl font-bold leading-[1.04] tracking-tight text-[var(--ink)] sm:text-6xl md:text-7xl">
+        <section className="mx-auto max-w-5xl px-4 pb-16 pt-9 text-center sm:px-6 sm:pb-24 sm:pt-12">
+          <h1 className="fade-up mx-auto max-w-4xl text-balance text-4xl font-bold leading-[1.04] tracking-tight text-[var(--ink)] sm:text-6xl md:text-7xl">
             Say everything in one{' '}
             <span className="relative inline-block">
               <span className="relative z-10">Bro.</span>
@@ -60,40 +60,25 @@ export default async function Page() {
           </h1>
 
           <p className="fade-up-delay mx-auto mt-5 max-w-xl text-base leading-relaxed text-[var(--ink-soft)] sm:mt-6 sm:text-xl">
-            No feeds to scroll. No essays to type. Just add your friends, tap a
-            button, and send a &ldquo;Bro&rdquo; to let them know you&apos;re
-            thinking of them.
+            One tap to let someone know you’re thinking of them.
           </p>
-
-          <div className="fade-up-delay mt-8 flex flex-col items-center justify-center gap-3 sm:mt-9 sm:flex-row sm:gap-3.5">
-            <Link
-              href="/register"
-              className="btn-primary min-h-[48px] w-full px-9 py-3.5 text-base sm:w-auto"
-            >
-              Get started free
-            </Link>
-            <Link
-              href="/login"
-              className="btn-secondary min-h-[48px] w-full px-8 py-3.5 text-base sm:w-auto"
-            >
-              I have an account
-            </Link>
-          </div>
-
           <div className="fade-up-delay">
             <BroDemo />
           </div>
+          <Link href="/register" className="btn-primary mt-6 min-h-[48px] w-full max-w-md px-9 py-3.5 text-base sm:w-auto">
+            Get started free
+          </Link>
         </section>
 
         {/* Pillars */}
-        <section className="py-16 sm:py-20">
+        <section className="bg-[var(--paper-strong)] py-12 backdrop-blur-md sm:py-16">
           <div className="mx-auto max-w-5xl px-4 sm:px-6">
             <div className="mx-auto mb-10 max-w-xl text-center sm:mb-12">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent-strong)]">
                 Why Bro
               </p>
               <h2 className="mt-2 text-2xl font-bold text-[var(--ink)] sm:text-4xl">
-                Social media stripped down to the signal.
+                A little easier to stay in touch.
               </h2>
             </div>
 
@@ -189,7 +174,7 @@ export default async function Page() {
                   {
                     step: '02',
                     title: 'Add your people',
-                    desc: 'Browse the Bro Book or share your profile link.',
+                    desc: 'Browse Friends or share your profile link.',
                   },
                   {
                     step: '03',
@@ -217,7 +202,7 @@ export default async function Page() {
         </section>
       </main>
 
-      <footer className="border-t border-[var(--mist)] py-8">
+      <footer className="border-t border-[var(--mist)] bg-[var(--paper-strong)] py-8">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-6 text-sm text-[var(--ink-soft)] sm:flex-row">
           <p>© {new Date().getFullYear()} Bro · One word, infinite connections.</p>
           <a
