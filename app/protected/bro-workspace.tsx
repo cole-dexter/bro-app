@@ -71,6 +71,7 @@ export default function BroWorkspace({
   const [friends, setFriends] = useState(initialFriends);
   const [repliedId, setRepliedId] = useState<string | null>(null);
   const [syncError, setSyncError] = useState(false);
+  const scrollArea = useRef<HTMLElement>(null);
   const requestId = useRef(0);
   const lastActivity = useRef(initialActivity);
   const lastSeenBroIdRef = useRef<number>(getLatestBroId(initialActivity));
@@ -90,6 +91,7 @@ export default function BroWorkspace({
       if (window.location.pathname + window.location.search !== url) {
         window.history.pushState({ tab }, '', url);
       }
+      scrollArea.current?.scrollTo({ top: 0, behavior: 'instant' });
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
   }, []);
@@ -97,6 +99,8 @@ export default function BroWorkspace({
   useEffect(() => {
     const onPopState = () => {
       const tab = parseTabFromUrl();
+      scrollArea.current?.scrollTo({ top: 0, behavior: 'instant' });
+      window.scrollTo({ top: 0, behavior: 'instant' });
       setActiveTab(tab);
       setMountedTabs((prev) => (prev[tab] ? prev : { ...prev, [tab]: true }));
     };
@@ -195,7 +199,7 @@ export default function BroWorkspace({
   const current = headerCopy[activeTab];
 
   return (
-    <div className="app-shell">
+    <div className="app-shell workspace-shell">
       <AppNav
         username={user.username}
         email={user.email}
@@ -210,11 +214,11 @@ export default function BroWorkspace({
           key={incomingBro.broId}
           role="status"
           aria-live="polite"
-          className="bro-incoming fixed left-4 right-4 top-20 z-50 mx-auto max-w-md sm:left-auto sm:right-6 sm:top-24"
+          className="bro-incoming z-30 mx-auto mt-3 w-full max-w-md shrink-0 px-3"
         >
           <GlassSurface
             variant="toast"
-            contentClassName="incoming-surface flex items-center justify-between gap-3 p-3.5"
+            contentClassName="incoming-surface flex items-center justify-between gap-2 p-2.5 sm:p-3.5"
           >
             <div className="flex min-w-0 items-center gap-3">
               <ProfileImage
@@ -242,7 +246,7 @@ export default function BroWorkspace({
                 type="button"
                 onClick={() => setIncomingBro(null)}
                 aria-label="Dismiss notification"
-                className="btn-ghost px-2 py-1.5 text-xs"
+                className="btn-ghost h-10 w-9 p-0 text-xs"
               >
                 ✕
               </button>
@@ -251,72 +255,71 @@ export default function BroWorkspace({
         </div>
       )}
 
-      <main
-        className={`mx-auto w-full flex-1 px-4 pb-28 pt-7 transition-all sm:px-6 sm:pb-12 sm:pt-10 ${current.maxWidth}`}
-      >
-        <section
-          key={`header-${activeTab}`}
-          className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between fade-up"
-        >
-          <div className="min-w-0">
-            {activeTab === 'send-bro' && <button className="btn-ghost mb-2 text-sm" onClick={() => selectTab('home')}>← Home</button>}
-            {current.eyebrow && <p className="text-xs font-bold uppercase tracking-widest text-[var(--accent-strong)]">{current.eyebrow}</p>}
-            <h1 className="break-words text-3xl font-bold tracking-tight sm:text-4xl">{current.title}</h1>
-            {current.subtitle && <p className="mt-1 text-sm text-[var(--ink-soft)]">{current.subtitle}</p>}
-          </div>
-        </section>
+      <main ref={scrollArea} className="workspace-content">
+        <div className={`mx-auto w-full px-4 pb-6 pt-4 sm:px-6 sm:py-8 ${current.maxWidth}`}>
+          <section
+            key={`header-${activeTab}`}
+            className="mb-3 sm:mb-6 fade-up"
+          >
+            <div className="min-w-0">
+              {activeTab === 'send-bro' && <button className="btn-ghost mb-2 text-sm" onClick={() => selectTab('home')}>← Home</button>}
+              {current.eyebrow && <p className="text-xs font-bold uppercase tracking-widest text-[var(--accent-strong)]">{current.eyebrow}</p>}
+              <h1 className="break-words text-3xl font-bold tracking-tight sm:text-4xl">{current.title}</h1>
+              {current.subtitle && <p className="mt-1 text-sm text-[var(--ink-soft)]">{current.subtitle}</p>}
+            </div>
+          </section>
 
-        {syncError && <button className="btn-secondary mb-4 text-sm" onClick={() => refresh()}>Couldn’t refresh. Try again</button>}
-        {(activeTab === 'home' || activeTab === 'send-bro') && (
-          <SendBroForm friends={friends} expanded={activeTab === 'send-bro'}
-            username={user.username} onSwitchTab={selectTab} onSent={refresh} />
-        )}
-        {activeTab === 'home' && (friends.length > 0 || liveActivity.length > 0) && (
-          <div className="mt-5">
-            <GlassSurface variant="panel" contentClassName="p-4 sm:p-6">
-              <h2 className="mb-3 text-xl font-bold">Activity</h2>
-              <ActivityFeed currentUserId={user.id} activity={liveActivity}
-                highlightedBroId={highlightedBroId} onChange={refresh} />
-            </GlassSurface>
-          </div>
-        )}
+          {syncError && <button className="btn-secondary mb-4 text-sm" onClick={() => refresh()}>Couldn’t refresh. Try again</button>}
+          {(activeTab === 'home' || activeTab === 'send-bro') && (
+            <SendBroForm friends={friends} expanded={activeTab === 'send-bro'}
+              username={user.username} onSwitchTab={selectTab} onSent={refresh} />
+          )}
+          {activeTab === 'home' && (friends.length > 0 || liveActivity.length > 0) && (
+            <div className="mt-5">
+              <GlassSurface variant="panel" contentClassName="p-3 sm:p-6">
+                <ActivityFeed currentUserId={user.id} activity={liveActivity}
+                  highlightedBroId={highlightedBroId} onChange={refresh} />
+              </GlassSurface>
+            </div>
+          )}
 
-        {mountedTabs['bro-book'] && (
-          <div className={activeTab === 'bro-book' ? 'block fade-up' : 'hidden'}>
-            <Suspense
-              fallback={
-                <div className="space-y-3">
-                  <div className="skeleton h-14 w-full rounded-2xl" />
-                  <div className="skeleton h-20 w-full rounded-2xl" />
-                  <div className="skeleton h-20 w-full rounded-2xl" />
-                </div>
-              }
-            >
-              <SearchFriendsForm
-                currentUserId={user.id}
-                currentUsername={user.username}
-                onChange={refresh}
-                revision={revision}
-              />
-            </Suspense>
-          </div>
-        )}
+          {mountedTabs['bro-book'] && (
+            <div className={activeTab === 'bro-book' ? 'block fade-up' : 'hidden'}>
+              <Suspense
+                fallback={
+                  <div className="space-y-3">
+                    <div className="skeleton h-14 w-full rounded-2xl" />
+                    <div className="skeleton h-20 w-full rounded-2xl" />
+                    <div className="skeleton h-20 w-full rounded-2xl" />
+                  </div>
+                }
+              >
+                <SearchFriendsForm
+                  currentUserId={user.id}
+                  currentUsername={user.username}
+                  onChange={refresh}
+                  revision={revision}
+                />
+              </Suspense>
+            </div>
+          )}
 
-        {mountedTabs.profile && (
-          <div className={activeTab === 'profile' ? 'block fade-up' : 'hidden'}>
-            <Suspense
-              fallback={
-                <div className="space-y-5">
-                  <div className="skeleton h-32 w-full rounded-[1.5rem]" />
-                  <div className="skeleton h-64 w-full rounded-[1.5rem]" />
-                </div>
-              }
-            >
-              {publicKey && <PushToggle publicKey={publicKey} />}
-              <ProfileForm currentUserId={user.id} />
-            </Suspense>
-          </div>
-        )}
+          {mountedTabs.profile && (
+            <div className={activeTab === 'profile' ? 'block fade-up' : 'hidden'}>
+              <Suspense
+                fallback={
+                  <div className="space-y-5">
+                    <div className="skeleton h-32 w-full rounded-[1.5rem]" />
+                    <div className="skeleton h-64 w-full rounded-[1.5rem]" />
+                  </div>
+                }
+              >
+                {publicKey && <PushToggle publicKey={publicKey} />}
+                <ProfileForm currentUserId={user.id} />
+              </Suspense>
+            </div>
+          )}
+        </div>
       </main>
     </div>
   );

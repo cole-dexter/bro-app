@@ -79,7 +79,7 @@ export default function SendBroForm({ friends, username, expanded, onSwitchTab, 
         className="field-input my-2" value={query} onChange={e => setQuery(e.target.value)} />}
       <ul className="divide-y divide-[var(--mist)]">
         {visible.map(friend => (
-          <li key={friend.id} className="flex items-center justify-between gap-3 py-3.5">
+          <li key={friend.id} className="flex items-center justify-between gap-3 py-2 sm:py-3.5">
             <Link href={'/profile/' + friend.username} className="flex min-w-0 items-center gap-3">
               <ProfileImage src={friend.profileImageUrl} alt={friend.username} fallbackText={friend.displayName || friend.username} />
               <div className="min-w-0">

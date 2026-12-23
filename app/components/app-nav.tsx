@@ -79,7 +79,7 @@ export default function AppNav({
   return (
     <>
       {/* Floating Liquid Glass Top Bar */}
-      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
+      <header className="z-40 shrink-0 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 sm:pt-4">
         <div className="mx-auto max-w-5xl">
           <GlassSurface
             variant="bar"
@@ -118,7 +118,7 @@ export default function AppNav({
               </nav>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-2.5">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
               <SoundToggle />
               <ThemeToggle />
               {showUser && (
@@ -126,7 +126,7 @@ export default function AppNav({
                   {renderNavTrigger(
                     'profile',
                     '/protected?tab=profile',
-                    `hidden items-center gap-2 rounded-xl px-2 py-1 transition-colors sm:flex ${
+                    `hidden min-w-0 items-center gap-2 rounded-xl px-2 py-1 transition-colors sm:flex ${
                       isTabActive('profile')
                         ? 'bg-[var(--accent-soft)]'
                         : 'hover:bg-[var(--paper-subtle)]'
@@ -138,7 +138,7 @@ export default function AppNav({
                         size="sm"
                         fallbackText={label}
                       />
-                      <span className="hidden text-sm font-semibold text-[var(--ink)] md:inline">
+                      <span className="hidden max-w-[clamp(7rem,20vw,15rem)] truncate text-sm font-semibold text-[var(--ink)] md:block">
                         @{label}
                       </span>
                     </>
@@ -155,7 +155,7 @@ export default function AppNav({
       <nav
         aria-label="Mobile navigation"
         style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
-        className="fixed bottom-0 left-0 right-0 z-40 px-3 sm:hidden"
+        className="order-last z-40 shrink-0 px-3 pt-2 sm:hidden"
       >
         <div className="mx-auto max-w-md">
           <GlassSurface

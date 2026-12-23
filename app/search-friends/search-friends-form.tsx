@@ -36,7 +36,8 @@ export default function SearchFriendsForm({
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [activeTab, setActiveTab] = useState<BookTab>('discover');
-  const [isLoading, setIsLoading] = useState(true);
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
+  const searching = query.trim() !== loadedQuery || query.trim() !== debouncedQuery;
   const [actingId, setActingId] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -64,15 +65,17 @@ export default function SearchFriendsForm({
       if (response.ok) {
         setPeople(data.people || []);
       } else {
+        setPeople([]);
         setMessage(data.error || 'Failed to load Bro Book.');
         setMessageType('error');
       }
     } catch {
       if (request !== latestSearch.current) return;
+      setPeople([]);
       setMessage('Could not load Bro Book. Please try again.');
       setMessageType('error');
     } finally {
-      if (request === latestSearch.current) setIsLoading(false);
+      if (request === latestSearch.current) setLoadedQuery(search);
     }
   }, []);
 
@@ -173,7 +176,7 @@ export default function SearchFriendsForm({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <svg
-              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
+              className="pointer-events-none absolute left-4 z-10 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -186,11 +189,14 @@ export default function SearchFriendsForm({
               <path d="m21 21-4.3-4.3" />
             </svg>
             <input
-              type="search"
+              type="text"
+              inputMode="search"
+              role="searchbox"
+              aria-label="Search by name, handle or bio"
               id="bro-book-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name, @handle, or bio..."
+              placeholder="Find people"
               className="field-input pl-11 pr-10"
             />
             {query && (
@@ -230,8 +236,8 @@ export default function SearchFriendsForm({
         </div>
 
         {/* Category tabs */}
-        {!debouncedQuery && (
-          <div className="mt-4 flex gap-1.5 overflow-x-auto pb-0.5">
+        {!query.trim() && (
+          <div className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             {(
               [
                 { id: 'discover', label: 'Discover', count: discoverCount },
@@ -245,8 +251,9 @@ export default function SearchFriendsForm({
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-1.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
                     active
                       ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
                       : 'text-[var(--ink-soft)] hover:bg-[var(--paper-subtle)] hover:text-[var(--ink)]'
@@ -285,7 +292,7 @@ export default function SearchFriendsForm({
       )}
 
       {/* Directory Grid */}
-      {isLoading ? (
+      {searching ? (
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div className="skeleton h-32 w-full rounded-2xl" />
           <div className="skeleton h-32 w-full rounded-2xl" />

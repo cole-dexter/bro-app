@@ -70,7 +70,7 @@ export default function Register() {
 
   return (
     <div className="app-shell items-center justify-center px-4 py-10 sm:px-6 sm:py-12">
-      <div className="fixed right-4 top-4 z-30">
+      <div className="absolute right-4 top-4 z-30">
         <ThemeToggle />
       </div>
       <div className="w-full max-w-md fade-up">

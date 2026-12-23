@@ -121,7 +121,7 @@ export default function ActivityFeed({
             key={itemKey}
             className="glass-row flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <ProfileImage
                 src={item.data.fromUser.profileImageUrl}
                 alt={item.data.fromUser.username || item.data.fromUser.email}
@@ -172,7 +172,7 @@ export default function ActivityFeed({
             key={itemKey}
             className="glass-row flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <ProfileImage
                 src={item.data.toUser.profileImageUrl}
                 alt={item.data.toUser.username || item.data.toUser.email}
@@ -212,9 +212,9 @@ export default function ActivityFeed({
         return (
           <div
             key={itemKey}
-            className="glass-row flex items-center justify-between gap-3 rounded-2xl p-4"
+            className="glass-row flex items-center justify-between gap-2 rounded-2xl p-3 sm:gap-3 sm:p-4"
           >
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <ProfileImage
                 src={other.profileImageUrl}
                 alt={other.username || other.email}
@@ -224,7 +224,7 @@ export default function ActivityFeed({
                 navigateToProfile={true}
               />
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-[var(--ink)] sm:text-base">
+                <p className="text-sm font-medium text-[var(--ink)] sm:text-base">
                   You and{' '}
                   <Link
                     href={`/profile/${other.username}`}
@@ -253,11 +253,11 @@ export default function ActivityFeed({
         return (
           <div
             key={itemKey}
-            className={`glass-row-accent flex items-center justify-between gap-3 rounded-2xl p-4 transition-all ${
+            className={`glass-row-accent flex items-center justify-between gap-2 rounded-2xl p-3 sm:gap-3 sm:p-4 transition-all ${
               isFreshIncoming ? 'bro-received-glow' : ''
             }`}
           >
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <ProfileImage
                 src={sender.profileImageUrl}
                 alt={sender.username || sender.email}
@@ -267,7 +267,7 @@ export default function ActivityFeed({
                 navigateToProfile={true}
               />
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-[var(--ink)] sm:text-base">
+                <p className="text-sm font-medium text-[var(--ink)] sm:text-base">
                   <Link
                     href={`/profile/${sender.username}`}
                     className="font-bold text-[var(--ink)] underline-offset-2 hover:underline"
@@ -295,9 +295,35 @@ export default function ActivityFeed({
     <div className="space-y-4 sm:space-y-5">
       <p className="sr-only">User {currentUserId}</p>
 
-      {/* Header + filter tabs */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--mist)] pb-3.5">
-        <div className="flex items-center gap-1 overflow-x-auto">
+      <div className="space-y-2 border-b border-[var(--mist)] pb-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xl font-bold">Activity</h2>
+          <button
+            type="button"
+            onClick={async () => { setIsRefreshing(true); await onChange(); setIsRefreshing(false); }}
+            disabled={isRefreshing}
+            aria-label="Refresh activity"
+            className="glass-icon-btn shrink-0 sm:w-auto sm:gap-1.5 sm:px-3"
+          >
+            <svg
+              className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span className="hidden text-xs font-semibold sm:inline">
+              {isRefreshing ? 'Refreshing...' : 'Refresh'}
+            </span>
+          </button>
+        </div>
+        <div className="grid grid-cols-[1fr_1.15fr_1.6fr] gap-1 sm:flex">
           {(
             [
               { id: 'all', label: 'All', count: activity.length },
@@ -312,7 +338,7 @@ export default function ActivityFeed({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilter(tab.id)}
-                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors sm:px-3.5 sm:py-2 sm:text-sm ${
+                className={`inline-flex min-h-10 items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs font-semibold transition-colors sm:px-3.5 sm:py-2 sm:text-sm ${
                   active
                     ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
                     : 'text-[var(--ink-soft)] hover:bg-[var(--paper-subtle)] hover:text-[var(--ink)]'
@@ -321,7 +347,7 @@ export default function ActivityFeed({
                 {tab.label}
                 {tab.count > 0 && (
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${
+                    className={`rounded-full px-1 py-0.5 text-[11px] sm:px-1.5 font-bold leading-none ${
                       active
                         ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                         : 'bg-[var(--paper-subtle)] text-[var(--ink-soft)]'
@@ -334,31 +360,6 @@ export default function ActivityFeed({
             );
           })}
         </div>
-
-        <button
-          type="button"
-          onClick={async () => { setIsRefreshing(true); await onChange(); setIsRefreshing(false); }}
-          disabled={isRefreshing}
-          aria-label="Refresh activity"
-          className="glass-icon-btn shrink-0 sm:w-auto sm:gap-1.5 sm:px-3"
-        >
-          <svg
-            className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-          >
-            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-            <polyline points="21 3 21 9 15 9" />
-          </svg>
-          <span className="hidden text-xs font-semibold sm:inline">
-            {isRefreshing ? 'Refreshing...' : 'Refresh'}
-          </span>
-        </button>
       </div>
 
       {message && (

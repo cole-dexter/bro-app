@@ -302,7 +302,7 @@ export default function ScenePicker() {
                 role="radio"
                 aria-checked={active}
                 onClick={() => handleSelectTheme(option.id)}
-                className={`min-h-[42px] rounded-xl px-3 py-2 text-xs font-semibold transition-all sm:text-sm ${
+                className={`min-h-[42px] rounded-xl px-1 sm:px-3 py-2 text-xs font-semibold transition-all sm:text-sm ${
                   active
                     ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] shadow-sm'
                     : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
@@ -321,7 +321,7 @@ export default function ScenePicker() {
           <label className="text-sm font-semibold text-[var(--ink)]">
             Scenic background
           </label>
-          <span className="text-xs text-[var(--ink-muted)]">
+          <span className="hidden text-xs text-[var(--ink-muted)] sm:inline">
             Live behind Liquid Glass
           </span>
         </div>
@@ -370,11 +370,11 @@ export default function ScenePicker() {
 
                 <div className="mt-2 px-1 pb-0.5">
                   <div className="flex items-center gap-1.5">
-                    <span className="truncate text-sm font-bold text-[var(--ink)]">
+                    <span className="text-xs leading-tight font-bold sm:text-sm text-[var(--ink)]">
                       {scene.name}
                     </span>
                   </div>
-                  <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--ink-soft)]">
+                  <p className="mt-0.5 hidden text-[11px] sm:block text-[var(--ink-soft)]">
                     {scene.tagline}
                   </p>
                 </div>

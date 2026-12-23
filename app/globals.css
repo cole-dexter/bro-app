@@ -2525,3 +2525,27 @@ nav[aria-label="Mobile navigation"] [aria-current="page"] {
   background: #fff8e5;
 }
 html.dark .incoming-surface { background: #19191d; }
+
+/* The header, incoming alert and mobile dock each reserve their own space. */
+.workspace-shell {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+.workspace-content {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  scroll-padding-block: 1.5rem;
+  mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 18px), transparent);
+}
+.workspace-content input { min-width: 0; }
+.workspace-content .field-input { text-overflow: ellipsis; }
+
+/* When a keyboard or landscape view leaves little height, scroll the whole page. */
+@media (max-height: 480px) {
+  .workspace-shell { height: auto; min-height: 100dvh; }
+  .workspace-content { overflow: visible; flex: auto; mask-image: none; }
+  .workspace-shell > nav { order: 0; }
+}

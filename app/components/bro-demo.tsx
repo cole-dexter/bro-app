@@ -76,13 +76,13 @@ export default function BroDemo() {
   return (
     <div className="mx-auto mt-7 max-w-lg text-left">
       <GlassSurface variant="panel" contentClassName="p-4 sm:p-5">
-        <div className="mb-4 flex items-center justify-between gap-2 px-1">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-1">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--ink-soft)]">
               Try it out
             </span>
             {totalSent > 0 && (
-              <span className="chip bg-[var(--accent-soft)] text-[var(--ink)]">
+              <span className="chip max-[419px]:sr-only bg-[var(--accent-soft)] text-[var(--ink)]">
                 {totalSent} {totalSent === 1 ? 'Bro' : 'Bros'} sent
               </span>
             )}
@@ -96,7 +96,7 @@ export default function BroDemo() {
               {replyBanner}
             </span>
           ) : (
-            <span className="text-xs text-[var(--ink-muted)]">Tap Bro to try</span>
+            <span className="text-xs text-[var(--ink-muted)]">Tap Bro</span>
           )}
         </div>
 
@@ -106,7 +106,7 @@ export default function BroDemo() {
             return (
               <div
                 key={friend.id}
-                className={`glass-row flex items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-all ${
+                className={`glass-row flex items-center justify-between gap-3 rounded-2xl px-3 py-3 transition-all sm:px-4 ${
                   isPopping ? 'bro-sent bg-[var(--accent-soft)]/50' : ''
                 }`}
               >
@@ -126,7 +126,7 @@ export default function BroDemo() {
                     </span>
                   </div>
                   <p className="text-xs text-[var(--ink-soft)]">
-                    Last Bro · {friend.lastBro}
+                    <span className="hidden min-[375px]:inline">Last Bro · </span>{friend.lastBro}
                   </p>
                 </div>
               </div>
