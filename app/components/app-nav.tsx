@@ -22,8 +22,7 @@ interface AppNavProps {
 
 const desktopLinks: { tab: WorkspaceTab; href: string; label: string }[] = [
   { tab: 'home', href: '/protected', label: 'Home' },
-  { tab: 'send-bro', href: '/protected?tab=send-bro', label: 'Send Bro' },
-  { tab: 'bro-book', href: '/protected?tab=bro-book', label: 'Bro Book' },
+  { tab: 'bro-book', href: '/protected?tab=bro-book', label: 'Friends' },
 ];
 
 export default function AppNav({
@@ -38,7 +37,7 @@ export default function AppNav({
   const label = username || email || 'you';
 
   const isTabActive = (tab: WorkspaceTab) => {
-    if (activeTab) return activeTab === tab;
+    if (activeTab) return (activeTab === 'send-bro' ? 'home' : activeTab) === tab;
     if (tab === 'home') return pathname === '/protected';
     if (tab === 'send-bro') return pathname === '/send-bro';
     if (tab === 'bro-book') return pathname === '/search-friends';
@@ -80,7 +79,7 @@ export default function AppNav({
   return (
     <>
       {/* Floating Liquid Glass Top Bar */}
-      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
+      <header className="z-40 shrink-0 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 sm:pt-4">
         <div className="mx-auto max-w-5xl">
           <GlassSurface
             variant="bar"
@@ -119,7 +118,7 @@ export default function AppNav({
               </nav>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-2.5">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
               <SoundToggle />
               <ThemeToggle />
               {showUser && (
@@ -127,7 +126,7 @@ export default function AppNav({
                   {renderNavTrigger(
                     'profile',
                     '/protected?tab=profile',
-                    `hidden items-center gap-2 rounded-xl px-2 py-1 transition-colors sm:flex ${
+                    `hidden min-w-0 items-center gap-2 rounded-xl px-2 py-1 transition-colors sm:flex ${
                       isTabActive('profile')
                         ? 'bg-[var(--accent-soft)]'
                         : 'hover:bg-[var(--paper-subtle)]'
@@ -139,7 +138,7 @@ export default function AppNav({
                         size="sm"
                         fallbackText={label}
                       />
-                      <span className="hidden text-sm font-semibold text-[var(--ink)] md:inline">
+                      <span className="hidden max-w-[clamp(7rem,20vw,15rem)] truncate text-sm font-semibold text-[var(--ink)] md:block">
                         @{label}
                       </span>
                     </>
@@ -156,20 +155,20 @@ export default function AppNav({
       <nav
         aria-label="Mobile navigation"
         style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
-        className="fixed bottom-0 left-0 right-0 z-40 px-3 sm:hidden"
+        className="order-last z-40 shrink-0 px-3 pt-2 sm:hidden"
       >
         <div className="mx-auto max-w-md">
           <GlassSurface
             variant="bar"
             radius={28}
-            contentClassName="grid grid-cols-4 gap-1 p-1.5"
+            contentClassName="reading-surface grid grid-cols-3 gap-1 p-1.5"
           >
             {renderNavTrigger(
               'home',
               '/protected',
               `flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
                 isTabActive('home')
-                  ? 'bg-[var(--accent-soft)] text-[var(--ink)]'
+                  ? 'bg-[#ffda65] text-[#211900]'
                   : 'text-[var(--ink-soft)]'
               }`,
               <>
@@ -191,36 +190,11 @@ export default function AppNav({
             )}
 
             {renderNavTrigger(
-              'send-bro',
-              '/protected?tab=send-bro',
-              `flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
-                isTabActive('send-bro')
-                  ? 'bg-[var(--accent)] text-[var(--accent-ink)] shadow-sm'
-                  : 'text-[var(--ink-soft)]'
-              }`,
-              <>
-                <svg
-                  className="h-5 w-5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={isTabActive('send-bro') ? '2.4' : '2'}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
-                <span>Send Bro</span>
-              </>
-            )}
-
-            {renderNavTrigger(
               'bro-book',
               '/protected?tab=bro-book',
               `flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
                 isTabActive('bro-book')
-                  ? 'bg-[var(--accent-soft)] text-[var(--ink)]'
+                  ? 'bg-[#ffda65] text-[#211900]'
                   : 'text-[var(--ink-soft)]'
               }`,
               <>
@@ -239,7 +213,7 @@ export default function AppNav({
                   <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
                   <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                 </svg>
-                <span>Bro Book</span>
+                <span>Friends</span>
               </>
             )}
 
@@ -248,7 +222,7 @@ export default function AppNav({
               '/protected?tab=profile',
               `flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
                 isTabActive('profile')
-                  ? 'bg-[var(--accent-soft)] text-[var(--ink)]'
+                  ? 'bg-[#ffda65] text-[#211900]'
                   : 'text-[var(--ink-soft)]'
               }`,
               <>

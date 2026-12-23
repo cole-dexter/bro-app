@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import ProfileImage from '../components/profile-image';
-import BroBurst from '../components/bro-burst';
+import BroButton from '../components/bro-button';
 import GlassSurface from '../components/glass-surface';
-import { triggerBroSentFx } from '../lib/bro-fx';
 
 type Relationship = 'friend' | 'incoming_pending' | 'outgoing_pending' | 'none';
 type BookTab = 'discover' | 'all' | 'friends' | 'pending';
@@ -23,19 +22,23 @@ interface BroBookPerson {
 interface SearchFriendsFormProps {
   currentUserId: string;
   currentUsername?: string;
+  onChange?: () => void;
+  revision?: string;
 }
 
 export default function SearchFriendsForm({
   currentUserId,
   currentUsername,
+  onChange,
+  revision,
 }: SearchFriendsFormProps) {
   const [people, setPeople] = useState<BroBookPerson[]>([]);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [activeTab, setActiveTab] = useState<BookTab>('discover');
-  const [isLoading, setIsLoading] = useState(true);
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
+  const searching = query.trim() !== loadedQuery || query.trim() !== debouncedQuery;
   const [actingId, setActingId] = useState<string | null>(null);
-  const [justSentBroId, setJustSentBroId] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [message, setMessage] = useState('');
@@ -48,31 +51,37 @@ export default function SearchFriendsForm({
     return () => clearTimeout(timer);
   }, [query]);
 
+  const latestSearch = useRef(0);
   const fetchBroBook = useCallback(async (search: string) => {
+    const request = ++latestSearch.current;
     try {
       const url = search
         ? `/api/bro-book?q=${encodeURIComponent(search)}`
         : '/api/bro-book';
       const response = await fetch(url);
-      const data = await response.json();
+      const data = await response.json<{ people?: BroBookPerson[]; error?: string }>();
 
+      if (request !== latestSearch.current) return;
       if (response.ok) {
         setPeople(data.people || []);
       } else {
+        setPeople([]);
         setMessage(data.error || 'Failed to load Bro Book.');
         setMessageType('error');
       }
     } catch {
+      if (request !== latestSearch.current) return;
+      setPeople([]);
       setMessage('Could not load Bro Book. Please try again.');
       setMessageType('error');
     } finally {
-      setIsLoading(false);
+      if (request === latestSearch.current) setLoadedQuery(search);
     }
   }, []);
 
   useEffect(() => {
     fetchBroBook(debouncedQuery);
-  }, [debouncedQuery, fetchBroBook]);
+  }, [debouncedQuery, fetchBroBook, revision]);
 
   const showToast = (text: string, type: 'success' | 'error') => {
     setMessage(text);
@@ -113,7 +122,7 @@ export default function SearchFriendsForm({
         body: JSON.stringify({ action, toUserId: targetId }),
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         const handle = `@${person.username}`;
@@ -125,6 +134,7 @@ export default function SearchFriendsForm({
           unfriend: `Removed ${handle} from your Bros`,
         };
         showToast(labels[action], 'success');
+        onChange?.();
         await fetchBroBook(debouncedQuery);
       } else {
         showToast(data.error || 'Action failed. Please try again.', 'error');
@@ -133,34 +143,6 @@ export default function SearchFriendsForm({
       showToast('An error occurred. Please try again.', 'error');
     } finally {
       setActingId(null);
-    }
-  };
-
-  const handleQuickBro = async (person: BroBookPerson) => {
-    triggerBroSentFx();
-    setJustSentBroId(person.id);
-    showToast(`Bro sent to @${person.username}`, 'success');
-
-    try {
-      const response = await fetch('/api/send-bro', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ toUserId: person.id }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setTimeout(() => {
-          setJustSentBroId((curr) => (curr === person.id ? null : curr));
-        }, 800);
-      } else {
-        setJustSentBroId(null);
-        showToast(data.error || 'Failed to send Bro.', 'error');
-      }
-    } catch {
-      setJustSentBroId(null);
-      showToast('An error occurred while sending Bro.', 'error');
     }
   };
 
@@ -194,7 +176,7 @@ export default function SearchFriendsForm({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <svg
-              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
+              className="pointer-events-none absolute left-4 z-10 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -207,11 +189,14 @@ export default function SearchFriendsForm({
               <path d="m21 21-4.3-4.3" />
             </svg>
             <input
-              type="search"
+              type="text"
+              inputMode="search"
+              role="searchbox"
+              aria-label="Search by name, handle or bio"
               id="bro-book-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name, @handle, or bio..."
+              placeholder="Find people"
               className="field-input pl-11 pr-10"
             />
             {query && (
@@ -251,8 +236,8 @@ export default function SearchFriendsForm({
         </div>
 
         {/* Category tabs */}
-        {!debouncedQuery && (
-          <div className="mt-4 flex gap-1.5 overflow-x-auto pb-0.5">
+        {!query.trim() && (
+          <div className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             {(
               [
                 { id: 'discover', label: 'Discover', count: discoverCount },
@@ -266,8 +251,9 @@ export default function SearchFriendsForm({
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-1.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
                     active
                       ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
                       : 'text-[var(--ink-soft)] hover:bg-[var(--paper-subtle)] hover:text-[var(--ink)]'
@@ -306,7 +292,7 @@ export default function SearchFriendsForm({
       )}
 
       {/* Directory Grid */}
-      {isLoading ? (
+      {searching ? (
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div className="skeleton h-32 w-full rounded-2xl" />
           <div className="skeleton h-32 w-full rounded-2xl" />
@@ -317,15 +303,12 @@ export default function SearchFriendsForm({
         <div className="grid gap-3.5 sm:grid-cols-2">
           {visiblePeople.map((person) => {
             const isBusy = actingId === person.id;
-            const isPopping = justSentBroId === person.id;
             const isConfirming = confirmRemoveId === person.id;
 
             return (
               <div
                 key={person.id}
-                className={`surface flex flex-col justify-between gap-4 rounded-2xl p-4 transition-all sm:p-5 ${
-                  isPopping ? 'bro-sent bg-[var(--accent-soft)]/35' : ''
-                }`}
+                className="surface flex flex-col justify-between gap-4 rounded-2xl p-4 transition-all sm:p-5"
               >
                 <div className="flex items-start gap-3.5">
                   <ProfileImage
@@ -376,17 +359,7 @@ export default function SearchFriendsForm({
                       </div>
                     ) : (
                       <>
-                        <div className="relative">
-                          <BroBurst active={isPopping} />
-                          <button
-                            type="button"
-                            onClick={() => handleQuickBro(person)}
-                            disabled={isBusy}
-                            className="btn-accent min-h-[40px] rounded-xl px-5 py-1.5 text-sm"
-                          >
-                            {isPopping ? 'Sent!' : isBusy ? 'Sending...' : 'Bro'}
-                          </button>
-                        </div>
+                        <BroButton id={person.id} username={person.username} disabled={isBusy} onSent={onChange} />
                         <button
                           type="button"
                           onClick={() => setConfirmRemoveId(person.id)}

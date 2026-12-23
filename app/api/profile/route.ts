@@ -45,7 +45,7 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    const { action, data } = await request.json();
+    const { action, data } = await request.json<{ action: string; data: Record<string, string> }>();
 
     if (action === 'updateProfile') {
       // Update basic profile information

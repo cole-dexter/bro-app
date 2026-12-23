@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
 
     const currentUserId = userInfo.id;
     const { searchParams } = new URL(request.url);
-    const query = searchParams.get('q')?.trim() || '';
+    const query = searchParams.get('q')?.trim().replace(/^@/, '') || '';
 
     const [directoryUsers, friendStatus] = await Promise.all([
       getBroBookUsers(currentUserId, query, 60),

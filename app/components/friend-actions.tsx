@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import BroBurst from './bro-burst';
-import { triggerBroSentFx } from '../lib/bro-fx';
+import BroButton from './bro-button';
 
 interface FriendActionsProps {
   targetUserId: string;
@@ -29,7 +28,6 @@ export default function FriendActions({
   );
   const [isLoading, setIsLoading] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const [justSentBro, setJustSentBro] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'success' | 'error' | ''>('');
 
@@ -37,7 +35,7 @@ export default function FriendActions({
     try {
       const response = await fetch('/api/friend-requests?checkStatus=true');
       if (response.ok) {
-        const data = await response.json();
+        const data = await response.json<{ friendRequests: { incoming: FriendRequest[]; outgoing: FriendRequest[] } }>();
 
         const isFriends =
           data.friendRequests.outgoing?.some(
@@ -77,36 +75,6 @@ export default function FriendActions({
     checkFriendStatus();
   }, [checkFriendStatus, currentUserId]);
 
-  const handleSendBro = async () => {
-    triggerBroSentFx();
-    setJustSentBro(true);
-    setMessage(`Bro sent to @${targetUsername}`);
-    setMessageType('success');
-
-    try {
-      const response = await fetch('/api/send-bro', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ toUserId: targetUserId }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setTimeout(() => setJustSentBro(false), 850);
-        setTimeout(() => setMessage(''), 3000);
-      } else {
-        setJustSentBro(false);
-        setMessage(data.error || 'Failed to send Bro.');
-        setMessageType('error');
-      }
-    } catch {
-      setJustSentBro(false);
-      setMessage('An error occurred. Please try again.');
-      setMessageType('error');
-    }
-  };
-
   const handleAddFriend = async () => {
     setIsLoading(true);
     setMessage('');
@@ -121,7 +89,7 @@ export default function FriendActions({
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         setMessage(`Friend request sent to @${targetUsername}`);
@@ -155,7 +123,7 @@ export default function FriendActions({
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         setMessage(`Removed @${targetUsername} from friends.`);
@@ -197,17 +165,7 @@ export default function FriendActions({
           </div>
         ) : (
           <div className="flex flex-wrap justify-center gap-2.5">
-            <div className="relative">
-              <BroBurst active={justSentBro} />
-              <button
-                type="button"
-                onClick={handleSendBro}
-                disabled={isLoading}
-                className="btn-accent px-7 py-2.5 text-sm"
-              >
-                {justSentBro ? 'Sent!' : isLoading ? 'Sending...' : 'Send Bro'}
-              </button>
-            </div>
+            <BroButton id={targetUserId} username={targetUsername} label="Send Bro" disabled={isLoading} />
             <button
               type="button"
               onClick={() => setConfirmRemove(true)}

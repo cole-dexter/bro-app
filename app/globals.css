@@ -3,17 +3,19 @@
 @tailwind utilities;
 
 :root {
+  --font-display: 'Outfit Variable';
+  --font-geist-sans: 'Manrope Variable';
   color-scheme: light;
   --ink: #111215;
   --ink-soft: #484c57;
-  --ink-muted: #767b87;
+  --ink-muted: #575963;
   --paper: #f6f2e8;
   --paper-subtle: rgba(255, 255, 255, 0.54);
   --paper-strong: rgba(255, 255, 255, 0.74);
   --mist: rgba(17, 18, 21, 0.1);
   --mist-strong: rgba(17, 18, 21, 0.18);
   --accent: #f5b800;
-  --accent-strong: #b88100;
+  --accent-strong: #855900;
   --accent-ink: #111215;
   --accent-soft: rgba(245, 184, 0, 0.2);
   --btn-primary-bg: rgba(17, 18, 21, 0.92);
@@ -52,7 +54,7 @@ html.dark {
   color-scheme: dark;
   --ink: #f7f6f2;
   --ink-soft: #a4a8b3;
-  --ink-muted: #707582;
+  --ink-muted: #b5b8c3;
   --paper: #000000;
   --paper-subtle: rgba(255, 255, 255, 0.06);
   --paper-strong: rgba(10, 10, 12, 0.78);
@@ -2482,4 +2484,68 @@ html.dark {
   .scenic-exoplanet {
     animation: none !important;
   }
+}
+
+.reading-surface {
+  background: rgba(255, 252, 242, .72);
+  border-radius: inherit;
+}
+html.dark .reading-surface { background: rgba(15, 16, 22, .82); }
+nav[aria-label="Mobile navigation"] [aria-current="page"] {
+  background: #ffda65;
+  color: #211900;
+}
+.bro-action { transition: transform .28s cubic-bezier(.25, 1.8, .55, 1); }
+.bro-action:active:not(:disabled) { transform: scale(.9); }
+.bro-confirmed:disabled { opacity: 1; cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+  .arrival-avatar { animation: avatar-arrival .58s ease-out both; }
+  @keyframes avatar-arrival {
+    from { transform: scale(.6) rotate(-12deg); }
+    60% { transform: scale(1.13) rotate(4deg); }
+    to { transform: scale(1); }
+  }
+  .bro-confirmed::after, .double-bro::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--accent);
+    border-radius: 14px;
+    animation: bro-ring .62s ease-out both;
+    pointer-events: none;
+  }
+  .double-bro::before { animation-delay: .22s; }
+  @keyframes bro-ring {
+    to { opacity: 0; transform: scale(1.42); }
+  }
+}
+
+.incoming-surface {
+  border-radius: inherit;
+  background: #fff8e5;
+}
+html.dark .incoming-surface { background: #19191d; }
+
+/* The header, incoming alert and mobile dock each reserve their own space. */
+.workspace-shell {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+.workspace-content {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  scroll-padding-block: 1.5rem;
+  mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 18px), transparent);
+}
+.workspace-content input { min-width: 0; }
+.workspace-content .field-input { text-overflow: ellipsis; }
+
+/* When a keyboard or landscape view leaves little height, scroll the whole page. */
+@media (max-height: 480px) {
+  .workspace-shell { height: auto; min-height: 100dvh; }
+  .workspace-content { overflow: visible; flex: auto; mask-image: none; }
+  .workspace-shell > nav { order: 0; }
 }

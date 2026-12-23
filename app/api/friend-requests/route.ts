@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { toUserId, action } = await request.json();
+    const { toUserId, action } = await request.json<{ toUserId: string; action: string }>();
 
     if (action === 'send') {
       if (!toUserId) {

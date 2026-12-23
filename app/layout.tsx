@@ -1,20 +1,9 @@
 import type { Metadata, Viewport } from 'next';
-import { Outfit, Manrope } from 'next/font/google';
+import '@fontsource-variable/outfit';
+import '@fontsource-variable/manrope';
 import './globals.css';
 import GlassProvider from './components/glass-provider';
 import ScenicBackdrop from './components/scenic-backdrop';
-
-const display = Outfit({
-  subsets: ['latin'],
-  variable: '--font-display',
-  display: 'swap',
-});
-
-const body = Manrope({
-  subsets: ['latin'],
-  variable: '--font-geist-sans',
-  display: 'swap',
-});
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://bro.codexnet.co';
 
@@ -83,13 +72,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${display.variable} ${body.variable}`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
-      <body className={body.className}>
+      <body>
         <ScenicBackdrop />
         <div className="relative z-10">
           <GlassProvider>{children}</GlassProvider>

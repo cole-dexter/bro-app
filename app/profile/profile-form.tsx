@@ -45,7 +45,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
   const fetchProfile = async () => {
     try {
       const response = await fetch('/api/profile');
-      const data = await response.json();
+      const data = await response.json<{ profile: Profile; error?: string }>();
 
       if (response.ok) {
         setProfile(data.profile);
@@ -77,7 +77,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         setMessage('Profile updated.');
@@ -111,7 +111,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         setMessage('Username updated.');
@@ -147,7 +147,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         setMessage('Email updated. Please verify your new email address.');
@@ -183,7 +183,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         setMessage('Profile photo updated.');
@@ -216,7 +216,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
         body: formData,
       });
 
-      const data = await response.json();
+      const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
         setMessage('Profile photo uploaded.');
@@ -287,14 +287,14 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
       {/* Identity card */}
       <GlassSurface variant="panel" contentClassName="p-5 sm:p-7">
         <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+          <div className="flex min-w-0 max-w-full flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
             <ProfileImage
               src={profile.profileImageUrl}
               alt={profile.username || profile.email}
               size="xl"
               fallbackText={profile.username || profile.email}
             />
-            <div>
+            <div className="min-w-0 max-w-full">
               <h2 className="text-xl font-bold text-[var(--ink)]">
                 {profile.displayName || profile.username || profile.email}
               </h2>
@@ -307,7 +307,7 @@ export default function ProfileForm({ currentUserId }: ProfileFormProps) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:shrink-0 sm:flex-col">
             <button
               type="button"
               onClick={() => setShowImageForm((v) => !v)}

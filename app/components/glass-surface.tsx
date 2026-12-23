@@ -91,7 +91,7 @@ const GlassSurface = React.memo(function GlassSurface({
       {...mobileOverrides}
       {...rest}
       className={className}
-      contentClassName={contentClassName}
+      contentClassName={`${variant === 'panel' || variant === 'card' ? 'reading-surface' : ''} ${contentClassName}`}
     >
       {children}
     </LiquiGlass>

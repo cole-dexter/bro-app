@@ -3,7 +3,7 @@ import { getVerificationCode, markVerificationCodeAsUsed, updateUserVerification
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, code } = await request.json();
+    const { email, code } = await request.json<{ email: string; code: string }>();
 
     if (!email || !code) {
       return NextResponse.json(

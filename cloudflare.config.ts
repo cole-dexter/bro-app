@@ -13,6 +13,18 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      AUTH_SECRET: bindings.secret(),
+      SMTP_HOST: bindings.secret(),
+      SMTP_PORT: bindings.secret(),
+      SMTP_USER: bindings.secret(),
+      SMTP_PASS: bindings.secret(),
+      SMTP_FROM: bindings.secret(),
+      NEXT_PUBLIC_APP_URL: bindings.secret(),
+      ...(process.env.BRO_WEB_PUSH === "1" ? {
+        VAPID_PUBLIC_KEY: bindings.secret(),
+        VAPID_PRIVATE_JWK: bindings.secret(),
+        VAPID_CONTACT: bindings.secret(),
+      } : {}),
       DB: bindings.d1({
         id: "9627a4e3-4f9d-4d4c-8b75-ec989140927a",
         name: "bro-app-db",

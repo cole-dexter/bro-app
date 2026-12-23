@@ -42,7 +42,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
   const showFriendActions = currentUserId !== null && !isOwnProfile;
 
   return (
-    <div className="app-shell">
+    <div className="app-shell workspace-shell">
       {currentUser ? (
         <AppNav
           username={currentUser.username}
@@ -50,7 +50,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
           profileImageUrl={currentUser.profileImageUrl}
         />
       ) : (
-        <header className="sticky top-0 z-30 px-3 pt-3 sm:px-6 sm:pt-4">
+        <header className="shrink-0 z-30 px-3 pt-3 sm:px-6 sm:pt-4">
           <div className="mx-auto max-w-5xl">
             <GlassSurface
               variant="bar"
@@ -70,82 +70,80 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
         </header>
       )}
 
-      <main
-        className={`mx-auto w-full max-w-xl flex-1 px-4 pt-8 sm:px-6 sm:pt-12 ${
-          currentUser ? 'pb-28 sm:pb-12' : 'pb-12'
-        }`}
-      >
-        <div className="fade-up">
-          <GlassSurface variant="panel" contentClassName="p-6 text-center sm:p-8">
-            <div className="mb-5 flex justify-center">
-              <ProfileImage
-                src={profile.profileImageUrl ? `/api/avatar/${profile.id}` : null}
-                alt={profile.username || profile.email || 'User'}
-                size="xl"
-                fallbackText={profile.username || profile.email || 'BR'}
-              />
-            </div>
+      <main className="workspace-content">
+        <div className="mx-auto max-w-xl px-4 py-8 sm:px-6 sm:py-12">
+          <div className="fade-up">
+            <GlassSurface variant="panel" contentClassName="p-6 text-center sm:p-8">
+              <div className="mb-5 flex justify-center">
+                <ProfileImage
+                  src={profile.profileImageUrl ? `/api/avatar/${profile.id}` : null}
+                  alt={profile.username || profile.email || 'User'}
+                  size="xl"
+                  fallbackText={profile.username || profile.email || 'BR'}
+                />
+              </div>
 
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
-              {profile.displayName || profile.username || profile.email}
-            </h1>
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
+                {profile.displayName || profile.username || profile.email}
+              </h1>
 
-            {profile.username && (
-              <p className="mt-1 text-sm font-medium text-[var(--ink-soft)]">
-                @{profile.username}
-              </p>
-            )}
+              {profile.username && (
+                <p className="mt-1 text-sm font-medium text-[var(--ink-soft)]">
+                  @{profile.username}
+                </p>
+              )}
 
-            {profile.bio && (
-              <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-[var(--ink-soft)]">
-                {profile.bio}
-              </p>
-            )}
+              {profile.bio && (
+                <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-[var(--ink-soft)]">
+                  {profile.bio}
+                </p>
+              )}
 
-            <div className="mt-5 flex justify-center">
-              <span
-                className={`chip ${
-                  profile.emailVerified
-                    ? 'bg-[var(--success-soft)] text-[var(--success)]'
-                    : 'bg-[var(--accent-soft)] text-[var(--ink)]'
-                }`}
-              >
+              <div className="mt-5 flex justify-center">
                 <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    profile.emailVerified ? 'bg-[var(--success)]' : 'bg-[var(--accent-strong)]'
+                  className={`chip ${
+                    profile.emailVerified
+                      ? 'bg-[var(--success-soft)] text-[var(--success)]'
+                      : 'bg-[var(--accent-soft)] text-[var(--ink)]'
                   }`}
-                />
-                {profile.emailVerified ? 'Verified account' : 'Unverified'}
-              </span>
-            </div>
-
-            {isOwnProfile && (
-              <div className="mt-6">
-                <Link href="/profile" className="btn-secondary min-h-[44px] text-sm">
-                  Edit profile
-                </Link>
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      profile.emailVerified ? 'bg-[var(--success)]' : 'bg-[var(--accent-strong)]'
+                    }`}
+                  />
+                  {profile.emailVerified ? 'Verified account' : 'Unverified'}
+                </span>
               </div>
-            )}
 
-            {showFriendActions && (
-              <div className="mt-6">
-                <FriendActions
-                  targetUserId={String(profile.id)}
-                  targetUsername={profile.username || profile.email || 'friend'}
-                  currentUserId={currentUserId!}
-                />
-              </div>
-            )}
-          </GlassSurface>
-        </div>
+              {isOwnProfile && (
+                <div className="mt-6">
+                  <Link href="/profile" className="btn-secondary min-h-[44px] text-sm">
+                    Edit profile
+                  </Link>
+                </div>
+              )}
 
-        <div className="mt-6 text-center">
-          <Link
-            href={currentUser ? '/protected' : '/'}
-            className="btn-ghost text-sm"
-          >
-            ← Back to {currentUser ? 'home' : 'Bro'}
-          </Link>
+              {showFriendActions && (
+                <div className="mt-6">
+                  <FriendActions
+                    targetUserId={String(profile.id)}
+                    targetUsername={profile.username || profile.email || 'friend'}
+                    currentUserId={currentUserId!}
+                  />
+                </div>
+              )}
+            </GlassSurface>
+          </div>
+
+          <div className="mt-6 text-center">
+            <Link
+              href={currentUser ? '/protected' : '/'}
+              className="btn-ghost text-sm"
+            >
+              ← Back to {currentUser ? 'home' : 'Bro'}
+            </Link>
+          </div>
         </div>
       </main>
     </div>

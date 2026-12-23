@@ -24,12 +24,12 @@ const sizeMap = {
 };
 
 const avatarColors = [
-  'bg-[#111215]',
-  'bg-[#3d424d]',
-  'bg-[#73644c]',
-  'bg-[#4f5d52]',
-  'bg-[#6b4e3d]',
-  'bg-[#2f3c4f]',
+  'from-violet-600 to-indigo-900',
+  'from-teal-600 to-cyan-900',
+  'from-rose-600 to-red-900',
+  'from-blue-600 to-sky-900',
+  'from-orange-700 to-rose-900',
+  'from-fuchsia-700 to-purple-900',
 ];
 
 export default function ProfileImage({
@@ -109,7 +109,7 @@ export default function ProfileImage({
   };
 
   return (
-    <div className={`${baseClasses} ${getBackgroundColor()}`} onClick={handleClick}>
+    <div className={`${baseClasses} bg-gradient-to-br ${getBackgroundColor()}`} onClick={handleClick}>
       {getInitials()}
     </div>
   );

@@ -2,6 +2,7 @@
 
 interface BroBurstProps {
   active: boolean;
+  double?: boolean;
 }
 
 const particles = [
@@ -12,16 +13,16 @@ const particles = [
   { dx: '0px', dy: '-34px', delay: '15ms', size: 11 },
 ];
 
-export default function BroBurst({ active }: BroBurstProps) {
+export default function BroBurst({ active, double }: BroBurstProps) {
   if (!active) return null;
 
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-visible"
+      className={`pointer-events-none absolute inset-0 z-10 flex items-center justify-center overflow-visible ${double ? "double-bro" : ""}`}
     >
       <span className="sparkle-pop absolute -top-6 whitespace-nowrap rounded-full bg-[var(--accent)] px-2 py-0.5 text-[11px] font-extrabold text-[var(--accent-ink)] shadow-sm">
-        +1 Bro
+        {double ? "Double Bro!" : "+1 Bro"}
       </span>
 
       {particles.map((p, idx) => (

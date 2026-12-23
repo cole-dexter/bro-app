@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { imageUrl } = await request.json();
+    const { imageUrl } = await request.json<{ imageUrl: string }>();
 
     if (!imageUrl) {
       return NextResponse.json(
