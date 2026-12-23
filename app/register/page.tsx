@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 import {
   createUser,
   getUserByEmail,
   getUserByUsername,
   createVerificationCode,
+  reserveVerificationSend,
 } from 'app/db';
-import { sendVerificationEmail, generateVerificationCode } from 'app/email';
+import { sendVerificationEmail, generateVerificationCode, isSingleMailbox } from 'app/email';
 import RegisterForm from './register-form';
 import BrandLogo from '../components/brand-logo';
 import GlassSurface from '../components/glass-surface';
@@ -28,6 +30,10 @@ export default function Register() {
 
     if (!email || !username || !password) {
       return { error: 'All fields are required.' };
+    }
+
+    if (!isSingleMailbox(email)) {
+      return { error: 'Enter a valid email address.' };
     }
 
     if (password.length < 6) {
@@ -58,11 +64,14 @@ export default function Register() {
     await createUser(email, username, password);
 
     try {
-      const code = generateVerificationCode();
-      await createVerificationCode(email, code);
-      await sendVerificationEmail(email, code);
-    } catch (error) {
-      console.error('Failed to send verification email:', error);
+      const client = (await headers()).get('CF-Connecting-IP');
+      if (await reserveVerificationSend(email, client)) {
+        const code = generateVerificationCode();
+        await createVerificationCode(email, code);
+        await sendVerificationEmail(email, code);
+      }
+    } catch {
+      console.error('Failed to send verification email');
     }
 
     redirect(`/verify-email?email=${encodeURIComponent(email)}`);

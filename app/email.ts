@@ -1,31 +1,42 @@
 import { env } from 'cloudflare:workers';
-import nodemailer from 'nodemailer';
+import { randomInt } from 'node:crypto';
+
+const FROM = 'noreply@codexnet.co';
 
 type EmailEnv = {
-  SMTP_HOST?: string;
-  SMTP_PORT?: string;
-  SMTP_USER?: string;
-  SMTP_PASS?: string;
-  SMTP_FROM?: string;
+  EMAIL?: SendEmail;
   NEXT_PUBLIC_APP_URL?: string;
 };
 
-function getEnvValue(key: keyof EmailEnv): string | undefined {
+function getEnvValue(key: 'NEXT_PUBLIC_APP_URL'): string | undefined {
   const cfEnv = env as unknown as EmailEnv;
   return cfEnv?.[key] ?? process.env[key];
 }
 
-function getTransporter() {
-  const port = parseInt(getEnvValue('SMTP_PORT') || '587', 10);
-  return nodemailer.createTransport({
-    host: getEnvValue('SMTP_HOST') || 'smtp.gmail.com',
-    port,
-    secure: port === 465,
-    auth: {
-      user: getEnvValue('SMTP_USER'),
-      pass: getEnvValue('SMTP_PASS'),
-    },
-  });
+// Accept one ordinary mailbox, not a parsed list or a display-name header.
+export function isSingleMailbox(email: string): boolean {
+  return email.length <= 254 && /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(email);
+}
+
+async function sendEmail(to: string, subject: string, html: string, text: string) {
+  try {
+    if (!isSingleMailbox(to)) throw new Error('Invalid email recipient');
+    const binding = (env as unknown as EmailEnv).EMAIL;
+    if (!binding) throw new Error('Missing EMAIL binding');
+    const result = await binding.send({ from: FROM, to, subject, html, text });
+    return { success: true as const, messageId: result.messageId };
+  } catch {
+    // Provider error details may include message or recipient content.
+    console.error('Bro email delivery failed');
+    return { success: false as const, error: 'Email delivery failed' };
+  }
+}
+
+function escapeHtml(value: string) {
+  const entities: Record<string, string> = {
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  };
+  return value.replace(/[&<>"']/g, (c) => entities[c]);
 }
 
 function getAppUrl(): string {
@@ -85,26 +96,16 @@ export async function sendVerificationEmail(email: string, code: string) {
     `
   );
 
-  try {
-    const transporter = getTransporter();
-    const result = await transporter.sendMail({
-      from: getEnvValue('SMTP_FROM') || getEnvValue('SMTP_USER'),
-      to: email,
-      subject: 'Your Bro verification code',
-      html,
-    });
-    return { success: true, messageId: result.messageId };
-  } catch (error) {
-    console.error('Error sending verification email:', error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
-    };
-  }
+  return sendEmail(
+    email,
+    'Your Bro verification code',
+    html,
+    `Welcome to Bro! Your verification code is ${code}. It expires in 10 minutes. Verify at ${verifyLink}`
+  );
 }
 
 export function generateVerificationCode(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return randomInt(100000, 1000000).toString();
 }
 
 export async function sendFriendRequestEmail(
@@ -121,11 +122,11 @@ export async function sendFriendRequestEmail(
     `
       <h1 style="margin:0 0 10px;font-size:24px;font-weight:700;color:#111215;">New friend request</h1>
       <p style="margin:0 0 24px;font-size:15px;color:#525660;line-height:1.5;">
-        Hey <strong style="color:#111215;">@${recipientUsername}</strong>, someone wants to Bro you.
+        Hey <strong style="color:#111215;">@${escapeHtml(recipientUsername)}</strong>, someone wants to Bro you.
       </p>
       <div style="background-color:#faf8f4;border:1px solid #e5dfd3;border-radius:16px;padding:22px 16px;margin:0 0 24px;">
-        <div style="font-size:22px;font-weight:700;color:#111215;margin-bottom:4px;">${displayName}</div>
-        <div style="font-size:14px;color:#525660;">@${senderUsername} wants to be friends on Bro</div>
+        <div style="font-size:22px;font-weight:700;color:#111215;margin-bottom:4px;">${escapeHtml(displayName)}</div>
+        <div style="font-size:14px;color:#525660;">@${escapeHtml(senderUsername)} wants to be friends on Bro</div>
       </div>
       <a href="${appUrl}/protected" style="display:inline-block;background-color:#f5b800;color:#111215;padding:13px 28px;border-radius:14px;text-decoration:none;font-weight:700;font-size:14px;">
         View request
@@ -133,20 +134,10 @@ export async function sendFriendRequestEmail(
     `
   );
 
-  try {
-    const transporter = getTransporter();
-    const result = await transporter.sendMail({
-      from: getEnvValue('SMTP_FROM') || getEnvValue('SMTP_USER'),
-      to: recipientEmail,
-      subject: `${displayName} sent you a friend request on Bro`,
-      html,
-    });
-    return { success: true, messageId: result.messageId };
-  } catch (error) {
-    console.error('Error sending friend request email:', error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
-    };
-  }
+  return sendEmail(
+    recipientEmail,
+    `${displayName.replace(/[\r\n]+/g, ' ')} sent you a friend request on Bro`,
+    html,
+    `Hey @${recipientUsername}, ${displayName} (@${senderUsername}) wants to be friends on Bro. View request: ${appUrl}/protected`
+  );
 }

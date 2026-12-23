@@ -3,9 +3,11 @@ import { drizzle } from 'drizzle-orm/d1';
 import { sqliteTable, integer, text } from 'drizzle-orm/sqlite-core';
 import { eq, or, and, desc, inArray, ne, sql } from 'drizzle-orm';
 import { genSaltSync, hashSync } from 'bcrypt-ts';
+import { createHmac } from 'node:crypto';
 
 type AppEnv = {
   DB: D1Database;
+  AUTH_SECRET?: string;
   AVATARS: R2Bucket;
 };
 
@@ -86,6 +88,15 @@ export async function ensureSchemaReady(): Promise<void> {
           used INTEGER NOT NULL DEFAULT 0,
           expiresAt INTEGER
         )`),
+        d1.prepare(`CREATE TABLE IF NOT EXISTS VerificationSendAttempt (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          recipientKey TEXT NOT NULL,
+          clientKey TEXT NOT NULL,
+          createdAt INTEGER NOT NULL
+        )`),
+        d1.prepare(`CREATE INDEX IF NOT EXISTS idx_verification_send_recipient ON VerificationSendAttempt(recipientKey, createdAt)`),
+        d1.prepare(`CREATE INDEX IF NOT EXISTS idx_verification_send_client ON VerificationSendAttempt(clientKey, createdAt)`),
+        d1.prepare(`CREATE INDEX IF NOT EXISTS idx_verification_send_created ON VerificationSendAttempt(createdAt)`),
         d1.prepare(`CREATE TABLE IF NOT EXISTS "FriendRequest" (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           fromUserId INTEGER NOT NULL,
@@ -287,6 +298,34 @@ export async function createVerificationCode(email: string, code: string) {
     used: false,
     expiresAt: new Date(Date.now() + 10 * 60 * 1000),
   });
+}
+
+// A single INSERT ... SELECT checks and reserves the quotas atomically on D1.
+export async function reserveVerificationSend(email: string, client: string | null): Promise<boolean> {
+  await ensureSchemaReady();
+  const secret = (env as unknown as AppEnv).AUTH_SECRET ?? process.env.AUTH_SECRET;
+  if (!secret || secret.trim().length < 16) throw new Error('Missing rate-limit key');
+  const key = (scope: string, value: string) =>
+    createHmac('sha256', secret).update(scope + ':' + value).digest('hex');
+  const recipientKey = key('verification-recipient', email);
+  // Only use Cloudflare's authoritative client header, never X-Forwarded-For.
+  // Missing headers share one conservative bucket instead of bypassing limits.
+  const clientKey = key('verification-client', client || 'unknown');
+  const now = Date.now();
+  const hourAgo = now - 60 * 60 * 1000;
+  const dayAgo = now - 24 * 60 * 60 * 1000;
+  const d1 = getD1();
+  const [, result] = await d1.batch([
+    d1.prepare('DELETE FROM VerificationSendAttempt WHERE createdAt <= ?').bind(dayAgo),
+    d1.prepare(`INSERT INTO VerificationSendAttempt (recipientKey, clientKey, createdAt)
+      SELECT ?, ?, ?
+      WHERE EXISTS (SELECT 1 FROM "User" WHERE email = ? AND emailVerified = 0)
+        AND (SELECT COUNT(*) FROM VerificationSendAttempt WHERE recipientKey = ? AND createdAt > ?) < 3
+        AND (SELECT COUNT(*) FROM VerificationSendAttempt WHERE clientKey = ? AND createdAt > ?) < 10
+        AND (SELECT COUNT(*) FROM VerificationSendAttempt WHERE createdAt > ?) < 500`)
+      .bind(recipientKey, clientKey, now, email, recipientKey, hourAgo, clientKey, hourAgo, dayAgo),
+  ]);
+  return result.meta.changes === 1;
 }
 
 export async function getVerificationCode(email: string, code: string) {

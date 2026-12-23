@@ -14,11 +14,7 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       AUTH_SECRET: bindings.secret(),
-      SMTP_HOST: bindings.secret(),
-      SMTP_PORT: bindings.secret(),
-      SMTP_USER: bindings.secret(),
-      SMTP_PASS: bindings.secret(),
-      SMTP_FROM: bindings.secret(),
+      EMAIL: bindings.sendEmail({ allowedSenderAddresses: ["noreply@codexnet.co"] }),
       NEXT_PUBLIC_APP_URL: bindings.secret(),
       ...(process.env.BRO_WEB_PUSH === "1" ? {
         VAPID_PUBLIC_KEY: bindings.secret(),

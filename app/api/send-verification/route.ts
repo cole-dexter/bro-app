@@ -1,50 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createVerificationCode } from 'app/db';
-import { sendVerificationEmail, generateVerificationCode } from 'app/email';
+import { createVerificationCode, reserveVerificationSend } from 'app/db';
+import { sendVerificationEmail, generateVerificationCode, isSingleMailbox } from 'app/email';
+
+const genericResult = {
+  success: true,
+  message: 'If your account is awaiting verification, a code may be sent. Please check your inbox.',
+};
 
 export async function POST(request: NextRequest) {
+  let email: string;
   try {
-    const { email } = await request.json<{ email: string }>();
-
-    if (!email) {
-      return NextResponse.json(
-        { error: 'Email is required' },
-        { status: 400 }
-      );
-    }
-
-    const code = generateVerificationCode();
-
-    try {
-      await createVerificationCode(email, code);
-    } catch (dbError) {
-      console.error('Database error saving verification code:', dbError);
-      return NextResponse.json(
-        { error: 'Failed to save verification code' },
-        { status: 500 }
-      );
-    }
-
-    const emailResult = await sendVerificationEmail(email, code);
-
-    if (!emailResult.success) {
-      console.error('Email sending failed:', emailResult.error);
-      return NextResponse.json(
-        { error: 'Failed to send verification email' },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json({
-      success: true,
-      message: 'Verification email sent successfully',
-      messageId: emailResult.messageId,
-    });
-  } catch (error) {
-    console.error('Unexpected error in send verification API:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    const body = await request.json<{ email?: unknown }>();
+    email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+  } catch {
+    return NextResponse.json({ error: 'Valid email is required' }, { status: 400 });
   }
+
+  if (!isSingleMailbox(email)) {
+    return NextResponse.json({ error: 'Valid email is required' }, { status: 400 });
+  }
+
+  try {
+    if (await reserveVerificationSend(email, request.headers.get('CF-Connecting-IP'))) {
+      const code = generateVerificationCode();
+      await createVerificationCode(email, code);
+      await sendVerificationEmail(email, code);
+    }
+  } catch {
+    // Do not expose whether the account exists or whether email delivery failed.
+    console.error('Verification resend failed');
+  }
+
+  return NextResponse.json(genericResult);
 }

@@ -51,7 +51,7 @@ cp .env.example .dev.vars
 npm run dev
 ```
 
-Set a random `AUTH_SECRET` of at least 16 characters and set `NEXT_PUBLIC_APP_URL` to `http://localhost:3001`. Configure the SMTP values for email verification. Open [Bro](http://localhost:3001). Run `npm run build` and then `npx tsc --noEmit` to check the build and generated Worker types.
+Set a random `AUTH_SECRET` of at least 16 characters and set `NEXT_PUBLIC_APP_URL` to `http://localhost:3001`. Email verification uses the Cloudflare Email Sending binding, which is simulated locally; no SMTP credentials are required. The production sender domain must be enabled for Email Sending. Open [Bro](http://localhost:3001). Run `npm run build` and then `npx tsc --noEmit` to check the build and generated Worker types.
 
 Home shows up to four friends ranked by total Bros exchanged, then most recent exchange. **See all** opens the full searchable list with optional counts. Replies within a minute of an incoming Bro trigger a Double Bro celebration.
 

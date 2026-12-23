@@ -40,7 +40,7 @@ function VerifyEmailContent() {
       const data = await response.json<{ error?: string }>();
 
       if (response.ok) {
-        setMessage('New verification code sent. Check your inbox.');
+        setMessage('If your account is awaiting verification, a code may be sent. Please check your inbox.');
         setIsSuccess(true);
       } else {
         setMessage(data.error || 'Failed to send verification code.');
@@ -104,7 +104,7 @@ function VerifyEmailContent() {
           <p className="mt-1 text-sm text-[var(--ink-soft)]">
             {initialEmail ? (
               <>
-                We sent a 6-digit code to{' '}
+                Check for a 6-digit code at{' '}
                 <span className="font-semibold text-[var(--ink)]">{initialEmail}</span>
               </>
             ) : (
